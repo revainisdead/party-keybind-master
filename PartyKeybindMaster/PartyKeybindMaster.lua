@@ -117,11 +117,16 @@ for i = 1, 5 do
   name:SetShadowOffset(0, 0)
   row.bar, row.name = bar, name
   for k = 1, MAX_ICON do
-    local t = bar:CreateTexture(nil, "OVERLAY")
+    local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(12, 12)
     t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * 13, 0)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
+    t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
+    t.gold:SetPoint("TOPLEFT", t, -1, 1)
+    t.gold:SetPoint("BOTTOMRIGHT", t, 1, -1)
+    t.gold:SetColorTexture(1, 0.82, 0, 1)
+    t.gold:Hide()
     row.hots[k] = t
   end
   -- selected = green outline drawn on top of everything in the row
@@ -175,24 +180,59 @@ local function Check(f, default)
   if ok then return r end
   return default
 end
+-- Priority buffs: big defensives a healer must notice. Always shown first, with a gold frame,
+-- whoever cast them and however long they last. Matched by name, so every rank and every
+-- client language counts. IDs that don't exist in this client are simply skipped.
+local PRIORITY_IDS = {
+  1022,  -- Blessing of Protection
+  642,   -- Divine Shield
+  498,   -- Divine Protection
+  19753, -- Divine Intervention
+  6940,  -- Blessing of Sacrifice
+  11958, -- Ice Block
+  871,   -- Shield Wall
+  12975, -- Last Stand
+  5277,  -- Evasion
+  22812, -- Barkskin
+  19263, -- Deterrence
+  27827, -- Spirit of Redemption
+  3169,  -- Invulnerability (Limited Invulnerability Potion)
+  33206, -- Pain Suppression (TBC+)
+  31224, -- Cloak of Shadows (TBC+)
+}
+local priorityNames
+local function IsPriority(name)
+  if not priorityNames then
+    priorityNames = {}
+    local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+    for _, id in ipairs(PRIORITY_IDS) do
+      local ok, n = pcall(getName, id)
+      if ok and n then priorityNames[n] = true end
+    end
+  end
+  return name ~= nil and Plain(name) and priorityNames[name] == true
+end
+
 local function Scan(unit)
-  local mine, others, kinds = {}, {}, {}
+  local pri, mine, others, kinds = {}, {}, {}, {}
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
   for i = 1, 40 do
-    local icon, source, dur
+    local name, icon, source, dur
     if getAura then
       local a = getAura(unit, i, "HELPFUL")
       if not a then break end
-      icon, source, dur = a.icon, a.sourceUnit, a.duration
+      name, icon, source, dur = a.name, a.icon, a.sourceUnit, a.duration
     else
       local n, ic, _, _, d, _, src = UnitBuff(unit, i)
       if not n then break end
-      icon, source, dur = ic, src, d
+      name, icon, source, dur = n, ic, src, d
     end
     -- HoTs and shields are short; my 30-minute raid buffs are not
     local short = Check(function() return dur and dur > 0 and dur <= 60 end, true)
-    if icon ~= nil and short then
+    if icon ~= nil and Check(function() return IsPriority(name) end, false) then
+      pri[#pri + 1] = icon
+    elseif icon ~= nil and short then
       if Check(function() return source == "player" end, false) then
         mine[#mine + 1] = icon
       elseif wantOthers then
@@ -213,8 +253,10 @@ local function Scan(unit)
     end
     if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
   end
-  for _, ic in ipairs(others) do mine[#mine + 1] = ic end
-  return mine, kinds
+  local npri = #pri
+  for _, ic in ipairs(mine) do pri[#pri + 1] = ic end
+  for _, ic in ipairs(others) do pri[#pri + 1] = ic end
+  return pri, kinds, npri
 end
 
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
@@ -295,10 +337,14 @@ local function Draw()
   for i, row in ipairs(rows) do
     local unit = buttons[i]:GetAttribute("unit")
     local fake = testing and names[g] and names[g][i]
-    local name, class, hp, max, selected, hots, kinds, threat
+    local name, class, hp, max, selected, hots, kinds, threat, npri
     if fake then
       name, class, hp, max = fake[1], fake[2], fake[3], 100
-      hots, threat = fake[4], fake[6]
+      threat = fake[6]
+      -- test icons: "path" or { "path", true } for a priority buff
+      hots, npri = {}, 0
+      for _, h in ipairs(fake[4] or {}) do if type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
+      for _, h in ipairs(fake[4] or {}) do if type(h) ~= "table" then hots[#hots + 1] = h end end
       kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
       if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
       selected = picked == i
@@ -309,8 +355,8 @@ local function Draw()
       selected = UnitIsUnit(unit, "target")
       if not Plain(selected) then selected = false end
       if ind or mode ~= "off" then
-        local ok, h, k = pcall(Scan, unit)
-        if ok then hots, kinds = h, k end
+        local ok, h, k, np = pcall(Scan, unit)
+        if ok then hots, kinds, npri = h, k, np end
       end
       local th = ind and UnitThreatSituation and UnitThreatSituation(unit)
       if th and Plain(th) then threat = th end
@@ -333,8 +379,10 @@ local function Draw()
     for k, tex in ipairs(row.hots) do
       if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
         tex:Show()
+        tex.gold:SetShown(k <= (npri or 0))
       else
         tex:Hide()
+        tex.gold:Hide()
       end
     end
   end
@@ -607,8 +655,8 @@ Choices(show, {
 local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowBox)
 Choices(detail, {
   { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
-  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
-  { value = "full", label = "FULL", tip = "Like Healer, but shows up to 5 HoTs and shields from anyone." },
+  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields. Big defensives (BoP, Shield Wall...) always show first with a gold frame." },
+  { value = "full", label = "FULL", tip = "Like Healer, but shows up to 5 HoTs and shields from anyone. Big defensives still come first." },
 }, "detail")
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
@@ -728,7 +776,7 @@ end
 
 -- Color key, attached to the right; only shown when the box has colors to explain
 local legend = CreateFrame("Frame", nil, ui)
-legend:SetSize(200, 230)
+legend:SetSize(200, 266)
 legend:SetPoint("TOPLEFT", ui, "TOPRIGHT", 2, 0)
 local lbg = legend:CreateTexture(nil, "BACKGROUND")
 lbg:SetAllPoints()
@@ -748,6 +796,8 @@ local KEY = {
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
   { c = DISPEL.Poison, t = "Green: Poison" },
+  { head = "Icons on the bar" },
+  { c = { 1, 0.82, 0 }, t = "Gold frame: big defensive" },
 }
 local ly = -28
 for _, e in ipairs(KEY) do
