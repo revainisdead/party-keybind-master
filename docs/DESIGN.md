@@ -9,13 +9,13 @@ actually use. That is bad design and **PKM never does it.**
    ("Box", "Pointer", "Both"; "Clean", "Healer", "Full") instead of a dozen switches that
    combine into states nobody can picture.
 2. **Every choice changes the screen right away.** If clicking it doesn't visibly change
-   something the user can see and feel, it doesn't belong in the window. Opening settings
-   outside a raid turns on a fake-raid preview so every click shows its effect.
+   something the user can see and feel, it doesn't belong in the window. A big TEST RAID
+   button at the top loads fake raid groups, so every click shows its effect even when solo.
 3. **Each choice is a picture of itself.** Tiles show a tiny drawing of the result (the box,
    the outlined raid frames, the row with its strip/dot/icons), so you think about what the
    setting *does*, not what a word means.
 4. **Each section has its own color.** Blue = what you see, green = detail, amber = pointer
-   style, rose = dispels, purple = keys, teal = box size/place. The color helps you tell sections apart at a
+   style, pink = dispels, red = test, purple = keys, teal = box size/place. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
 5. **Hide what doesn't apply.** Detail and Box sections disappear in Pointer-only mode; Pointer
    Style only appears when a pointer is on; the color key only appears when the box has colors.
@@ -34,4 +34,4 @@ actually use. That is bad design and **PKM never does it.**
 | Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Pointer style |
 | Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **Detail**: Clean / Healer (mine, 3) / Full (all, 5) |
 | Curse/Magic/Disease toggles, dispel priority | **Dispels you care about**: presets (All / My class / None) + Curse, Magic, Disease, Poison toggles. Priority removed; dot order is Curse → Magic → Disease → Poison |
-| TEST mode button | Automatic preview while the window is open outside a raid |
+| TEST mode button | Kept, but big and first: full-width red **TEST RAID** button with a picture of fake groups |

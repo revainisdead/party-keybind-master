@@ -4,7 +4,7 @@
 - Initial project setup (repo layout, dev deploy script, plans).
 - Settings redesign: picture tiles in color-coded sections, few modes instead of many toggles
   (What you see: Box/Pointer/Both · Detail: Clean/Healer/Full · Pointer style · Keys · Box size & place).
-- Opening settings outside a raid shows a live fake-raid preview; TEST button removed.
+- TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
   (Curse, Magic, Disease, Poison); click any kind to flip it. Poison added.
 - Removed dispel priority and HoT count settings. No saved-variable migration before 1.0.

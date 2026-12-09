@@ -9,7 +9,7 @@ Working:
 - Secure group cycling (`PKMNext`, left = forward, right = back), skips empty groups, works in combat.
 - `PKM1`–`PKM5` secure target buttons, driven by `/click PKM1` macros.
 - Mini box (health, threat strip, dispel dot, HoT icons), movable, scalable.
-- Grid2 outline/arrow pointer, picture-tile settings with live preview, color key, minimap button.
+- Grid2 outline/arrow pointer, picture-tile settings, big TEST RAID button, color key, minimap button.
 
 Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes + picture tiles) is done.
 
@@ -60,7 +60,7 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
 - [ ] Solo, 5-man party, 10/20/40 raid with gaps (empty groups skipped both directions).
 - [ ] Cycle + target **in combat**; roster change in combat recovers after combat.
 - [ ] Rebinding keys, duplicate-key rejection, Esc cancels capture.
-- [ ] Settings preview: opens with fake raid when not in a raid, ends on close and on entering combat.
+- [ ] TEST RAID button: fake groups load solo, keys cycle them, stays on with window closed, turns off on entering combat.
 - [ ] Every tile visibly changes the box/marker the moment it's clicked.
 - [ ] Grid2 marker box/arrow follows group; no Grid2 installed → no errors.
 - [ ] Settings persist across relog.

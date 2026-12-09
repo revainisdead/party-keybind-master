@@ -266,7 +266,7 @@ end
 local function Draw()
   box:SetShown(ShowBox())
   local g = cycle:GetAttribute("group") or 1
-  header:SetText((testing and "PREVIEW " or "") .. "Group " .. g)
+  header:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
   local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
   for i, row in ipairs(rows) do
     local unit = buttons[i]:GetAttribute("unit")
@@ -394,7 +394,8 @@ local COLORS = {
   pointer = { 1.00, 0.75, 0.20 }, -- amber
   keys    = { 0.75, 0.50, 1.00 }, -- purple
   box     = { 0.25, 0.85, 0.80 }, -- teal
-  dispel  = { 1.00, 0.45, 0.50 }, -- rose
+  dispel  = { 1.00, 0.40, 0.80 }, -- pink
+  test    = { 1.00, 0.25, 0.25 }, -- red
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PKMWindow", UIParent, "BasicFrameTemplateWithInset")
@@ -548,6 +549,27 @@ local function Choices(s, list, setting) -- one row of picture tiles, pick one
 end
 
 local UpdateUI -- defined below
+
+-- Test: big and first. Fills the box with a fake raid so you can try keys and settings solo.
+-- Stays on until you click it off or enter combat.
+local testSec = Section("test", "TEST", 84, function() return true end)
+local testBtn = Tile(testSec, UI_W - 24, 60, "", nil,
+  "Fake raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
+testBtn:SetPoint("TOPLEFT", 0, -22)
+testBtn.art:ClearAllPoints()
+testBtn.art:SetPoint("LEFT", 10, 0)
+MiniBox(testBtn.art, 0, 18); MiniBox(testBtn.art, 23, 18); MiniBox(testBtn.art, 46, 18)
+testBtn.label:ClearAllPoints()
+testBtn.label:SetPoint("TOPLEFT", testBtn.art, "TOPRIGHT", 14, -1)
+testBtn.label:SetFontObject("GameFontNormalLarge")
+testBtn.sub = testBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+testBtn.sub:SetPoint("TOPLEFT", testBtn.label, "BOTTOMLEFT", 0, -4)
+testBtn:SetScript("OnClick", function()
+  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  testing, picked = not testing, nil
+  Refresh()
+  UpdateUI()
+end)
 
 local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
 Choices(show, {
@@ -729,13 +751,16 @@ UpdateUI = function()
     end
   end
   local needGrid = PKM_DB.show ~= "box" and not Grid2Frame
-  show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or (testing and "|cff999999preview|r" or ""))
+  show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
   for which, cap in pairs(keycaps) do
     Paint(cap, COLORS.keys, waiting == which)
     cap.label:SetText(waiting == which and "press a key..." or PKM_DB[which])
   end
   for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
   for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
+  Paint(testBtn, COLORS.test, testing)
+  testBtn.label:SetText(testing and "TEST RAID: ON" or "TEST RAID: OFF")
+  testBtn.sub:SetText(testing and "Fake groups loaded. Click to go back to real." or "Click to load fake raid groups.")
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
@@ -786,26 +811,8 @@ end
 minus:SetScript("OnClick", function() Step(-1) end)
 plus:SetScript("OnClick", function() Step(1) end)
 
--- Preview: opening settings outside a raid fills the box with a fake raid,
--- so every click shows its effect immediately. Closing the window ends it.
-local previewByWindow = false
-ui:SetScript("OnShow", function()
-  if not InCombatLockdown() and not IsInRaid() then
-    testing, picked, previewByWindow = true, nil, true
-    Refresh()
-  end
-  UpdateUI()
-end)
-ui:SetScript("OnHide", function()
-  if waiting then StopWaiting() end
-  if previewByWindow then
-    previewByWindow = false
-    if testing and not InCombatLockdown() then
-      testing, picked = false, nil
-      Refresh()
-    end
-  end
-end)
+ui:SetScript("OnShow", function() UpdateUI() end)
+ui:SetScript("OnHide", function() if waiting then StopWaiting() end end)
 
 SLASH_PKM1 = "/pkm"
 SlashCmdList.PKM = function()
@@ -833,7 +840,7 @@ events:SetScript("OnEvent", function(_, event)
     for _, k in ipairs(DISPEL_ORDER) do PKM_DB.dispel[k] = mine == nil or mine[k] == true end
   end
   if event == "PLAYER_REGEN_DISABLED" then
-    -- fires just before lockdown: drop preview so real targeting works
+    -- fires just before lockdown: drop test mode so real targeting works
     if waiting then StopWaiting() end
     testing = false
   end
