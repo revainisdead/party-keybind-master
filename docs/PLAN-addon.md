@@ -63,4 +63,6 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
 - [ ] TEST RAID button: fake groups load solo, keys cycle them, stays on with window closed, turns off on entering combat.
 - [ ] Every tile visibly changes the box/marker the moment it's clicked.
 - [ ] Grid2 marker box/arrow follows group; no Grid2 installed → no errors.
+- [ ] Box rows: click targets, @mouseover heal macro hits the hovered row, Clique binds work, in combat.
+- [ ] Changing size / What you see in combat: no ADDON_ACTION_BLOCKED; applies when combat ends.
 - [ ] Settings persist across relog.

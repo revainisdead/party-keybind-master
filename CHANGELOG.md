@@ -4,6 +4,9 @@
 - Initial project setup (repo layout, dev deploy script, plans).
 - Settings redesign: picture tiles in color-coded sections, few modes instead of many toggles
   (What you see: Box/Pointer/Both · Detail: Clean/Healer/Full · Pointer style · Keys · Box size & place).
+- Box rows are secure unit buttons: click to target, @mouseover macros and Clique work (in combat too),
+  hover shows the unit tooltip.
+- "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
   (Curse, Magic, Disease, Poison); click any kind to flip it. Poison added.

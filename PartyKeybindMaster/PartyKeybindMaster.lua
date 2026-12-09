@@ -34,7 +34,9 @@ cycle:SetAttribute("_onclick", [[
     if self:GetAttribute("has" .. g) then break end
   end
   for i = 1, 5 do
-    self:GetFrameRef("b" .. i):SetAttribute("unit", self:GetAttribute("g" .. g .. "u" .. i))
+    local u = self:GetAttribute("g" .. g .. "u" .. i)
+    self:GetFrameRef("b" .. i):SetAttribute("unit", u)
+    self:GetFrameRef("r" .. i):SetAttribute("unit", u) -- box rows follow, for mouseover
   end
   self:SetAttribute("group", g)
 ]])
@@ -67,13 +69,35 @@ local OFF = { 0.15, 0.15, 0.15 }
 
 local rows = {}
 for i = 1, 5 do
-  local slot = CreateFrame("Frame", nil, box)
+  -- Each row is a real secure unit button: click targets, @mouseover macros and
+  -- click-casting addons (Clique etc.) work on it, in combat too.
+  local slot = CreateFrame("Button", "PKMRow" .. i, box, "SecureUnitButtonTemplate")
   slot:SetSize(MINI_W - 4, 20)
   slot:SetPoint("TOP", 0, -15 - (i - 1) * 20)
+  slot:RegisterForClicks("AnyUp")
+  slot:SetAttribute("type1", "target")
+  SecureHandlerSetFrameRef(cycle, "r" .. i, slot)
+  ClickCastFrames = ClickCastFrames or {}
+  ClickCastFrames[slot] = true
   local row = { slot = slot, hots = {} }
-  slot:SetScript("OnMouseDown", function() -- TEST mode: click a row to select it
+  slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
     if testing then picked = i; PKM_Show() end
   end)
+  local hover = slot:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  hover:SetColorTexture(1, 1, 1, 0.12)
+  slot:SetScript("OnEnter", function(self)
+    local u = self:GetAttribute("unit")
+    if u and UnitExists(u) then
+      GameTooltip_SetDefaultAnchor(GameTooltip, self)
+      GameTooltip:SetUnit(u)
+      GameTooltip:Show()
+    end
+  end)
+  slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  slot:RegisterForDrag("LeftButton") -- dragging a row moves the box while it's unlocked
+  slot:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
+  slot:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
   row.threat = slot:CreateTexture(nil, "ARTWORK")
   row.threat:SetSize(4, 16)
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
@@ -138,7 +162,7 @@ local function ApplyLayout()
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 16 or 2, 0)
     row.name:SetWidth(w - 6 - (HotsMode() == "off" and 0 or HotsMax() * 13))
   end
-  box:SetScale(PKM_DB and PKM_DB.scale or 1)
+  if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
 end
 ApplyLayout()
 
@@ -264,7 +288,7 @@ local function UpdateMarker()
 end
 
 local function Draw()
-  box:SetShown(ShowBox())
+  if box:IsShown() ~= ShowBox() and not InCombatLockdown() then box:SetShown(ShowBox()) end
   local g = cycle:GetAttribute("group") or 1
   header:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
   local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
@@ -292,7 +316,6 @@ local function Draw()
       if th and Plain(th) then threat = th end
     end
     local shown = name ~= nil
-    row.slot:EnableMouse(testing)
     row.bar:SetShown(shown)
     row.threat:SetShown(shown and ind)
     row.dispel:SetShown(shown and ind)
@@ -368,7 +391,10 @@ local function RefreshInner()
   if not next(names[cur]) then
     for g = 8, 1, -1 do if next(names[g]) then cur = g end end
   end
-  for i = 1, 5 do buttons[i]:SetAttribute("unit", units[cur][i]) end
+  for i = 1, 5 do
+    buttons[i]:SetAttribute("unit", units[cur][i])
+    rows[i].slot:SetAttribute("unit", units[cur][i])
+  end
   cycle:SetAttribute("group", cur)
   PKM_Show()
   ClearOverrideBindings(cycle)
@@ -573,9 +599,9 @@ end)
 
 local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
 Choices(show, {
+  { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
   { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
   { value = "pointer", label = "POINTER", tip = "No extra window. A green marker shows the selected group right on your Grid2 raid frames." },
-  { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
 }, "show")
 
 local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowBox)
@@ -852,7 +878,7 @@ end)
 -- Unlock / move / relock (always starts locked)
 local function SetUnlocked(on)
   unlocked = on
-  box:EnableMouse(on)
+  if not InCombatLockdown() then box:EnableMouse(on) end
   bg:SetColorTexture(0, on and 0.35 or 0, 0, 0.7) -- green tint = movable
   if ui:IsShown() then UpdateUI() end
 end

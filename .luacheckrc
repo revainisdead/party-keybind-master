@@ -3,7 +3,7 @@ max_line_length = false
 ignore = { "542" } -- empty if branch: used on purpose for readable "do nothing in this case"
 
 -- Our own globals
-globals = { "PKM_DB", "PKM_TestGroups", "PKM_Show", "PKM_Changed", "SLASH_PKM1", "SlashCmdList", "UISpecialFrames" }
+globals = { "PKM_DB", "PKM_TestGroups", "PKM_Show", "PKM_Changed", "SLASH_PKM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" }
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
@@ -12,5 +12,5 @@ read_globals = {
   "IsControlKeyDown", "IsInRaid", "IsShiftKeyDown", "Minimap", "RAID_CLASS_COLORS",
   "SecureHandlerSetFrameRef", "SetOverrideBindingClick", "UIParent", "UnitBuff", "UnitClass",
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
-  "UnitThreatSituation", "issecretvalue", "tinsert",
+  "UnitThreatSituation", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
 }
