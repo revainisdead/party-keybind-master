@@ -1,0 +1,101 @@
+# Plan: Automated CurseForge releases
+
+**Status: not started.** Nothing gets uploaded until the steps marked *(you)* are done and the
+workflow file is added. Development continues normally in the meantime.
+
+## How it will work
+
+```
+git tag v1.0.0 && git push origin v1.0.0
+        │
+        ▼
+GitHub Action (BigWigsMods/packager)
+  - builds PartyKeybindMaster-v1.0.0.zip (replaces @project-version@ in the TOC)
+  - uploads to CurseForge (CF_API_KEY secret)
+  - creates a GitHub Release with the same zip
+```
+
+Release type comes from the tag: `v1.0.0` → release, `v1.1.0-beta1` → beta, `v1.1.0-alpha1` → alpha.
+Untagged pushes upload nothing.
+
+## Step 1 — Accounts *(you)*
+
+1. Create the CurseForge account.
+2. Create the project: World of Warcraft → Addons → "Party Keybind Master". Pick a license and
+   category (Raid Frames / Unit Frames). First upload may go through moderation review.
+3. Note the **Project ID** (shown on the project's About panel).
+4. Create an **API token** in CurseForge account settings → API Tokens.
+
+## Step 2 — GitHub repo secrets *(you, or me with `gh`)*
+
+```bash
+gh secret set CF_API_KEY      # paste the CurseForge token
+```
+`GITHUB_TOKEN` is provided automatically for creating GitHub Releases.
+Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
+
+## Step 3 — Repo changes *(me)*
+
+1. **Layout**: the packager zips the repo root as the addon folder, so move
+   `PartyKeybindMaster/*` to the repo root (TOC at root) and update `scripts/deploy-local.sh`.
+   Non-addon files get excluded via `.pkgmeta`.
+2. **TOC**: add `## X-Curse-Project-ID: <id>`.
+3. **`.pkgmeta`**:
+   ```yaml
+   package-as: PartyKeybindMaster
+   manual-changelog:
+     filename: CHANGELOG.md
+     markup-type: markdown
+   ignore:
+     - README.md
+     - docs
+     - scripts
+     - .github
+     - .editorconfig
+   ```
+4. **`.github/workflows/release.yml`**:
+   ```yaml
+   name: Release
+   on:
+     push:
+       tags: ["v*"]
+     workflow_dispatch:   # manual dry run
+   jobs:
+     release:
+       runs-on: ubuntu-latest
+       permissions:
+         contents: write
+       steps:
+         - uses: actions/checkout@v4
+           with: { fetch-depth: 0 }
+         - uses: BigWigsMods/packager@v2
+           with:
+             args: ${{ github.event_name == 'workflow_dispatch' && '-d' || '' }}
+           env:
+             CF_API_KEY: ${{ secrets.CF_API_KEY }}
+             GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+         - uses: actions/upload-artifact@v4
+           with: { name: package, path: .release/*.zip }
+   ```
+   `-d` skips uploads, so a manual run just builds the zip as a downloadable artifact.
+
+## Step 4 — Verify before the first real upload
+
+1. Run the workflow manually (dry run), download the zip, unzip into AddOns, `/reload`, check it
+   loads and `## Version` shows the tag.
+2. **Game version check**: CurseForge maps `## Interface: 16001` to a game version. Confirm that
+   version exists on CurseForge for the `_forever_` flavor; if not, set it explicitly with the
+   packager's `-g <version>` arg or select it in the project settings.
+3. Push a `v0.9.0-beta1` tag → confirm a beta file appears on CurseForge and a GitHub Release.
+
+## Step 5 — Routine release
+
+1. Move "Unreleased" entries in `CHANGELOG.md` under the new version.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z`
+3. Watch: `gh run watch`
+
+## Open decisions
+
+- License (MIT vs All Rights Reserved).
+- Also publish to Wago / WoWInterface? (Same workflow, just more secrets.)
+- Ship `TestData.lua`? Current answer: yes — TEST mode is a user-facing feature.

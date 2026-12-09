@@ -26,3 +26,28 @@ Description Helper:
 
 Tech Reminder:
 - use "/mnt/c" for C drive on Windows Ubuntu WSL.
+
+
+---
+
+## Project
+
+| | |
+|---|---|
+| Addon folder | `PartyKeybindMaster/` (this is what ships) |
+| Game flavor  | `_forever_` client, `## Interface: 16001` |
+| Saved vars   | `PKM_DB` |
+| Slash cmd    | `/pkm` |
+
+### Dev loop
+```bash
+scripts/deploy-local.sh   # copies PartyKeybindMaster/ into WoW AddOns (_forever_)
+# then /reload in game
+```
+Override with `WOW_FLAVOR=_retail_` or `WOW_ROOT=...` if needed.
+
+### Plans
+- [docs/PLAN-addon.md](docs/PLAN-addon.md) — finishing the addon to a 1.0
+- [docs/PLAN-curseforge.md](docs/PLAN-curseforge.md) — automated CurseForge releases (not active yet)
+
+`## Version: @project-version@` in the TOC is replaced by the release packager from the git tag.

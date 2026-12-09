@@ -1,0 +1,10 @@
+# Windows download metadata (WSL shows these as files)
+*:Zone.Identifier
+# Packager output
+.release/
+*.zip
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

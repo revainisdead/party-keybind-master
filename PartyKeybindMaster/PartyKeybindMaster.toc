@@ -1,6 +1,9 @@
 ## Interface: 16001
 ## Title: Party Keybind Master
 ## Notes: Cycle raid groups, target with 1-5. /pkm
+## Author: Christian Hall
+## Version: @project-version@
+## IconTexture: Interface\Icons\Spell_Nature_Rejuvenation
 ## SavedVariables: PKM_DB
 TestData.lua
 PartyKeybindMaster.lua
