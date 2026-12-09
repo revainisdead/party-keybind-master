@@ -230,7 +230,7 @@ local function Scan(unit)
     end
     -- HoTs and shields are short; my 30-minute raid buffs are not
     local short = Check(function() return dur and dur > 0 and dur <= 60 end, true)
-    if icon ~= nil and Check(function() return IsPriority(name) end, false) then
+    if icon ~= nil and PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false) then
       pri[#pri + 1] = icon
     elseif icon ~= nil and short then
       if Check(function() return source == "player" end, false) then
@@ -343,8 +343,11 @@ local function Draw()
       threat = fake[6]
       -- test icons: "path" or { "path", true } for a priority buff
       hots, npri = {}, 0
-      for _, h in ipairs(fake[4] or {}) do if type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
-      for _, h in ipairs(fake[4] or {}) do if type(h) ~= "table" then hots[#hots + 1] = h end end
+      local hl = PKM_DB and PKM_DB.priorityBuffs
+      for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
+      for _, h in ipairs(fake[4] or {}) do
+        if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
+      end
       kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
       if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
       selected = picked == i
@@ -655,9 +658,22 @@ Choices(show, {
 local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowBox)
 Choices(detail, {
   { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
-  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields. Big defensives (BoP, Shield Wall...) always show first with a gold frame." },
-  { value = "full", label = "FULL", tip = "Like Healer, but shows up to 5 HoTs and shields from anyone. Big defensives still come first." },
+  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
+  { value = "full", label = "FULL", tip = "Like Healer, but shows up to 5 HoTs and shields from anyone." },
 }, "detail")
+-- Sub-toggle, only when the box shows icons: big defensives first, gold frame
+local priBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) jump to the first icon slot with a gold frame, from anyone, any duration.")
+priBtn:SetPoint("TOPLEFT", 0, -88)
+priBtn.art:ClearAllPoints()
+priBtn.art:SetPoint("LEFT", 8, 0)
+priBtn.art:SetSize(40, 16)
+Rect(priBtn.art, 0, 2, 26, 12, { 0.85, 0.6, 0.35 })
+Rect(priBtn.art, 27, 1, 14, 14, { 1, 0.82, 0 })
+Rect(priBtn.art, 28, 2, 12, 12, { 0.55, 0.75, 1 })
+priBtn.label:ClearAllPoints()
+priBtn.label:SetPoint("LEFT", priBtn.art, "RIGHT", 10, 0)
+priBtn:SetScript("OnClick", function() PKM_DB.priorityBuffs = not PKM_DB.priorityBuffs; PKM_Changed() end)
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
@@ -835,6 +851,10 @@ UpdateUI = function()
   for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
   for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
   Paint(testBtn, COLORS.test, testing)
+  priBtn:SetShown(IndicatorsOn())
+  detail:SetHeight(IndicatorsOn() and 120 or 84)
+  Paint(priBtn, COLORS.detail, PKM_DB.priorityBuffs)
+  priBtn.label:SetText("HIGHLIGHT PRIORITY BUFFS: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
   testBtn.label:SetText(testing and "TEST RAID: ON" or "TEST RAID: OFF")
   testBtn.sub:SetText(testing and "Fake groups loaded. Click to go back to real." or "Click to load fake raid groups.")
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
@@ -910,6 +930,7 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.show = PKM_DB.show or "box"
   PKM_DB.detail = PKM_DB.detail or "healer"
   PKM_DB.pointerStyle = PKM_DB.pointerStyle or "box"
+  if PKM_DB.priorityBuffs == nil then PKM_DB.priorityBuffs = true end
   if not PKM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
     PKM_DB.dispel = {}

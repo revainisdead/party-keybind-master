@@ -53,6 +53,7 @@ Override with `make dev WOW_FLAVOR=_retail_` (or `WOW_ROOT=...`) if needed.
 
 ### Plans
 - [docs/PLAN-addon.md](docs/PLAN-addon.md) — finishing the addon to a 1.0
+- [docs/PLAN-cc-alerts.md](docs/PLAN-cc-alerts.md) — next feature: crowd-control alerts on the box
 - [docs/PLAN-curseforge.md](docs/PLAN-curseforge.md) — automated CurseForge releases (not active yet)
 
 `## Version: @project-version@` in the TOC is replaced by the release packager from the git tag.

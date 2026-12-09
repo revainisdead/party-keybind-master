@@ -7,7 +7,8 @@
 - Box rows are secure unit buttons: click to target, @mouseover macros and Clique work (in combat too),
   hover shows the unit tooltip.
 - Priority buffs (BoP, Divine Shield, Ice Block, Shield Wall, Pain Suppression, ...) show in the first
-  icon slot with a gold frame, from anyone, any duration (Healer/Full detail). Own list, matched by name.
+  icon slot with a gold frame, from anyone, any duration. Toggle: Detail → HIGHLIGHT PRIORITY BUFFS
+  (shown for Healer/Full, on by default). Own list, matched by name.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
