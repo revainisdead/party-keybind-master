@@ -40,6 +40,8 @@ Tech Reminder:
 | Slash cmd    | `/pkm` |
 
 ### Dev loop
+First time on a machine: `make docker-check` (Docker, Compose, make, rsync, WoW folder).
+
 ```bash
 make dev      # lint in Docker, then copy the addon into WoW AddOns (_forever_)
               # then /reload in game
