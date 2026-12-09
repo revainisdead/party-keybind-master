@@ -50,7 +50,9 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
      - README.md
      - docs
      - scripts
+     - docker
      - .github
+     - .luacheckrc
      - .editorconfig
    ```
 4. **`.github/workflows/release.yml`**:
@@ -68,6 +70,7 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
        steps:
          - uses: actions/checkout@v4
            with: { fetch-depth: 0 }
+         - run: scripts/check.sh   # same Docker lint as local; a bad build never ships
          - uses: BigWigsMods/packager@v2
            with:
              args: ${{ github.event_name == 'workflow_dispatch' && '-d' || '' }}

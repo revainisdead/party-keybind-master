@@ -15,11 +15,16 @@ actually use. That is bad design and **PKM never does it.**
    the outlined raid frames, the row with its strip/dot/icons), so you think about what the
    setting *does*, not what a word means.
 4. **Each section has its own color.** Blue = what you see, green = detail, amber = pointer
-   style, purple = keys, teal = box size/place. The color helps you tell sections apart at a
+   style, rose = dispels, purple = keys, teal = box size/place. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
 5. **Hide what doesn't apply.** Detail and Box sections disappear in Pointer-only mode; Pointer
    Style only appears when a pointer is on; the color key only appears when the box has colors.
-6. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
+6. **Presets drive the individual switches, visibly.** When a few related on/off choices are
+   worth keeping (dispel kinds), put presets on top and the individual switches right below.
+   Clicking a preset flips the switches where you can see it; flipping a switch lights whichever
+   preset now matches. Nothing is hidden behind the preset.
+7. **No migrations before 1.0.** Until release, old saved settings are simply ignored.
+8. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
    existing mode? Would most players ever touch it? If the answer is default / yes / no, don't add it.
 
 ## Settings removed in the redesign (and where they went)
@@ -28,5 +33,5 @@ actually use. That is bad design and **PKM never does it.**
 |---|---|
 | Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Pointer style |
 | Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **Detail**: Clean / Healer (mine, 3) / Full (all, 5) |
-| Curse/Magic/Disease toggles, dispel priority | Removed. Dot always shows Curse → Magic → Disease |
+| Curse/Magic/Disease toggles, dispel priority | **Dispels you care about**: presets (All / My class / None) + Curse, Magic, Disease, Poison toggles. Priority removed; dot order is Curse → Magic → Disease → Poison |
 | TEST mode button | Automatic preview while the window is open outside a raid |

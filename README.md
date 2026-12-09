@@ -41,9 +41,11 @@ Tech Reminder:
 
 ### Dev loop
 ```bash
+scripts/check.sh          # Lua 5.1 syntax + luacheck, inside Docker (first run builds the image)
 scripts/deploy-local.sh   # copies PartyKeybindMaster/ into WoW AddOns (_forever_)
 # then /reload in game
 ```
+Toolchain lives in `docker/Dockerfile`; lint rules and the known WoW API names are in `.luacheckrc`.
 Override with `WOW_FLAVOR=_retail_` or `WOW_ROOT=...` if needed.
 
 ### Plans

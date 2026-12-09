@@ -50,8 +50,17 @@ local header = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 header:SetPoint("TOP", 0, -3)
 
 -- Per row: threat strip, dispel dot, health bar (name on the left, HoT icons on the right)
-local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 } }
-local DISPEL_ORDER = { "Curse", "Magic", "Disease" }
+local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
+local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
+-- What each class can remove; used for the "MY CLASS" dispel preset
+local CLASS_DISPELS = {
+  DRUID = { Curse = true, Poison = true },
+  MAGE = { Curse = true },
+  PRIEST = { Magic = true, Disease = true },
+  PALADIN = { Magic = true, Disease = true, Poison = true },
+  SHAMAN = { Disease = true, Poison = true },
+  WARLOCK = { Magic = true },
+}
 local MAX_ICON = 5
 local THREAT = { [1] = { 1, 1, 0 }, [2] = { 1, 0.5, 0 }, [3] = { 1, 0, 0 } }
 local OFF = { 0.15, 0.15, 0.15 }
@@ -184,11 +193,12 @@ local function Scan(unit)
   return mine, kinds
 end
 
--- One dot: Curse, then Magic, then Disease
+-- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
 local function DotKind(kinds)
   if not kinds then return nil end
+  local care = PKM_DB and PKM_DB.dispel or {}
   for _, k in ipairs(DISPEL_ORDER) do
-    if kinds[k] then return k end
+    if care[k] and kinds[k] then return k end
   end
 end
 
@@ -384,6 +394,7 @@ local COLORS = {
   pointer = { 1.00, 0.75, 0.20 }, -- amber
   keys    = { 0.75, 0.50, 1.00 }, -- purple
   box     = { 0.25, 0.85, 0.80 }, -- teal
+  dispel  = { 1.00, 0.45, 0.50 }, -- rose
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PKMWindow", UIParent, "BasicFrameTemplateWithInset")
@@ -558,6 +569,70 @@ Choices(pointer, {
   { value = "arrow", label = "ARROW", tip = "Green arrow beside the group." },
 }, "pointerStyle")
 
+-- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
+-- Click a kind to flip it on its own; the preset that matches (if any) lights up.
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowBox() and IndicatorsOn() end)
+local myClassName, myClass = UnitClass("player")
+local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
+local function ClassSet()
+  local s = CLASS_DISPELS[myClass] or {}
+  local t = {}
+  for _, k in ipairs(DISPEL_ORDER) do if s[k] then t[k] = true end end
+  return t
+end
+local PRESETS = {
+  { label = "ALL", set = function() return Set(DISPEL_ORDER) end, tip = "Dot shows any Curse, Magic, Disease or Poison." },
+  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "Only what your class can remove." },
+  { label = "NONE", set = function() return {} end, tip = "No dispel dot at all." },
+}
+if not CLASS_DISPELS[myClass] then table.remove(PRESETS, 2) end -- class can't dispel: no class preset
+local function Dots(f, set) -- little row of colored dots, one per kind in the set
+  local n = 0
+  for _, k in ipairs(DISPEL_ORDER) do if set[k] then n = n + 1 end end
+  local x = 34 - (n * 12 - 4) / 2
+  for _, k in ipairs(DISPEL_ORDER) do
+    if set[k] then Rect(f, x, 6, 8, 8, DISPEL[k]); x = x + 12 end
+  end
+  if n == 0 then Outline(f, 30, 6, 8, 8, { 0.4, 0.4, 0.4 }) end
+end
+local function SameSet(a, b)
+  for _, k in ipairs(DISPEL_ORDER) do if (a[k] or false) ~= (b[k] or false) then return false end end
+  return true
+end
+dispelSec.presets = {}
+do
+  local gap = 8
+  local w = (UI_W - 24 - gap * (#PRESETS - 1)) / #PRESETS
+  for i, p in ipairs(PRESETS) do
+    local t = Tile(dispelSec, w, 44, p.label, nil, p.tip)
+    t.label:ClearAllPoints()
+    t.label:SetPoint("BOTTOM", 0, 5)
+    t.art:SetHeight(20)
+    Dots(t.art, p.set())
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    t:SetScript("OnClick", function() PKM_DB.dispel = p.set(); PKM_Changed() end)
+    t.preset = p
+    dispelSec.presets[i] = t
+  end
+  local caption = dispelSec:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  caption:SetPoint("TOPLEFT", 0, -72)
+  caption:SetText("or pick exactly which ones:")
+  caption:SetTextColor(0.8, 0.8, 0.8)
+  dispelSec.kinds = {}
+  w = (UI_W - 24 - gap * 3) / 4
+  for i, k in ipairs(DISPEL_ORDER) do
+    local t = Tile(dispelSec, w, 40, k:upper(), nil, "Show the dot for " .. k .. ". Click to flip.")
+    t.label:ClearAllPoints()
+    t.label:SetPoint("BOTTOM", 0, 5)
+    t.art:SetHeight(18)
+    Rect(t.art, 29, 6, 10, 10, DISPEL[k])
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -90)
+    t:SetScript("OnClick", function() PKM_DB.dispel[k] = not PKM_DB.dispel[k] or nil; PKM_Changed() end)
+    t.kind = k
+    dispelSec.kinds[i] = t
+  end
+end
+
 -- Keys: look like keycaps, click one then press the new key
 local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end)
 local waiting
@@ -605,7 +680,7 @@ end
 
 -- Color key, attached to the right; only shown when the box has colors to explain
 local legend = CreateFrame("Frame", nil, ui)
-legend:SetSize(200, 214)
+legend:SetSize(200, 230)
 legend:SetPoint("TOPLEFT", ui, "TOPRIGHT", 2, 0)
 local lbg = legend:CreateTexture(nil, "BACKGROUND")
 lbg:SetAllPoints()
@@ -624,6 +699,7 @@ local KEY = {
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
+  { c = DISPEL.Poison, t = "Green: Poison" },
 }
 local ly = -28
 for _, e in ipairs(KEY) do
@@ -658,6 +734,8 @@ UpdateUI = function()
     Paint(cap, COLORS.keys, waiting == which)
     cap.label:SetText(waiting == which and "press a key..." or PKM_DB[which])
   end
+  for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
+  for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
@@ -735,21 +813,6 @@ SlashCmdList.PKM = function()
   ui:SetShown(not ui:IsShown())
 end
 
--- Old saves had a dozen separate toggles; fold them into the modes
-local function Migrate(db)
-  if not db.show then
-    local m = db.marker
-    local pointerOn = m == "box" or m == "arrow"
-    db.show = pointerOn and (db.mini == false and "pointer" or "both") or "box"
-    if pointerOn then db.pointerStyle = m end
-  end
-  if not db.detail then
-    db.detail = (db.indicators == false and db.hots == "off") and "clean" or db.hots == "all" and "full" or "healer"
-  end
-  db.pointerStyle = db.pointerStyle or "box"
-  db.marker, db.mini, db.indicators, db.hots, db.maxHots, db.dispel, db.priority = nil, nil, nil, nil, nil, nil, nil
-end
-
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -761,7 +824,14 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.up = PKM_DB.up or DEFAULTS.up
   PKM_DB.down = PKM_DB.down or DEFAULTS.down
   PKM_DB.scale = PKM_DB.scale or 1
-  Migrate(PKM_DB)
+  PKM_DB.show = PKM_DB.show or "box"
+  PKM_DB.detail = PKM_DB.detail or "healer"
+  PKM_DB.pointerStyle = PKM_DB.pointerStyle or "box"
+  if not PKM_DB.dispel then -- first run: what your class can remove, or everything
+    local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
+    PKM_DB.dispel = {}
+    for _, k in ipairs(DISPEL_ORDER) do PKM_DB.dispel[k] = mine == nil or mine[k] == true end
+  end
   if event == "PLAYER_REGEN_DISABLED" then
     -- fires just before lockdown: drop preview so real targeting works
     if waiting then StopWaiting() end

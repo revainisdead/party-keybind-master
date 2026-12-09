@@ -5,7 +5,9 @@
 - Settings redesign: picture tiles in color-coded sections, few modes instead of many toggles
   (What you see: Box/Pointer/Both · Detail: Clean/Healer/Full · Pointer style · Keys · Box size & place).
 - Opening settings outside a raid shows a live fake-raid preview; TEST button removed.
-- Removed per-dispel-type toggles, dispel priority, HoT count. Old saved settings migrate automatically.
+- Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
+  (Curse, Magic, Disease, Poison); click any kind to flip it. Poison added.
+- Removed dispel priority and HoT count settings. No saved-variable migration before 1.0.
 
 ## 0.1.0 – pre-release (local only)
 - Cycle raid groups up/down with secure keybinds (default `` ` `` / `` SHIFT-` ``).
