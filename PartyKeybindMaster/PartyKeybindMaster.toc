@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Party Keybind Master
+## Notes: Cycle raid groups, target with 1-5. /pkm
+## SavedVariables: PKM_DB
+TestData.lua
+PartyKeybindMaster.lua
