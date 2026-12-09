@@ -51,6 +51,7 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
      - docs
      - scripts
      - docker
+     - Makefile
      - .github
      - .luacheckrc
      - .editorconfig
