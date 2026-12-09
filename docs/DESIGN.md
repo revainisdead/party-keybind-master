@@ -1,0 +1,32 @@
+# Design rules
+
+## Settings: few, visible, felt
+
+Lots of addons give the user every setting imaginable, and maybe 1 in 10 is one they'd
+actually use. That is bad design and **PKM never does it.**
+
+1. **Modes, not toggles.** Offer a few clearly different ways to use the addon
+   ("Box", "Pointer", "Both"; "Clean", "Healer", "Full") instead of a dozen switches that
+   combine into states nobody can picture.
+2. **Every choice changes the screen right away.** If clicking it doesn't visibly change
+   something the user can see and feel, it doesn't belong in the window. Opening settings
+   outside a raid turns on a fake-raid preview so every click shows its effect.
+3. **Each choice is a picture of itself.** Tiles show a tiny drawing of the result (the box,
+   the outlined raid frames, the row with its strip/dot/icons), so you think about what the
+   setting *does*, not what a word means.
+4. **Each section has its own color.** Blue = what you see, green = detail, amber = pointer
+   style, purple = keys, teal = box size/place. The color helps you tell sections apart at a
+   glance; it is not a legend you need to learn (the color key panel is a separate thing).
+5. **Hide what doesn't apply.** Detail and Box sections disappear in Pointer-only mode; Pointer
+   Style only appears when a pointer is on; the color key only appears when the box has colors.
+6. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
+   existing mode? Would most players ever touch it? If the answer is default / yes / no, don't add it.
+
+## Settings removed in the redesign (and where they went)
+
+| Old setting | Now |
+|---|---|
+| Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Pointer style |
+| Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **Detail**: Clean / Healer (mine, 3) / Full (all, 5) |
+| Curse/Magic/Disease toggles, dispel priority | Removed. Dot always shows Curse → Magic → Disease |
+| TEST mode button | Automatic preview while the window is open outside a raid |

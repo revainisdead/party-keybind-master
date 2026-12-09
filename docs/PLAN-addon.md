@@ -9,7 +9,9 @@ Working:
 - Secure group cycling (`PKMNext`, left = forward, right = back), skips empty groups, works in combat.
 - `PKM1`–`PKM5` secure target buttons, driven by `/click PKM1` macros.
 - Mini box (health, threat strip, dispel dot, HoT icons), movable, scalable.
-- Grid2 box/arrow marker, TEST mode with fake raid, settings window, color key, minimap button.
+- Grid2 outline/arrow pointer, picture-tile settings with live preview, color key, minimap button.
+
+Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes + picture tiles) is done.
 
 ## Milestone 1 — Core feature complete
 
@@ -21,15 +23,15 @@ Working:
    (`CLICK PKM1:LeftButton`). This removes the need for `/click` macros entirely — the macro
    approach stays documented as an alternative.
 3. **Unbinding**: allow clearing the up/down keys (currently you can only replace them).
-4. **First-run help**: a short line in the settings window (or a "?" panel) with the README's
-   "bind 1–5 to targets" advice.
+4. **First-run help**: once Bindings.xml exists, a "Target keys" section in the settings window
+   showing keycaps for members 1–5 (same purple keycap style), replacing the macro advice.
 
 ## Milestone 2 — Robustness
 
 1. **Roster changes in combat**: `RefreshInner` bails in lockdown, so a mid-fight join/swap
    leaves stale units until combat ends. Queue a refresh on `PLAYER_REGEN_ENABLED` (already
    registered) and show a "roster changed — updates after combat" hint in the box header.
-2. **Group not in raid / solo**: hide the box when not grouped (option), and make sure the
+2. **Group not in raid / solo**: hide the box when not grouped (a default, not a new setting), and make sure the
    party-mode mapping (`player`, `party1..4`) is what users expect.
 3. **API compatibility pass** for Interface 16001: confirm `C_UnitAuras`, `issecretvalue`,
    `UnitThreatSituation`, `SetMask` behavior; drop dead fallbacks or keep them guarded.
@@ -58,6 +60,7 @@ Working:
 - [ ] Solo, 5-man party, 10/20/40 raid with gaps (empty groups skipped both directions).
 - [ ] Cycle + target **in combat**; roster change in combat recovers after combat.
 - [ ] Rebinding keys, duplicate-key rejection, Esc cancels capture.
-- [ ] TEST mode on/off, auto-off on entering combat.
+- [ ] Settings preview: opens with fake raid when not in a raid, ends on close and on entering combat.
+- [ ] Every tile visibly changes the box/marker the moment it's clicked.
 - [ ] Grid2 marker box/arrow follows group; no Grid2 installed → no errors.
 - [ ] Settings persist across relog.
