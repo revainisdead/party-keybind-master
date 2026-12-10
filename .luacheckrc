@@ -13,5 +13,5 @@ read_globals = {
   "SecureHandlerSetFrameRef", "SetOverrideBindingClick", "UIParent", "UnitBuff", "UnitClass",
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
   "UnitThreatSituation", "GetMacroIndexByName", "GetNumMacros", "CreateMacro", "PickupMacro",
-  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
+  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "C_CurveUtil", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
 }

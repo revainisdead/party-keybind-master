@@ -974,7 +974,52 @@ ui:SetScript("OnShow", function() UpdateUI() end)
 ui:SetScript("OnHide", function() if waiting then StopWaiting() end end)
 
 SLASH_PKM1 = "/pkm"
-SlashCmdList.PKM = function()
+-- /pkm probe: which values this client hides from addons ("secret"), so we know
+-- which features can work on real players. Prints one line per check.
+local function Probe(unit)
+  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+  local function Say(label, ok, v)
+    local state
+    if not ok then state = "|cffff5555error|r"
+    elseif v == nil then state = "|cff999999nil (nothing to check)|r"
+    elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
+    else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
+    print("  " .. label .. ": " .. state)
+  end
+  local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
+  local function Has(label, v) print("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
+  print("|cff88ccffPKM probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
+  Has("issecretvalue exists", issecretvalue)
+  Try("UnitHealth", function() return UnitHealth(unit) end)
+  Try("UnitHealthMax", function() return UnitHealthMax(unit) end)
+  Try("UnitIsUnit(target)", function() return UnitIsUnit(unit, "target") end)
+  Try("UnitThreatSituation", function() return UnitThreatSituation(unit) end)
+  local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  Has("C_UnitAuras.GetAuraDataByIndex", get)
+  if get then
+    local okB, b = pcall(get, unit, 1, "HELPFUL")
+    if okB and b then
+      Try("buff name", function() return b.name end)
+      Try("buff duration", function() return b.duration end)
+      Try("buff sourceUnit", function() return b.sourceUnit end)
+      Try("buff icon", function() return b.icon end)
+    else print("  buff: |cff999999none on unit (put a buff on it to test)|r") end
+    local okD, d = pcall(get, unit, 1, "HARMFUL")
+    if okD and d then
+      Try("debuff name", function() return d.name end)
+      Try("debuff dispelName", function() return d.dispelName end)
+    else print("  debuff: |cff999999none on unit|r") end
+  end
+  Has("UnitHealthPercent", UnitHealthPercent)
+  Has("UnitHealthMissing", UnitHealthMissing)
+  Has("C_CurveUtil (color by secret value)", C_CurveUtil)
+  if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
+end
+
+SlashCmdList.PKM = function(msg)
+  msg = (msg or ""):lower()
+  local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+  if cmd == "probe" then return Probe(arg) end
   if not PKM_DB then return end
   ui:SetShown(not ui:IsShown())
 end
