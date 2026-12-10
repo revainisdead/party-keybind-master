@@ -9,6 +9,8 @@
 - Priority buffs (BoP, Divine Shield, Ice Block, Shield Wall, Pain Suppression, ...) show in the first
   icon slot with a gold frame, from anyone, any duration. Toggle: Detail → HIGHLIGHT PRIORITY BUFFS
   (shown for Healer/Full, on by default). Own list, matched by name.
+- Target macros: CREATE TARGET MACROS makes "PKM 1"-"PKM 5" (/click PKM1-5) in one click (account
+  macros, or per-character if full); then drag the 1-5 tiles from settings onto your bar.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles

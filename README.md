@@ -23,6 +23,9 @@ Description Helper:
         /target party1  (pre-addon macro - only 1 group)
         /click PKM1     (macro that lets addon do its job)
 
+    In game: /pkm -> "TARGET GROUP MEMBERS 1-5" -> CREATE TARGET MACROS,
+    then drag tiles 1-5 onto your action bar and bind your 1-5 keys to them.
+
 
 Tech Reminder:
 - use "/mnt/c" for C drive on Windows Ubuntu WSL.

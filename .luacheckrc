@@ -12,5 +12,6 @@ read_globals = {
   "IsControlKeyDown", "IsInRaid", "IsShiftKeyDown", "Minimap", "RAID_CLASS_COLORS",
   "SecureHandlerSetFrameRef", "SetOverrideBindingClick", "UIParent", "UnitBuff", "UnitClass",
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
-  "UnitThreatSituation", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
+  "UnitThreatSituation", "GetMacroIndexByName", "GetNumMacros", "CreateMacro", "PickupMacro",
+  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
 }

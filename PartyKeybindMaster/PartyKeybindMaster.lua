@@ -470,6 +470,7 @@ local COLORS = {
   detail  = { 0.35, 0.90, 0.45 }, -- green
   pointer = { 1.00, 0.75, 0.20 }, -- amber
   keys    = { 0.75, 0.50, 1.00 }, -- purple
+  macros  = { 0.85, 0.85, 0.90 }, -- silver
   box     = { 0.25, 0.85, 0.80 }, -- teal
   dispel  = { 1.00, 0.40, 0.80 }, -- pink
   test    = { 1.00, 0.25, 0.25 }, -- red
@@ -763,6 +764,62 @@ for i, which in ipairs({ "up", "down" }) do
   keycaps[which] = cap
 end
 
+-- Target macros: one click creates "/click PKM1".."PKM5" macros, then drag them from here to your bar
+local MACRO_ICON = "Spell_Nature_Rejuvenation"
+local function MacroName(i) return "PKM " .. i end
+local function HaveMacro(i) return (GetMacroIndexByName(MacroName(i)) or 0) > 0 end
+local function CreateTargetMacros()
+  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  local need = 0
+  for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
+  if need == 0 then return end
+  local account, character = GetNumMacros()
+  local perChar
+  if account + need <= (MAX_ACCOUNT_MACROS or 36) then perChar = nil
+  elseif character + need <= (MAX_CHARACTER_MACROS or 18) then perChar = 1
+  else return print("PKM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
+  for i = 1, 5 do
+    if not HaveMacro(i) then
+      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PKM" .. i, perChar)
+      if not ok then Report(e) end
+    end
+  end
+  print("PKM: target macros ready. Drag them from the settings window onto your bar.")
+end
+
+local macroSec = Section("macros", "TARGET GROUP MEMBERS 1-5", 74, function() return true end)
+local makeBtn = Tile(macroSec, UI_W - 24, 40, "CREATE TARGET MACROS", nil,
+  "Makes 5 macros (PKM 1 - PKM 5). Each targets that member of your selected group. Then drag them onto your action bar and bind 1-5 to them.")
+makeBtn:SetPoint("TOPLEFT", 0, -22)
+makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
+local macroTiles = {}
+do
+  local gap = 6
+  local w = (UI_W - 24 - gap * 4) / 5
+  for i = 1, 5 do
+    local t = Tile(macroSec, w, 40, "", nil, "Drag onto your action bar. Targets member " .. i .. " of the selected group.")
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    local ic = t:CreateTexture(nil, "ARTWORK")
+    ic:SetSize(28, 28)
+    ic:SetPoint("CENTER")
+    ic:SetTexture("Interface\\Icons\\" .. MACRO_ICON)
+    ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    t.label:SetFontObject("GameFontNormalLarge")
+    t.label:SetText(i)
+    t.label:SetTextColor(1, 1, 1)
+    t.label:SetShadowOffset(1, -1)
+    t:RegisterForDrag("LeftButton")
+    local function Pick()
+      if InCombatLockdown() then return print("PKM: leave combat first.") end
+      PickupMacro(MacroName(i))
+    end
+    t:SetScript("OnDragStart", Pick)
+    t:SetScript("OnClick", Pick)
+    macroTiles[i] = t
+  end
+  macroSec.hint:SetText("|cff999999drag to your bar|r")
+end
+
 -- Box: size and position, both change the box live
 local boxSec = Section("box", "BOX SIZE & PLACE", 54, ShowBox)
 local minus = Tile(boxSec, 30, 26, "-", nil, "Smaller")
@@ -857,6 +914,12 @@ UpdateUI = function()
   priBtn.label:SetText("HIGHLIGHT PRIORITY BUFFS: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
   testBtn.label:SetText(testing and "TEST RAID: ON" or "TEST RAID: OFF")
   testBtn.sub:SetText(testing and "Fake groups loaded. Click to go back to real." or "Click to load fake raid groups.")
+  local have = true
+  for i = 1, 5 do have = have and HaveMacro(i) end
+  makeBtn:SetShown(not have)
+  Paint(makeBtn, COLORS.macros, true)
+  macroSec.hint:SetShown(have)
+  for _, t in ipairs(macroTiles) do t:SetShown(have); Paint(t, COLORS.macros, true); t.art:SetAlpha(1) end
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
