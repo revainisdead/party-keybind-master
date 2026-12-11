@@ -9,4 +9,9 @@ DEST="$WOW_ROOT/$WOW_FLAVOR/Interface/AddOns/PartyKeybindMaster"
 [ -d "$WOW_ROOT/$WOW_FLAVOR" ] || { echo "No WoW flavor dir: $WOW_ROOT/$WOW_FLAVOR" >&2; exit 1; }
 mkdir -p "$DEST"
 rsync -a --delete --exclude='*:Zone.Identifier' "$SRC/" "$DEST/"
-echo "Deployed to $DEST — /reload in game."
+# Stamp the build so the settings window shows exactly which build is loaded
+cd "$SRC/.."
+BUILD="dev $(git rev-parse --short HEAD 2>/dev/null || echo nogit)$(git diff --quiet 2>/dev/null || echo +)  $(date '+%m-%d %H:%M')"
+# Lua is re-read on /reload (the TOC may only be read at game start), so stamp the Lua file
+sed -i "s/@dev-build@/$BUILD/" "$DEST/PartyKeybindMaster.lua"
+echo "Deployed $BUILD to $DEST — /reload in game."

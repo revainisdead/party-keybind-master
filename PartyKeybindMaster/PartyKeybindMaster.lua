@@ -491,6 +491,13 @@ tinsert(UISpecialFrames, "PKMWindow") -- Esc closes it
 local title = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 title:SetPoint("TOP", 0, -6)
 title:SetText("Party Keybind Master")
+-- Build stamp: a dev deploy writes "dev <commit> <time>" here, so you can tell if /reload is needed
+local BUILD = "@dev-build@" -- scripts/deploy-local.sh replaces this in the deployed copy
+local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local version = BUILD:find("^@") and (getMeta and getMeta("PartyKeybindMaster", "Version") or "?") or BUILD
+local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+stamp:SetPoint("BOTTOMRIGHT", -10, 6)
+stamp:SetText(version)
 
 -- Tiny drawing kit for the tile pictures --------------------------
 local GREEN, DARK = { 0, 1, 0 }, { 0.12, 0.12, 0.12 }
@@ -1020,6 +1027,12 @@ SlashCmdList.PKM = function(msg)
   msg = (msg or ""):lower()
   local cmd, arg = msg:match("^(%S*)%s*(.-)$")
   if cmd == "probe" then return Probe(arg) end
+  if cmd ~= "" then -- unknown word: say so instead of silently opening the window
+    print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
+    print("  /pkm  - open / close settings")
+    print("  /pkm probe [unit]  - check which values this client hides from addons")
+    return
+  end
   if not PKM_DB then return end
   ui:SetShown(not ui:IsShown())
 end
