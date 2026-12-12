@@ -66,4 +66,5 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
 - [ ] Box rows: click targets, @mouseover heal macro hits the hovered row, Clique binds work, in combat.
 - [ ] Changing size / What you see in combat: no ADDON_ACTION_BLOCKED; applies when combat ends.
 - [ ] CREATE TARGET MACROS: 5 macros appear in /macro, tiles drag onto the bar, each targets the right member; deleting one brings the button back.
+- [ ] MOVE: drag box by header and by rows; releasing always drops it; DONE MOVING relocks; position survives /reload.
 - [ ] Settings persist across relog.

@@ -96,8 +96,9 @@ for i = 1, 5 do
   end)
   slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
   slot:RegisterForDrag("LeftButton") -- dragging a row moves the box while it's unlocked
-  slot:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
-  slot:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
+  slot:SetScript("OnDragStart", function() PKM_BoxMove(true) end)
+  slot:SetScript("OnDragStop", function() PKM_BoxMove(false) end)
+  slot:HookScript("OnMouseUp", function() PKM_BoxMove(false) end)
   row.threat = slot:CreateTexture(nil, "ARTWORK")
   row.threat:SetSize(4, 16)
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
@@ -1068,7 +1069,31 @@ events:SetScript("OnEvent", function(_, event)
 end)
 
 -- Unlock / move / relock (always starts locked)
+-- Moving is started/stopped in one place, with a safety net: if the mouse button is up
+-- but we still think we're moving (a missed drag-stop), stop. The box can never stay stuck.
+local moving = false
+local mover = CreateFrame("Frame")
+mover:Hide()
+function PKM_BoxMove(start)
+  if start then
+    if moving or not unlocked or InCombatLockdown() then return end
+    moving = true
+    box:StartMoving()
+    mover:Show()
+  elseif moving then
+    moving = false
+    mover:Hide()
+    box:StopMovingOrSizing()
+    local point, _, rel, x, y = box:GetPoint()
+    PKM_DB.pos = { point, rel, x, y }
+  end
+end
+mover:SetScript("OnUpdate", function()
+  if not IsMouseButtonDown("LeftButton") or InCombatLockdown() then PKM_BoxMove(false) end
+end)
+
 local function SetUnlocked(on)
+  if not on then PKM_BoxMove(false) end
   unlocked = on
   if not InCombatLockdown() then box:EnableMouse(on) end
   bg:SetColorTexture(0, on and 0.35 or 0, 0, 0.7) -- green tint = movable
@@ -1077,12 +1102,9 @@ end
 box:SetMovable(true)
 box:SetClampedToScreen(true)
 box:RegisterForDrag("LeftButton")
-box:SetScript("OnDragStart", function(self) if unlocked then self:StartMoving() end end)
-box:SetScript("OnDragStop", function(self)
-  self:StopMovingOrSizing()
-  local point, _, rel, x, y = self:GetPoint()
-  PKM_DB.pos = { point, rel, x, y }
-end)
+box:SetScript("OnDragStart", function() PKM_BoxMove(true) end)
+box:SetScript("OnDragStop", function() PKM_BoxMove(false) end)
+box:SetScript("OnMouseUp", function() PKM_BoxMove(false) end)
 moveBtn:SetScript("OnClick", function() SetUnlocked(not unlocked) end)
 SetUnlocked(false)
 
