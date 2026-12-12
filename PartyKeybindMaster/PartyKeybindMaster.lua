@@ -51,7 +51,7 @@ bg:SetColorTexture(0, 0, 0, 0.7)
 local header = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 header:SetPoint("TOP", 0, -3)
 
--- Per row: threat strip, health bar (name on the left; dispel dot at the far right, HoT icons left of it)
+-- Per row: threat strip, health bar (dispel dot then name on the left, HoT icons on the right)
 local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- white disc, tinted per dispel type
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
@@ -65,7 +65,7 @@ local CLASS_DISPELS = {
   WARLOCK = { Magic = true },
 }
 local MAX_ICON = 5
-local DOT_ROOM = 13 -- space kept at the bar's right end for the dispel dot
+local DOT_ROOM = 13 -- space kept at the bar's left end for the dispel dot, before the name
 local THREAT = { [1] = { 1, 1, 0 }, [2] = { 1, 0.5, 0 }, [3] = { 1, 0, 0 } }
 local OFF = { 0.15, 0.15, 0.15 }
 
@@ -111,14 +111,14 @@ for i = 1, 5 do
   name:SetWordWrap(false)
   name:SetShadowOffset(0, 0)
   row.bar, row.name = bar, name
-  row.dispel = bar:CreateTexture(nil, "OVERLAY", nil, 2) -- round dispel dot, on top of the bar, far right
+  row.dispel = bar:CreateTexture(nil, "OVERLAY", nil, 2) -- round dispel dot, on top of the bar, before the name
   row.dispel:SetSize(9, 9)
-  row.dispel:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
+  row.dispel:SetPoint("LEFT", bar, "LEFT", 3, 0)
   row.dispel:SetTexture(CIRCLE)
   for k = 1, MAX_ICON do
     local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(12, 12)
-    t:SetPoint("RIGHT", bar, "RIGHT", -DOT_ROOM - (k - 1) * 13, 0)
+    t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * 13, 0)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
     t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
@@ -169,6 +169,8 @@ local function ApplyLayout()
     row.bar:ClearAllPoints()
     row.bar:SetSize(w, 16)
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
+    row.name:ClearAllPoints()
+    row.name:SetPoint("LEFT", row.bar, "LEFT", on and (DOT_ROOM + 2) or 3, 0)
     row.name:SetWidth(w - 6 - (on and DOT_ROOM or 0) - (HotsMode() == "off" and 0 or HotsMax() * 13))
   end
   if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
@@ -496,7 +498,7 @@ local function BuildContainers()
     row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
     row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
     row.iconClip:ClearAllPoints()
-    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -DOT_ROOM, 0)
+    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -2, 0)
     row.iconClip:SetSize(maxn * 13, 12)
     if mode ~= "off" then
       local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
@@ -876,12 +878,12 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
   end
   Rect(f, bx, 10, 66 - bx, 14, DARK)
   Rect(f, bx, 10, (66 - bx) * 0.7, 14, { 0.85, 0.6, 0.35 })
-  if extras then -- round dispel dot, far right
-    local d = Rect(f, 57, 13, 8, 8, { 1, 1, 1 })
+  if extras then -- round dispel dot, before the name
+    local d = Rect(f, bx + 2, 13, 8, 8, { 1, 1, 1 })
     d:SetTexture(CIRCLE); d:SetVertexColor(unpack(DISPEL.Magic))
   end
   for k = 1, icons do
-    Rect(f, (extras and 56 or 64) - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
+    Rect(f, 64 - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
   end
 end
 local ART = {
@@ -1215,7 +1217,7 @@ local KEY = {
   { c = THREAT[1], t = "Yellow: pulling ahead of tank" },
   { c = THREAT[2], t = "Orange: tanking, shaky" },
   { c = THREAT[3], t = "Red: tanking, solid" },
-  { head = "Dot at right end: something to dispel" },
+  { head = "Dot before the name: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
