@@ -1683,31 +1683,15 @@ end
 
 -- /pkm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
 -- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
-local healLog = { casts = 0, clog = 0, clogMine = 0 }
+local healLog = { casts = 0 }
 local healWatch = CreateFrame("Frame")
 pcall(healWatch.RegisterUnitEvent, healWatch, "UNIT_SPELLCAST_SUCCEEDED", "player")
-healLog.clogRegistered = pcall(healWatch.RegisterEvent, healWatch, "COMBAT_LOG_EVENT_UNFILTERED")
-healWatch:SetScript("OnEvent", function(_, event, ...)
-  if event == "UNIT_SPELLCAST_SUCCEEDED" then
-    local _, castGUID, spellID = ...
-    healLog.casts = healLog.casts + 1
-    healLog.castSpell, healLog.castGUID, healLog.castTime = spellID, castGUID, GetTime()
-    healLog.castCombat = InCombatLockdown()
-    healLog.castTarget = UnitGUID and UnitGUID("target")
-  elseif event == "COMBAT_LOG_EVENT_UNFILTERED" and CombatLogGetCurrentEventInfo then
-    healLog.clog = healLog.clog + 1
-    pcall(function()
-      local _, sub, _, srcGUID, _, _, _, _, dstName, _, _, spellId, spellName, _, amount, overheal =
-        CombatLogGetCurrentEventInfo()
-      healLog.lastSub, healLog.lastSrc = sub, srcGUID -- raw, to see if the log hides these
-      if srcGUID ~= UnitGUID("player") then return end
-      healLog.clogMine = healLog.clogMine + 1
-      if sub == "SPELL_PERIODIC_HEAL" or sub == "SPELL_HEAL" then
-        healLog.tick = { sub = sub, id = spellId, name = spellName, amount = amount, over = overheal,
-          dst = dstName, t = GetTime(), combat = InCombatLockdown() }
-      end
-    end)
-  end
+healWatch:SetScript("OnEvent", function(_, _, ...)
+  local _, castGUID, spellID = ...
+  healLog.casts = healLog.casts + 1
+  healLog.castSpell, healLog.castGUID, healLog.castTime = spellID, castGUID, GetTime()
+  healLog.castCombat = InCombatLockdown()
+  healLog.castTarget = UnitGUID and UnitGUID("target")
 end)
 
 local function ProbeHeals(unit)
@@ -1736,23 +1720,6 @@ local function ProbeHeals(unit)
       .. ", " .. math.floor(GetTime() - healLog.castTime) .. "s ago")
   end
 
-  Out(" Combat log (SPELL_PERIODIC_HEAL):")
-  Has("can listen to the combat log", healLog.clogRegistered)
-  Out("  events seen: " .. healLog.clog .. ", from you: " .. healLog.clogMine)
-  if healLog.clog > 0 then
-    Say("last event type (any source)", true, healLog.lastSub)
-    Say("last event source GUID", true, healLog.lastSrc)
-  end
-  local t = healLog.tick
-  if t then
-    Out("  last heal of yours: " .. tostring(t.sub) .. ", " .. (t.combat and "IN combat" or "out of combat")
-      .. ", " .. math.floor(GetTime() - t.t) .. "s ago")
-    Say("spellId", true, t.id); Say("spell name", true, t.name); Say("amount", true, t.amount)
-    Say("overheal", true, t.over); Say("target name", true, t.dst)
-  else
-    Out("  |cff999999no heal of yours logged yet|r")
-  end
-
   Out(" Your healing power and spells:")
   Has("GetSpellBonusHealing", GetSpellBonusHealing)
   if GetSpellBonusHealing then Try("GetSpellBonusHealing()", GetSpellBonusHealing) end
@@ -1771,10 +1738,15 @@ local function ProbeHeals(unit)
   local top = known[#known]
   if top then
     local desc = C_Spell and C_Spell.GetSpellDescription or GetSpellDescription
-    if desc then Try("description of " .. top, function() return (desc(top)):sub(1, 120) end) end
+    if desc then Try("description of " .. top, function() return (desc(top)):sub(1, 200) end) end
+    local prev = known[#known - 1]
+    if desc and prev then Try("description of " .. prev, function() return (desc(prev)):sub(1, 200) end) end
   end
 
   Out(" HoT aura on " .. unit .. " (your own):")
+  if UnitCanAttack("player", unit) then
+    Out("  |cffffbb33" .. unit .. " is an enemy: target yourself or a friend with your HoT on them|r")
+  end
   local byName = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
   Has("C_UnitAuras.GetAuraDataBySpellName", byName)
   local seenName = {}
@@ -1827,7 +1799,16 @@ local function ProbeHeals(unit)
       local methods = {}
       for k, v in pairs(idx) do if type(v) == "function" then methods[#methods + 1] = k end end
       table.sort(methods)
-      Out("  calculator methods: " .. (#methods > 0 and table.concat(methods, ", ") or "(none listed)"))
+      Out("  calculator methods: " .. (#methods > 0 and table.concat(methods, ", ") or "(none listed, trying likely names)"))
+      if #methods == 0 then
+        for _, m in ipairs({ "GetIncomingHeals", "GetIncomingHealsFromHealer", "GetIncomingHealsFromOthers",
+          "GetPredictedValues", "GetHealAbsorbs", "GetTotalDamageAbsorbs", "GetDamageAbsorbs",
+          "GetHealth", "GetMaxHealth", "GetMissingHealth", "GetIncomingHealsClamped" }) do
+          local ok2, f = pcall(function() return calc[m] end)
+          if ok2 and f then methods[#methods + 1] = m end
+        end
+        Out("  found by name: " .. (#methods > 0 and table.concat(methods, ", ") or "none"))
+      end
       for _, m in ipairs(methods) do
         if m:match("^Get") then Try("  calc:" .. m .. "()", function() return calc[m](calc) end) end
       end
