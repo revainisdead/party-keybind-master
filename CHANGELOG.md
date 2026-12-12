@@ -16,6 +16,9 @@
 - HoT/shield list for every healing class (druid, priest, shaman, paladin, monk, evoker): Full detail
   shows other healers' HoTs and shields only, not random short buffs.
 - Countdown seconds on every HoT icon; turns yellow at 6s and red at 3s. Test raid icons tick too.
+- Earth Shield shows even though it lasts minutes; long timers read as "9m".
+- /pkm probe and /pkm probe auras open a copy window (Ctrl+C), since chat can't be copied.
+- Described as a WoW Forever addon (TOC notes, README).
 - /pkm probe auras: shows each buff and why the box shows or skips it.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.

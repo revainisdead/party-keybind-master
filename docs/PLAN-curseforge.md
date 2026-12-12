@@ -18,6 +18,12 @@ GitHub Action (BigWigsMods/packager)
 Release type comes from the tag: `v1.0.0` → release, `v1.1.0-beta1` → beta, `v1.1.0-alpha1` → alpha.
 Untagged pushes upload nothing.
 
+## Scope: WoW Forever only
+
+The addon targets the WoW Forever client (`## Interface: 16001`). The description and the
+CurseForge game-version selection say so. Supporting other clients later would mean extra
+`.toc` files (one per client) plus testing on each; not planned.
+
 ## Step 1 — Accounts *(you)*
 
 1. Create the CurseForge account.

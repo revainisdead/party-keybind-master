@@ -2,6 +2,9 @@
 
 # Goal: Keybind party groups in raid.
 
+**A World of Warcraft: Forever addon** (`_forever_` client, Interface 16001). Built and tested
+for Forever only; other WoW versions are not supported.
+
 
 > "Target group, then target party member."
 
