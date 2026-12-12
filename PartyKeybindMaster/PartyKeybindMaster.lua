@@ -51,7 +51,8 @@ bg:SetColorTexture(0, 0, 0, 0.7)
 local header = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 header:SetPoint("TOP", 0, -3)
 
--- Per row: threat strip, dispel dot, health bar (name on the left, HoT icons on the right)
+-- Per row: threat strip, health bar (name on the left; dispel dot at the far right, HoT icons left of it)
+local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- white disc, tinted per dispel type
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
 -- What each class can remove; used for the "MY CLASS" dispel preset
@@ -64,6 +65,7 @@ local CLASS_DISPELS = {
   WARLOCK = { Magic = true },
 }
 local MAX_ICON = 5
+local DOT_ROOM = 13 -- space kept at the bar's right end for the dispel dot
 local THREAT = { [1] = { 1, 1, 0 }, [2] = { 1, 0.5, 0 }, [3] = { 1, 0, 0 } }
 local OFF = { 0.15, 0.15, 0.15 }
 
@@ -98,10 +100,6 @@ for i = 1, 5 do
   row.threat = slot:CreateTexture(nil, "ARTWORK")
   row.threat:SetSize(4, 16)
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
-  row.dispel = slot:CreateTexture(nil, "ARTWORK") -- single dispel dot
-  row.dispel:SetSize(8, 8)
-  row.dispel:SetPoint("LEFT", slot, "LEFT", 7, 0)
-  pcall(row.dispel.SetMask, row.dispel, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
   local bar = CreateFrame("StatusBar", nil, slot)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
   local back = bar:CreateTexture(nil, "BACKGROUND")
@@ -113,10 +111,14 @@ for i = 1, 5 do
   name:SetWordWrap(false)
   name:SetShadowOffset(0, 0)
   row.bar, row.name = bar, name
+  row.dispel = bar:CreateTexture(nil, "OVERLAY", nil, 2) -- round dispel dot, on top of the bar, far right
+  row.dispel:SetSize(9, 9)
+  row.dispel:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
+  row.dispel:SetTexture(CIRCLE)
   for k = 1, MAX_ICON do
     local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(12, 12)
-    t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * 13, 0)
+    t:SetPoint("RIGHT", bar, "RIGHT", -DOT_ROOM - (k - 1) * 13, 0)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
     t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
@@ -163,11 +165,11 @@ end
 local function ApplyLayout()
   local on = IndicatorsOn()
   for _, row in ipairs(rows) do
-    local w = on and 104 or MINI_W - 8
+    local w = on and 112 or MINI_W - 8
     row.bar:ClearAllPoints()
     row.bar:SetSize(w, 16)
-    row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 16 or 2, 0)
-    row.name:SetWidth(w - 6 - (HotsMode() == "off" and 0 or HotsMax() * 13))
+    row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
+    row.name:SetWidth(w - 6 - (on and DOT_ROOM or 0) - (HotsMode() == "off" and 0 or HotsMax() * 13))
   end
   if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
 end
@@ -443,12 +445,11 @@ local function InitIcon(b, gold)
 end
 
 local function InitDot(b, colorMap)
-  b:SetSize(8, 8)
+  b:SetSize(9, 9)
   b:EnableMouse(false)
   b.dot = b.dot or b:CreateTexture(nil, "ARTWORK")
   b.dot:SetAllPoints()
-  b.dot:SetColorTexture(1, 1, 1, 1)
-  pcall(b.dot.SetMask, b.dot, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+  b.dot:SetTexture(CIRCLE)
   b:ClearIcon()
   b:ClearDispelTypeTextures()
   b:AddDispelTypeTexture(b.dot, {
@@ -495,7 +496,7 @@ local function BuildContainers()
     row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
     row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
     row.iconClip:ClearAllPoints()
-    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -2, 0)
+    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -DOT_ROOM, 0)
     row.iconClip:SetSize(maxn * 13, 12)
     if mode ~= "off" then
       local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
@@ -511,7 +512,7 @@ local function BuildContainers()
       row.iconC = c
     end
     if IndicatorsOn() and next(care) then
-      row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.slot)
+      row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.bar)
       row.dotClip:SetAllPoints(row.dispel)
       row.dotClip:SetFrameLevel(row.bar:GetFrameLevel() + 2)
       local c = NewContainer(row.dotClip, "TOPLEFT", 1)
@@ -666,8 +667,8 @@ local function Draw()
     local shown = name ~= nil
     row.bar:SetShown(shown)
     row.threat:SetShown(shown and ind)
-    row.dispel:SetShown(shown and ind)
     row.ring:SetShown(shown and selected and true or false)
+    if not shown then row.dispel:Hide() end
     if shown then
       local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
       row.bar:SetMinMaxValues(0, max)
@@ -676,7 +677,9 @@ local function Draw()
       row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
       row.name:SetText(name)
       row.threat:SetColorTexture(unpack(THREAT[threat or 0] or OFF))
-      row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF))
+      local dk = ind and DotKind(kinds)
+      row.dispel:SetShown(dk and true or false) -- only when there's something to dispel
+      if dk then row.dispel:SetVertexColor(unpack(DISPEL[dk])) end
     end
     for k, tex in ipairs(row.hots) do
       if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
@@ -869,13 +872,16 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
   local bx = 4
   if extras then
     Rect(f, 4, 10, 3, 14, { 1, 0, 0 })     -- threat strip
-    Rect(f, 10, 14, 6, 6, DISPEL.Magic)   -- dispel dot
-    bx = 19
+    bx = 10
   end
   Rect(f, bx, 10, 66 - bx, 14, DARK)
   Rect(f, bx, 10, (66 - bx) * 0.7, 14, { 0.85, 0.6, 0.35 })
+  if extras then -- round dispel dot, far right
+    local d = Rect(f, 57, 13, 8, 8, { 1, 1, 1 })
+    d:SetTexture(CIRCLE); d:SetVertexColor(unpack(DISPEL.Magic))
+  end
   for k = 1, icons do
-    Rect(f, 64 - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
+    Rect(f, (extras and 56 or 64) - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
   end
 end
 local ART = {
@@ -1046,7 +1052,10 @@ local function Dots(f, set) -- little row of colored dots, one per kind in the s
   for _, k in ipairs(DISPEL_ORDER) do if set[k] then n = n + 1 end end
   local x = 34 - (n * 12 - 4) / 2
   for _, k in ipairs(DISPEL_ORDER) do
-    if set[k] then Rect(f, x, 6, 8, 8, DISPEL[k]); x = x + 12 end
+    if set[k] then
+      local d = Rect(f, x, 6, 8, 8, { 1, 1, 1 })
+      d:SetTexture(CIRCLE); d:SetVertexColor(unpack(DISPEL[k])); x = x + 12
+    end
   end
   if n == 0 then Outline(f, 30, 6, 8, 8, { 0.4, 0.4, 0.4 }) end
 end
@@ -1206,7 +1215,7 @@ local KEY = {
   { c = THREAT[1], t = "Yellow: pulling ahead of tank" },
   { c = THREAT[2], t = "Orange: tanking, shaky" },
   { c = THREAT[3], t = "Red: tanking, solid" },
-  { head = "Dot: something to dispel" },
+  { head = "Dot at right end: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
