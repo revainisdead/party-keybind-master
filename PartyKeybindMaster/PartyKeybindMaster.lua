@@ -767,12 +767,12 @@ edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(
 edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
 edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(2)
 edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(2)
--- Arrow left of the group, pointing at it (Blizzard's green down-arrow, turned to point right)
+-- Arrow right of the group, pointing back at it (Blizzard's green down-arrow, turned to point left)
 local arrow = marker:CreateTexture(nil, "OVERLAY")
 arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Green")
-arrow:SetRotation(math.pi / 2)
+arrow:SetRotation(-math.pi / 2)
 arrow:SetSize(26, 26)
-arrow:SetPoint("RIGHT", marker, "LEFT", 2, 0)
+arrow:SetPoint("LEFT", marker, "RIGHT", -2, 0)
 
 local function SameUnit(a, b)
   if a == b then return true end
@@ -1103,8 +1103,8 @@ local function RaidGrid(f, x, cols, style) -- someone's raid frames, group 2 hig
   end
   if style == "arrow" then
     local a = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    a:SetPoint("RIGHT", f, "TOPLEFT", x - 1, -16)
-    a:SetText(">")
+    a:SetPoint("LEFT", f, "TOPLEFT", x + cols * 9 + 1, -16)
+    a:SetText("<")
     a:SetTextColor(0, 1, 0)
   else
     Outline(f, x - 2, 10, cols * 9 + 3, 12, GREEN)
@@ -1126,13 +1126,13 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
 end
 local ART = {
   box     = function(f) MiniBox(f, 19, 30) end,
-  pointer = function(f) RaidGrid(f, 20, 5, "arrow") end,
-  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 36, 3, "arrow") end,
+  pointer = function(f) RaidGrid(f, 10, 5, "arrow") end,
+  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 30, 3, "arrow") end,
   clean   = function(f) Row(f, false, 0) end,
   healer  = function(f) Row(f, true, 2) end,
   full    = function(f) Row(f, true, 4) end,
   outline = function(f) RaidGrid(f, 13, 5, "box") end,
-  arrow   = function(f) RaidGrid(f, 20, 5, "arrow") end,
+  arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
 }
 
 -- Tiles: picture + label, lit up in the section color when chosen --
@@ -1301,7 +1301,7 @@ fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Ch
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
-  { value = "arrow", label = "ARROW", tip = "Green arrow beside the group." },
+  { value = "arrow", label = "ARROW", tip = "Green arrow to the right of the group, pointing at it." },
   { value = "outline", label = "OUTLINE", tip = "Green outline around the group." },
 }, "pointerStyle")
 
