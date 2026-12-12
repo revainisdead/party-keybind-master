@@ -1,6 +1,19 @@
 # Plan: HoT forecast on the health bar
 
-**Status: planned, not started. Step 0 (probe) decides how far we can go on WoW Forever.**
+**Status: step 0 done; experimental bar from Blizzard's incoming-heals value is in (HEAL FORECAST toggle).**
+
+## Probe results (WoW Forever, in combat)
+
+- Own casts: `UNIT_SPELLCAST_SUCCEEDED` spell ID, cast GUID and target GUID are **readable**.
+- Spell descriptions are **readable and already include healing power**
+  (Regrowth r9: base 1003-1119, tooltip showed 1,176-1,300).
+- `GetSpellBonusHealing()`: SECRET. Combat log: **no events** delivered to addons.
+- Aura data: blocked (tainted). `UnitGetIncomingHeals` / calculator `GetIncomingHeals`: **SECRET**
+  (nil when nothing is incoming), so display-only, which is all a status bar needs.
+
+**Route A (in now):** draw `UnitGetIncomingHeals(unit)` straight into the forecast bar. No math,
+includes other healers. Open question: does it include HoT ticks, or only casts in progress?
+**Route B (if A doesn't include HoTs):** own-HoT tracking from cast events + description numbers.
 
 ## Idea
 

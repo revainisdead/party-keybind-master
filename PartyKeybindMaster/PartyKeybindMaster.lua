@@ -152,15 +152,30 @@ for i = 1, 5 do
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
   local bar = CreateFrame("StatusBar", nil, slot)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  local back = bar:CreateTexture(nil, "BACKGROUND")
-  back:SetAllPoints()
+  -- layers, bottom to top: dark back (slot) < heal forecast < health fill, name, icons (bar)
+  local back = slot:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints(bar)
   back:SetColorTexture(0.12, 0.12, 0.12, 1)
+  local fcClip = CreateFrame("Frame", nil, slot)
+  fcClip:SetAllPoints(bar)
+  fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
+  fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
+  bar:SetFrameLevel(slot:GetFrameLevel() + 2)
   local name = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   name:SetPoint("LEFT", bar, "LEFT", 3, 0)
   name:SetJustifyH("LEFT")
   name:SetWordWrap(false)
   name:SetShadowOffset(0, 0)
   row.bar, row.name = bar, name
+  -- HoT forecast: incoming healing drawn right after current health (green). It starts at the
+  -- end of the health fill, and the game turns its (possibly hidden) value into a width.
+  local fc = CreateFrame("StatusBar", nil, fcClip)
+  fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+  fc:SetStatusBarColor(0.3, 1, 0.4, 0.55)
+  fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
+  fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
+  fc:Hide()
+  row.forecast = fc
   row.dispel = slot:CreateTexture(nil, "ARTWORK") -- dispel square, after the bar on the dark background
   row.dispel:SetSize(8, 8)
   row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
@@ -217,6 +232,7 @@ local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
 local function IndicatorsOn() return Detail() ~= "clean" end
 local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
 local function HotsMax() return Detail() == "full" and 5 or 3 end
+local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 local function ShowBox() return not PKM_DB or PKM_DB.show ~= "pointer" end
 local function PointerStyle()
@@ -270,6 +286,7 @@ local function ApplyLayout()
       local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
       row.bar:ClearAllPoints()
       row.bar:SetSize(w, 16)
+      row.forecast:SetWidth(w) -- same scale as the health bar
       row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
       row.name:ClearAllPoints()
       row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
@@ -806,7 +823,7 @@ local function Draw()
   for i, row in ipairs(rows) do
     local unit = buttons[i]:GetAttribute("unit")
     local fake = testing and names[g] and names[g][i]
-    local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs
+    local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming
     if fake then
       name, class, hp, max = fake[1], fake[2], fake[3], 100
       threat = fake[6] and ThreatPctColor(fake[6])
@@ -822,6 +839,7 @@ local function Draw()
       kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
       if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
       selected = picked == i
+      incoming = fake[4] and #fake[4] > 0 and math.min(100 - hp, 12 * #fake[4]) or nil -- fake forecast
     elseif not testing and unit and UnitExists(unit) then
       name, class = UnitName(unit), select(2, UnitClass(unit))
       -- health can be hidden from addons: pass it straight to the bar, no math
@@ -833,9 +851,11 @@ local function Draw()
         if ok then hots, kinds, exps, durs = h, k, ex, du end
       end
       if ind then threat = ThreatColor(unit) end
+      if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
     end
     local shown = name ~= nil
     row.bar:SetShown(shown)
+    if not shown then row.forecast:Hide() end
     row.threat:SetShown(shown and ind)
     row.dispel:SetShown(shown and ind)
     row.ring:SetShown(shown and selected and true or false)
@@ -843,6 +863,14 @@ local function Draw()
       local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
       row.bar:SetMinMaxValues(0, max)
       row.bar:SetValue(hp)
+      local fcOn = ind and ForecastOn() and incoming ~= nil
+      if fcOn then
+        fcOn = pcall(function()
+          row.forecast:SetMinMaxValues(0, max)
+          row.forecast:SetValue(incoming)
+        end)
+      end
+      row.forecast:SetShown(fcOn)
       row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
       row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
       if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
@@ -920,7 +948,7 @@ function PKM_Timers()
 end
 
 local watch = CreateFrame("Frame")
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
@@ -1256,6 +1284,19 @@ timerBtn:SetScript("OnClick", function()
   PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
   PKM_Changed()
 end)
+-- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
+local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "Green after the health = healing on its way (HoTs, casts). Reaches the end = they'll be topped off.")
+fcBtn:SetPoint("TOPLEFT", 0, -156)
+fcBtn.art:ClearAllPoints()
+fcBtn.art:SetPoint("LEFT", 8, 0)
+fcBtn.art:SetSize(40, 16)
+Rect(fcBtn.art, 0, 2, 40, 12, { 0.12, 0.12, 0.12 })
+Rect(fcBtn.art, 0, 2, 22, 12, { 0.85, 0.6, 0.35 })
+Rect(fcBtn.art, 22, 2, 12, 12, { 0.3, 1, 0.4 }, 0.6)
+fcBtn.label:ClearAllPoints()
+fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
+fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Changed() end)
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
@@ -1504,7 +1545,10 @@ UpdateUI = function()
   Paint(testBtn, COLORS.test, testing)
   priBtn:SetShown(IndicatorsOn())
   timerBtn:SetShown(IndicatorsOn())
-  detail:SetHeight(IndicatorsOn() and 154 or 84)
+  fcBtn:SetShown(IndicatorsOn())
+  Paint(fcBtn, COLORS.detail, ForecastOn())
+  fcBtn.label:SetText("HEAL FORECAST: " .. (ForecastOn() and "ON" or "OFF"))
+  detail:SetHeight(IndicatorsOn() and 188 or 84)
   Paint(timerBtn, COLORS.detail, true)
   local sw = TimerStyle() == "swipe"
   timerBtn.label:SetText("HoT TIMERS: " .. (sw and "CLOCK SWIPE" or "NUMBERS"))
@@ -1811,6 +1855,12 @@ local function ProbeHeals(unit)
       end
       for _, m in ipairs(methods) do
         if m:match("^Get") then Try("  calc:" .. m .. "()", function() return calc[m](calc) end) end
+        if m == "GetPredictedValues" then
+          local okp, tbl = pcall(calc[m], calc)
+          if okp and type(tbl) == "table" then
+            for k2, v2 in pairs(tbl) do Say("    ." .. tostring(k2), true, v2) end
+          end
+        end
       end
     else
       Say("CreateUnitHealPredictionCalculator()", false, calc)

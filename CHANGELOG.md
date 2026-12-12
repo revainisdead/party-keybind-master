@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- HEAL FORECAST (experimental, Detail section): green after the health bar = healing on its way, from
+  the game's incoming-heals value. `/pkm probe heals` checks what this client exposes.
 - HoT icons line up in one column: names are cut to about 6 letters (no "..."). New BOX WIDTH -/+
   (Box size & place) stretches the box and health bars so longer names fit.
 - No gold frame on icons; the priority toggle is now BIG DEFENSIVES FIRST (first slot only).
