@@ -767,12 +767,12 @@ edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(
 edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
 edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(2)
 edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(2)
--- Arrow right of the group, pointing back at it (Blizzard's green down-arrow, turned to point left)
+-- Arrow outside the group, pointing at it (Blizzard's green down-arrow). Placed in UpdateMarker:
+-- above a column (vertical groups) or right of a row (horizontal groups), so it never sits on
+-- the neighbouring group's frames.
 local arrow = marker:CreateTexture(nil, "OVERLAY")
 arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Green")
-arrow:SetRotation(-math.pi / 2)
 arrow:SetSize(26, 26)
-arrow:SetPoint("LEFT", marker, "RIGHT", -2, 0)
 
 local function SameUnit(a, b)
   if a == b then return true end
@@ -812,6 +812,14 @@ local function UpdateMarker()
   marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 3, b - 3)
   marker:SetSize(r - l + 6, t - b + 6)
   for _, e in ipairs(edges) do e:SetShown(mode == "outline") end
+  arrow:ClearAllPoints()
+  if (t - b) > (r - l) then -- column: above it, pointing down
+    arrow:SetRotation(0)
+    arrow:SetPoint("BOTTOM", marker, "TOP", 0, -4)
+  else -- row: right of it, pointing left
+    arrow:SetRotation(-math.pi / 2)
+    arrow:SetPoint("LEFT", marker, "RIGHT", -2, 0)
+  end
   arrow:SetShown(mode == "arrow")
   marker:Show()
 end
@@ -1301,7 +1309,7 @@ fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Ch
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
-  { value = "arrow", label = "ARROW", tip = "Green arrow to the right of the group, pointing at it." },
+  { value = "arrow", label = "ARROW", tip = "Green arrow pointing at the group: above it if your groups are columns, to the right if they are rows." },
   { value = "outline", label = "OUTLINE", tip = "Green outline around the group." },
 }, "pointerStyle")
 
