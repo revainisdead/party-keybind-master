@@ -185,45 +185,47 @@ end
 -- Priority buffs: big defensives a healer must notice. Always shown first, with a gold frame,
 -- whoever cast them and however long they last. Matched by name, so every rank and every
 -- client language counts. IDs that don't exist in this client are simply skipped.
+-- Every rank is listed: Blizzard's aura containers (used in combat) match exact spell IDs,
+-- the same way Grid2's "add buff" works. Ranks from Grid2's WoW Forever spell table.
 local PRIORITY_IDS = {
-  1022,  -- Blessing of Protection
-  642,   -- Divine Shield
-  498,   -- Divine Protection
-  19753, -- Divine Intervention
-  6940,  -- Blessing of Sacrifice
-  11958, -- Ice Block
-  871,   -- Shield Wall
-  12975, -- Last Stand
-  5277,  -- Evasion
-  22812, -- Barkskin
-  19263, -- Deterrence
-  27827, -- Spirit of Redemption
-  3169,  -- Invulnerability (Limited Invulnerability Potion)
-  33206, -- Pain Suppression (TBC+)
-  31224, -- Cloak of Shadows (TBC+)
+  1022, 5599, 10278,    -- Blessing of Protection
+  642, 1020, 13874,     -- Divine Shield
+  498, 5573, 13007,     -- Divine Protection
+  19753,                -- Divine Intervention
+  6940, 20729,          -- Blessing of Sacrifice
+  11958,                -- Ice Block
+  871, 15062, 29061,    -- Shield Wall
+  12975, 12976,         -- Last Stand
+  5277, 4086, 15087,    -- Evasion
+  22812, 20655,         -- Barkskin
+  19263,                -- Deterrence
+  27827, 20711,         -- Spirit of Redemption
+  3169,                 -- Invulnerability (Limited Invulnerability Potion)
+  33206,                -- Pain Suppression
+  31224,                -- Cloak of Shadows
 }
--- HoTs and shields from every healing class. In Full detail, other players' short buffs
--- only show if they're on this list (so Bloodlust, Power Infusion etc. don't eat icon slots).
--- Your own buffs don't need the list: the game's PLAYER|RAID filter already picks them.
+-- HoTs and shields from every healing class (only these show on the bar).
 local HOT_IDS = {
   -- Druid
-  774,    -- Rejuvenation
-  8936,   -- Regrowth
+  774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299, -- Rejuvenation
+  8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858,             -- Regrowth
+  408120, 409810, 48438,                                             -- Wild Growth
   33763,  -- Lifebloom
-  48438,  -- Wild Growth
   102351, -- Cenarion Ward
   155777, -- Rejuvenation (Germination)
   -- Priest
-  139,    -- Renew
-  17,     -- Power Word: Shield
-  41635,  -- Prayer of Mending
+  139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315,    -- Renew
+  17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901,       -- Power Word: Shield
+  7001, 27873, 27874,                                                -- Lightwell Renew
+  41635, 41637, 401859, 401863, 401877, 401880, 401882, 402832,      -- Prayer of Mending
+  1240826, 1240827, 1240848, 1240849, 1240918, 1240919, 1313379, 1313381,
   47753,  -- Divine Aegis
   77489,  -- Echo of Light
   194384, -- Atonement
   -- Shaman
-  61295,  -- Riptide
-  974,    -- Earth Shield
-  51945,  -- Earthliving
+  974, 379, -- Earth Shield
+  61295,    -- Riptide
+  51945,    -- Earthliving
   -- Paladin
   53601,  -- Sacred Shield
   53563,  -- Beacon of Light
@@ -238,6 +240,12 @@ local HOT_IDS = {
   366155, -- Reversion
   355941, -- Dream Breath
 }
+local function IDSet(ids)
+  local t = {}
+  for _, id in ipairs(ids) do t[id] = true end
+  return t
+end
+local PRIORITY_SET, HOT_SET = IDSet(PRIORITY_IDS), IDSet(HOT_IDS)
 
 -- Spell IDs -> set of spell names, built on first use. Names cover every rank and
 -- every client language; IDs this client doesn't have are skipped.
@@ -377,9 +385,8 @@ end
 -- On this client the game can hide aura data from addons in combat. Instead of reading
 -- auras, we hand the game a unit + filters and it draws the icons, countdown text and
 -- dispel color itself, secret or not (same approach as Grid2). The filters do the work:
---   BIG_DEFENSIVE / EXTERNAL_DEFENSIVE  big defensives (gold frame)
---   PLAYER + RAID_IN_COMBAT             your HoTs/shields relevant in combat
---   !PLAYER + RAID_IN_COMBAT            other players' (Full detail)
+--   priority list (gold frame) / your HoTs (PLAYER) / others' HoTs (!PLAYER, Full detail),
+--   each matched against an explicit spell-ID list with every rank
 --   HARMFUL + includeDispelTypes        the dispel dot, for the kinds you care about
 -- TEST mode and clients without containers use the manual drawing below instead.
 -- Decided at login (like Grid2, which also creates containers after login), not at load time.
@@ -492,15 +499,14 @@ local function BuildContainers()
     row.iconClip:SetSize(maxn * 13, 12)
     if mode ~= "off" then
       local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
-      local notPri = ""
+      -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
+      -- know Classic HoTs, so the icons vanished as soon as combat started.
       if hl then
-        Group(c, "1big", "HELPFUL|BIG_DEFENSIVE", 1, nil, function(b) InitIcon(b, true) end)
-        Group(c, "2ext", "HELPFUL|EXTERNAL_DEFENSIVE", 1, nil, function(b) InitIcon(b, true) end)
-        notPri = "|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE"
+        Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, true) end)
       end
-      Group(c, "3mine", "HELPFUL|PLAYER|RAID_IN_COMBAT" .. notPri, maxn, nil, function(b) InitIcon(b, false) end)
+      Group(c, "2mine", "HELPFUL|PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
       if mode == "all" then
-        Group(c, "4others", "HELPFUL|!PLAYER|RAID_IN_COMBAT" .. notPri, maxn, nil, function(b) InitIcon(b, false) end)
+        Group(c, "3others", "HELPFUL|!PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
       end
       row.iconC = c
     end
