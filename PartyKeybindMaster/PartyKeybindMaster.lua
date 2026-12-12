@@ -254,23 +254,31 @@ end
 local function ApplyLayout()
   local on = IndicatorsOn()
   local bw = MINI_W + Extra()
-  if not InCombatLockdown() then -- the box holds secure rows: resize out of combat only
-    box:SetWidth(bw)
-    for _, row in ipairs(rows) do row.slot:SetWidth(bw - 4) end
+  -- the box holds secure rows: size/scale out of combat only. Each step is guarded and reports
+  -- its error, so one failing call can't silently skip the rest (that hid size/width bugs).
+  local function Do(what, f, ...)
+    local ok, e = pcall(f, ...)
+    if not ok then Report("layout (" .. what .. "): " .. tostring(e)) end
+  end
+  if not InCombatLockdown() then
+    Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
+    Do("box width", box.SetWidth, box, bw)
+    for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
   end
   for _, row in ipairs(rows) do
-    local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
-    row.bar:ClearAllPoints()
-    row.bar:SetSize(w, 16)
-    row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
-    row.name:ClearAllPoints()
-    row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
-    -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
-    row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
-    row.name:SetWidth(row.nameMax)
-    PlaceIcons(row)
+    Do("row", function()
+      local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
+      row.bar:ClearAllPoints()
+      row.bar:SetSize(w, 16)
+      row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
+      row.name:ClearAllPoints()
+      row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
+      -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
+      row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
+      row.name:SetWidth(row.nameMax)
+    end)
+    Do("icons", PlaceIcons, row)
   end
-  if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
 end
 ApplyLayout()
 
