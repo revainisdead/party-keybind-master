@@ -104,6 +104,7 @@ local CLASS_DISPELS = {
   WARLOCK = { Magic = true },
 }
 local MAX_ICON = 5
+local ICON, ICON_STEP, TIMER_SIZE = 9, 10, 7 -- HoT icon size, spacing, countdown font (small: the bar stays visible)
 local DOT_ROOM = 12 -- space after the bar for the dispel square, on the dark background
 local THREAT = { [1] = { 1, 1, 0 }, [2] = { 1, 0.5, 0 }, [3] = { 1, 0, 0 } }
 local OFF = { 0.15, 0.15, 0.15 }
@@ -155,8 +156,8 @@ for i = 1, 5 do
   row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
   for k = 1, MAX_ICON do
     local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
-    t:SetSize(12, 12)
-    t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * 13, 0)
+    t:SetSize(ICON, ICON)
+    t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * ICON_STEP, 0)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
     t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
@@ -166,7 +167,7 @@ for i = 1, 5 do
     t.gold:Hide()
     -- seconds left, drawn on the icon; yellow then red as it runs out (refresh soon!)
     t.timer = bar:CreateFontString(nil, "OVERLAY")
-    t.timer:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+    t.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
     t.timer:SetPoint("CENTER", t, "CENTER", 1, 0)
     t.timer:SetDrawLayer("OVERLAY", 7)
     row.hots[k] = t
@@ -209,7 +210,7 @@ local function ApplyLayout()
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
     row.name:ClearAllPoints()
     row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
-    row.name:SetWidth(w - 6 - (HotsMode() == "off" and 0 or HotsMax() * 13))
+    row.name:SetWidth(w - 6 - (HotsMode() == "off" and 0 or HotsMax() * ICON_STEP))
   end
   if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
 end
@@ -461,7 +462,7 @@ end
 local GROUP_LAYOUT = { elementSpacing = 1, lineSpacing = 1, gapX = 0, gapY = 0, forceNewRow = false }
 
 local function InitIcon(b, gold)
-  b:SetSize(12, 12)
+  b:SetSize(ICON, ICON)
   b:SetAlpha(1)
   b:EnableMouse(false) -- let mouseover reach the row underneath
   b.goldTex = b.goldTex or b:CreateTexture(nil, "BACKGROUND")
@@ -477,7 +478,7 @@ local function InitIcon(b, gold)
   b:SetIcon(b.icon)
   if not b.timer then
     b.timer = b:CreateFontString(nil, "OVERLAY")
-    b.timer:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+    b.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
     b.timer:SetPoint("CENTER", 1, 0)
     b.timer:SetMaxLines(1)
   end
@@ -537,7 +538,7 @@ local function BuildContainers()
     row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
     row.iconClip:ClearAllPoints()
     row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -2, 0)
-    row.iconClip:SetSize(maxn * 13, 12)
+    row.iconClip:SetSize(maxn * ICON_STEP, ICON)
     if mode ~= "off" then
       local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
       -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
