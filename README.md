@@ -62,6 +62,7 @@ Override with `make dev WOW_FLAVOR=_retail_` (or `WOW_ROOT=...`) if needed.
 - [docs/PLAN-cc-alerts.md](docs/PLAN-cc-alerts.md) — next feature: crowd-control alerts on the box
 - [docs/PLAN-curseforge.md](docs/PLAN-curseforge.md) — automated CurseForge releases (not active yet)
 - [docs/PLAN-hot-forecast.md](docs/PLAN-hot-forecast.md) — HoT forecast: striped "healing still to come" on the health bar
+- [docs/PLAN-raid-frames.md](docs/PLAN-raid-frames.md) — built-in raid frames (RAID mode), Grid2 optional
 - [docs/PLAN-multi-client.md](docs/PLAN-multi-client.md) — running on Retail, Classic, SoD, ... (detection done; test passes next)
 
 `## Version: @project-version@` in the TOC is replaced by the release packager from the git tag.

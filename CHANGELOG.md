@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- RAID mode (WHAT YOU SEE -> RAID): the addon's own full raid frames, no Grid2 needed. Same rows as
+  the box (health, threat, dispel, HoTs, forecast), secure cells (click / @mouseover / Clique),
+  RAID LAYOUT vertical or horizontal, gold box or arrow on the selected group, TEST preview, MOVE.
+- Selected-group marker is gold everywhere (green means "your target"). POINTER tile renamed GRID2.
 - HEAL FORECAST (experimental, Detail section): green after the health bar = healing on its way, from
   the game's incoming-heals value. `/pkm probe heals` checks what this client exposes.
 - HoT icons line up in one column: names are cut to about 6 letters (no "..."). New BOX WIDTH -/+

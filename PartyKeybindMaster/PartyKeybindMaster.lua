@@ -119,22 +119,10 @@ local function ThreatPctColor(p)
 end
 local OFF = { 0.15, 0.15, 0.15 }
 
-local rows = {}
-for i = 1, 5 do
-  -- Each row is a real secure unit button: click targets, @mouseover macros and
-  -- click-casting addons (Clique etc.) work on it, in combat too.
-  local slot = CreateFrame("Button", "PKMRow" .. i, box, "SecureUnitButtonTemplate")
-  slot:SetSize(MINI_W - 4, 20)
-  slot:SetPoint("TOP", 0, -15 - (i - 1) * 20)
-  slot:RegisterForClicks("AnyUp")
-  slot:SetAttribute("type1", "target")
-  SecureHandlerSetFrameRef(cycle, "r" .. i, slot)
-  ClickCastFrames = ClickCastFrames or {}
-  ClickCastFrames[slot] = true
+-- One row's visuals on a unit button (the box rows and every raid frame cell use this):
+-- threat strip, health bar with heal forecast, name, HoT icons, dispel square, target outline.
+local function MakeRow(slot)
   local row = { slot = slot, hots = {} }
-  slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
-    if testing then picked = i; PKM_Show() end
-  end)
   local hover = slot:CreateTexture(nil, "HIGHLIGHT")
   hover:SetAllPoints()
   hover:SetColorTexture(1, 1, 1, 0.12)
@@ -216,6 +204,26 @@ for i = 1, 5 do
   Edge("TOPLEFT", "BOTTOMLEFT", 2); Edge("TOPRIGHT", "BOTTOMRIGHT", 2)
   ring:Hide()
   row.ring = ring
+  return row
+end
+
+local rows = {}
+local cells, previewCells = {}, {} -- raid frame cells (secure) and the TEST preview grid
+for i = 1, 5 do
+  -- Each row is a real secure unit button: click targets, @mouseover macros and
+  -- click-casting addons (Clique etc.) work on it, in combat too.
+  local slot = CreateFrame("Button", "PKMRow" .. i, box, "SecureUnitButtonTemplate")
+  slot:SetSize(MINI_W - 4, 20)
+  slot:SetPoint("TOP", 0, -15 - (i - 1) * 20)
+  slot:RegisterForClicks("AnyUp")
+  slot:SetAttribute("type1", "target")
+  SecureHandlerSetFrameRef(cycle, "r" .. i, slot)
+  ClickCastFrames = ClickCastFrames or {}
+  ClickCastFrames[slot] = true
+  local row = MakeRow(slot)
+  slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
+    if testing then picked = i; PKM_Show() end
+  end)
   rows[i] = row
 end
 -- Background spans the rows' width (not just the box's), so BOX WIDTH always widens it too
@@ -234,9 +242,13 @@ local function HotsMode() local d = Detail(); return d == "clean" and "off" or d
 local function HotsMax() return Detail() == "full" and 5 or 3 end
 local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
-local function ShowBox() return not PKM_DB or PKM_DB.show ~= "pointer" end
+local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
+local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
+local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
+local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
+local function RaidVertical() return not PKM_DB or PKM_DB.raidLayout ~= "horizontal" end
 local function PointerStyle()
-  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
+  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
   return "off"
 end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -267,8 +279,25 @@ local function PlaceIcons(row)
     t:SetPoint("LEFT", row.bar, "LEFT", x + (k - 1) * ICON_STEP, 0)
   end
 end
+-- Inside one row (box row or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
+local function LayoutRow(row)
+  local ok, e = pcall(function()
+    local on, bw = IndicatorsOn(), MINI_W + Extra()
+    local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
+    row.bar:ClearAllPoints()
+    row.bar:SetSize(w, 16)
+    row.forecast:SetWidth(w) -- same scale as the health bar
+    row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
+    row.name:ClearAllPoints()
+    row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
+    -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
+    row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
+    row.name:SetWidth(row.nameMax)
+    PlaceIcons(row)
+  end)
+  if not ok then Report("layout (row): " .. tostring(e)) end
+end
 local function ApplyLayout()
-  local on = IndicatorsOn()
   local bw = MINI_W + Extra()
   -- the box holds secure rows: size/scale out of combat only. Each step is guarded and reports
   -- its error, so one failing call can't silently skip the rest (that hid size/width bugs).
@@ -280,22 +309,13 @@ local function ApplyLayout()
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
     Do("box width", box.SetWidth, box, bw)
     for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
+    for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
   end
-  for _, row in ipairs(rows) do
-    Do("row", function()
-      local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
-      row.bar:ClearAllPoints()
-      row.bar:SetSize(w, 16)
-      row.forecast:SetWidth(w) -- same scale as the health bar
-      row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
-      row.name:ClearAllPoints()
-      row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
-      -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
-      row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
-      row.name:SetWidth(row.nameMax)
-    end)
-    Do("icons", PlaceIcons, row)
-  end
+  for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
+  for _, row in ipairs(rows) do LayoutRow(row) end
+  for _, row in pairs(cells) do LayoutRow(row) end
+  for _, row in ipairs(previewCells) do LayoutRow(row) end
+  if PKM_LayoutRaid then Do("raid frames", PKM_LayoutRaid) end
 end
 ApplyLayout()
 
@@ -672,45 +692,51 @@ local function DropContainer(c)
 end
 
 -- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
-local function BuildContainers()
-  if not USE_CONTAINERS then return end
+local BindRow -- below
+-- One row's aura containers (HoT icons + dispel square), for the current settings
+local function BuildRow(row)
   local maxn, mode = HotsMax(), HotsMode()
   local hl = PKM_DB and PKM_DB.priorityBuffs
   local care = PKM_DB and PKM_DB.dispel or {}
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
-  for i, row in ipairs(rows) do
-    DropContainer(row.iconC); DropContainer(row.dotC)
-    row.iconC, row.dotC = nil, nil
-    row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
-    row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
-    row.iconClip:SetSize(maxn * ICON_STEP, ICON)
-    PlaceIcons(row)
-    if mode ~= "off" then
-      local c = NewContainer(row.iconClip, "TOPLEFT", 1)
-      -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
-      -- know Classic HoTs, so the icons vanished as soon as combat started.
-      if hl then
-        Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, false) end)
-      end
-      Group(c, "2mine", "HELPFUL|PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
-      if mode == "all" then
-        Group(c, "3others", "HELPFUL|!PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
-      end
-      row.iconC = c
+  DropContainer(row.iconC); DropContainer(row.dotC)
+  row.iconC, row.dotC = nil, nil
+  row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
+  row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
+  row.iconClip:SetSize(maxn * ICON_STEP, ICON)
+  PlaceIcons(row)
+  if mode ~= "off" then
+    local c = NewContainer(row.iconClip, "TOPLEFT", 1)
+    -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
+    -- know Classic HoTs, so the icons vanished as soon as combat started.
+    if hl then
+      Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, false) end)
     end
-    if IndicatorsOn() and next(care) then
-      row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.slot)
-      row.dotClip:SetAllPoints(row.dispel)
-      row.dotClip:SetFrameLevel(row.bar:GetFrameLevel() + 2)
-      local c = NewContainer(row.dotClip, "TOPLEFT", 1)
-      local types = {}
-      for k in pairs(care) do types[k] = true end
-      Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
-      row.dotC = c
+    Group(c, "2mine", "HELPFUL|PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
+    if mode == "all" then
+      Group(c, "3others", "HELPFUL|!PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
     end
-    PKM_BindRow(i)
+    row.iconC = c
   end
+  if IndicatorsOn() and next(care) then
+    row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.slot)
+    row.dotClip:SetAllPoints(row.dispel)
+    row.dotClip:SetFrameLevel(row.bar:GetFrameLevel() + 2)
+    local c = NewContainer(row.dotClip, "TOPLEFT", 1)
+    local types = {}
+    for k in pairs(care) do types[k] = true end
+    Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
+    row.dotC = c
+  end
+  BindRow(row)
+end
+
+-- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
+local function BuildContainers()
+  if not USE_CONTAINERS then return end
+  for _, row in ipairs(rows) do BuildRow(row) end
+  for _, row in pairs(cells) do BuildRow(row) end
 end
 
 -- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
@@ -737,8 +763,7 @@ function PKM_Rebuild()
 end
 
 -- Point a row's containers at its unit (or nothing, in TEST mode / empty slot)
-function PKM_BindRow(i)
-  local row = rows[i]
+BindRow = function(row)
   if not row or not USE_CONTAINERS then return end
   local unit = row.slot:GetAttribute("unit")
   if testing or not unit then unit = "none" end
@@ -750,6 +775,7 @@ function PKM_BindRow(i)
     end
   end
 end
+function PKM_BindRow(i) BindRow(rows[i]) end
 for i, row in ipairs(rows) do
   row.slot:HookScript("OnAttributeChanged", function(_, name) if name == "unit" then PKM_BindRow(i) end end)
 end
@@ -761,7 +787,7 @@ marker:Hide()
 local edges = {}
 for k = 1, 4 do
   edges[k] = marker:CreateTexture(nil, "OVERLAY")
-  edges[k]:SetColorTexture(0, 1, 0, 1)
+  edges[k]:SetColorTexture(1, 0.82, 0, 1) -- gold: green means "your target" in this addon
 end
 edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(2)
 edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
@@ -770,7 +796,7 @@ edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWid
 -- Arrow (ARROW style): small, just right of the group, pointing left at it (Blizzard's green
 -- down-arrow, turned). Placed in UpdateMarker.
 local arrow = marker:CreateTexture(nil, "OVERLAY")
-arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Green")
+arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
 arrow:SetSize(14, 14) -- small: it sits in the gap next to the group
 
 local function SameUnit(a, b)
@@ -819,85 +845,295 @@ local function UpdateMarker()
   marker:Show()
 end
 
+-- Draw one row (box row, raid cell or TEST preview cell). unit: a real unit or nil.
+-- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
+local function DrawRow(row, unit, fake, pickSel, seed)
+  local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
+  local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming
+  if fake then
+    name, class, hp, max = fake[1], fake[2], fake[3], 100
+    threat = fake[6] and ThreatPctColor(fake[6])
+    -- test icons: "path" or { "path", true } for a priority buff
+    hots, npri = {}, 0
+    local hl = PKM_DB and PKM_DB.priorityBuffs
+    for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
+    for _, h in ipairs(fake[4] or {}) do
+      if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
+    end
+    exps = {}
+    for k in ipairs(hots) do exps[k] = -(5 + (seed * 3 + k * 4) % 13) end -- negative = looping test timer
+    kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
+    if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
+    selected = pickSel
+    incoming = fake[4] and #fake[4] > 0 and math.min(100 - hp, 12 * #fake[4]) or nil -- fake forecast
+  elseif not testing and unit and UnitExists(unit) then
+    name, class = UnitName(unit), select(2, UnitClass(unit))
+    -- health can be hidden from addons: pass it straight to the bar, no math
+    hp, max = UnitHealth(unit), UnitHealthMax(unit)
+    selected = UnitIsUnit(unit, "target")
+    if not Plain(selected) then selected = false end
+    if (ind or mode ~= "off") and not USE_CONTAINERS then
+      local ok, h, k, _, ex, du = pcall(Scan, unit)
+      if ok then hots, kinds, exps, durs = h, k, ex, du end
+    end
+    if ind then threat = ThreatColor(unit) end
+    if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
+  end
+  local shown = name ~= nil
+  row.bar:SetShown(shown)
+  if not shown then row.forecast:Hide() end
+  row.threat:SetShown(shown and ind)
+  row.dispel:SetShown(shown and ind)
+  row.ring:SetShown(shown and selected and true or false)
+  if shown then
+    local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
+    row.bar:SetMinMaxValues(0, max)
+    row.bar:SetValue(hp)
+    local fcOn = ind and ForecastOn() and incoming ~= nil
+    if fcOn then
+      fcOn = pcall(function()
+        row.forecast:SetMinMaxValues(0, max)
+        row.forecast:SetValue(incoming)
+      end)
+    end
+    row.forecast:SetShown(fcOn)
+    row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
+    row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+    if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
+    FitName(row, name)
+    local tc = threat or OFF
+    if not pcall(row.threat.SetColorTexture, row.threat, tc[1], tc[2], tc[3]) then
+      row.threat:SetColorTexture(unpack(OFF))
+    end
+    row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
+  end
+  for k, tex in ipairs(row.hots) do
+    if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
+      tex:Show()
+      tex.exp = exps and exps[k]
+      tex.dur = durs and durs[k]
+    else
+      tex:Hide()
+      tex.gold:Hide()
+      tex.exp = nil
+      tex.cd:Hide()
+    end
+  end
+end
+
+-- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
+-- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
+-- roster changes re-sort them even in combat; clicks, @mouseover and Clique work). Every cell is
+-- built and drawn with the same MakeRow / LayoutRow / BuildRow / DrawRow as the box rows.
+-- See docs/PLAN-raid-frames.md.
+local raid -- the raid frames container (used by MOVE below)
+do
+  local RAID_GAP, CELL_H = 6, 20
+  raid = CreateFrame("Frame", "PKMRaid", UIParent)
+  raid:SetSize(100, 100)
+  raid:SetPoint("CENTER", 0, -120)
+  raid:SetMovable(true)
+  raid:SetClampedToScreen(true)
+  raid:Hide()
+  local raidBg = raid:CreateTexture(nil, "BACKGROUND")
+  raidBg:SetPoint("TOPLEFT")
+  raidBg:SetColorTexture(0, 0, 0, 0.7)
+  local raidTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  raidTitle:SetPoint("BOTTOMLEFT", raid, "TOPLEFT", 2, 1)
+
+  local headers = {}
+  local function InitCell(btn)
+    if not btn or cells[btn] then return end
+    local row = MakeRow(btn)
+    row.isCell = true
+    cells[btn] = row
+    ClickCastFrames = ClickCastFrames or {}
+    ClickCastFrames[btn] = true
+    if not InCombatLockdown() then btn:RegisterForClicks("AnyUp") end
+    btn:HookScript("OnAttributeChanged", function(_, n)
+      if n == "unit" then BindRow(row); if PKM_Show then PKM_Show() end end
+    end)
+    LayoutRow(row)
+    if USE_CONTAINERS then pcall(BuildRow, row) end
+  end
+  for g = 1, 8 do
+    local h = CreateFrame("Frame", "PKMRaidGroup" .. g, raid, "SecureGroupHeaderTemplate")
+    h:SetAttribute("template", "SecureUnitButtonTemplate")
+    h:SetAttribute("groupFilter", tostring(g))
+    h:SetAttribute("showRaid", true)
+    if g == 1 then -- not in a raid: group 1 is you and your party (or just you)
+      h:SetAttribute("showParty", true)
+      h:SetAttribute("showPlayer", true)
+      h:SetAttribute("showSolo", true)
+    end
+    h:SetAttribute("sortMethod", "INDEX")
+    h:SetAttribute("point", "TOP")
+    h:SetAttribute("yOffset", -1)
+    h:SetAttribute("cellW", MINI_W - 4)
+    -- runs in the secure environment when a cell is created (even in combat)
+    h:SetAttribute("initialConfigFunction", [[
+      self:SetWidth(self:GetParent():GetAttribute("cellW") or 122)
+      self:SetHeight(20)
+      self:SetAttribute("*type1", "target")
+      self:GetParent():CallMethod("PKMInitCell", self:GetName())
+    ]])
+    h.PKMInitCell = function(_, name) InitCell(_G[name]) end
+    h:Show()
+    headers[g] = h
+  end
+
+  -- TEST mode: headers can only show real units, so a plain (non-secure) grid shows the fake raid
+  local preview = CreateFrame("Frame", nil, raid)
+  preview:SetAllPoints()
+  preview:SetFrameLevel(raid:GetFrameLevel() + 10)
+  preview:Hide()
+  for k = 1, 40 do
+    local gg, i = math.floor((k - 1) / 5) + 1, (k - 1) % 5 + 1
+    local btn = CreateFrame("Button", nil, preview)
+    btn:SetSize(MINI_W - 4, CELL_H)
+    local row = MakeRow(btn)
+    row.group, row.index = gg, i
+    btn:SetScript("OnClick", function() -- click a fake cell: select its group and member
+      if InCombatLockdown() then return end
+      cycle:SetAttribute("group", gg)
+      picked = i
+      PKM_Show()
+    end)
+    previewCells[k] = row
+  end
+
+  -- Gold box / arrow on the selected group (green is your target, so this is gold)
+  local raidMark = CreateFrame("Frame", nil, raid)
+  raidMark:SetFrameLevel(raid:GetFrameLevel() + 20)
+  raidMark:Hide()
+  local rEdges = {}
+  for k = 1, 4 do
+    rEdges[k] = raidMark:CreateTexture(nil, "OVERLAY")
+    rEdges[k]:SetColorTexture(1, 0.82, 0, 1)
+  end
+  rEdges[1]:SetPoint("TOPLEFT"); rEdges[1]:SetPoint("TOPRIGHT"); rEdges[1]:SetHeight(2)
+  rEdges[2]:SetPoint("BOTTOMLEFT"); rEdges[2]:SetPoint("BOTTOMRIGHT"); rEdges[2]:SetHeight(2)
+  rEdges[3]:SetPoint("TOPLEFT"); rEdges[3]:SetPoint("BOTTOMLEFT"); rEdges[3]:SetWidth(2)
+  rEdges[4]:SetPoint("TOPRIGHT"); rEdges[4]:SetPoint("BOTTOMRIGHT"); rEdges[4]:SetWidth(2)
+  local rArrow = raidMark:CreateTexture(nil, "OVERLAY")
+  rArrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
+  rArrow:SetSize(14, 14)
+  rArrow:SetRotation(-math.pi / 2)
+  rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
+
+  -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
+  local function CellPos(g, i)
+    local cw = MINI_W - 4 + Extra()
+    if RaidVertical() then return 4 + (g - 1) * (cw + RAID_GAP), -4 - (i - 1) * (CELL_H + 1) end
+    return 4 + (i - 1) * (cw + 1), -4 - (g - 1) * (CELL_H + RAID_GAP)
+  end
+
+  function PKM_LayoutRaid()
+    local cw = MINI_W - 4 + Extra()
+    for _, row in ipairs(previewCells) do
+      local x, y = CellPos(row.group, row.index)
+      row.slot:ClearAllPoints()
+      row.slot:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
+    end
+    if InCombatLockdown() then return end
+    raid:SetScale(PKM_DB and PKM_DB.scale or 1)
+    local vert = RaidVertical()
+    for g, h in ipairs(headers) do
+      h:SetAttribute("cellW", cw)
+      h:SetAttribute("point", vert and "TOP" or "LEFT")
+      h:SetAttribute("xOffset", vert and 0 or 1)
+      h:SetAttribute("yOffset", vert and -1 or 0)
+      local x, y = CellPos(g, 1)
+      h:ClearAllPoints()
+      h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
+    end
+    if vert then raid:SetSize(8 * cw + 7 * RAID_GAP + 8, 5 * CELL_H + 4 + 8)
+    else raid:SetSize(5 * cw + 4 + 8, 8 * CELL_H + 7 * RAID_GAP + 8) end
+  end
+
+  -- Pre-create every cell out of combat (5 per group), so nothing is built mid-fight
+  function PKM_PrepareRaid()
+    if InCombatLockdown() then return end
+    local was = raid:IsShown()
+    raid:Show()
+    for _, h in ipairs(headers) do
+      h:SetAttribute("startingIndex", -4)
+      h:SetAttribute("startingIndex", 1)
+    end
+    raid:SetShown(was)
+    local pos = PKM_DB and PKM_DB.raidPos
+    if pos then
+      raid:ClearAllPoints()
+      raid:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    end
+    PKM_LayoutRaid()
+  end
+
+  function PKM_DrawRaid()
+    local on = RaidOn()
+    if not InCombatLockdown() then
+      if raid:IsShown() ~= on then raid:SetShown(on) end
+      for _, h in ipairs(headers) do
+        local want = on and not testing
+        if h:IsShown() ~= want then h:SetShown(want) end
+      end
+    end
+    preview:SetShown(on and testing)
+    if not on then return end
+    local g = cycle:GetAttribute("group") or 1
+    raidTitle:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
+    -- draw cells; find the area in use (background) and the selected group's area (marker)
+    local maxR, minB, sel = 0, 0, nil
+    local raidL, raidT = raid:GetLeft(), raid:GetTop()
+    local function Note(frame, isSel)
+      if not raidL or not frame:GetLeft() then return end
+      local l, r, t, b = frame:GetLeft() - raidL, frame:GetRight() - raidL, frame:GetTop() - raidT, frame:GetBottom() - raidT
+      maxR, minB = math.max(maxR, r), math.min(minB, b)
+      if isSel then
+        if not sel then sel = { l, r, t, b }
+        else sel = { math.min(sel[1], l), math.max(sel[2], r), math.max(sel[3], t), math.min(sel[4], b) } end
+      end
+    end
+    if testing then
+      for k, row in ipairs(previewCells) do
+        local fake = names[row.group] and names[row.group][row.index] or nil
+        row.slot:SetShown(fake ~= nil)
+        if fake then
+          DrawRow(row, nil, fake, row.group == g and picked == row.index, k)
+          Note(row.slot, row.group == g)
+        end
+      end
+    else
+      for btn, row in pairs(cells) do
+        if btn:IsVisible() then
+          DrawRow(row, btn:GetAttribute("unit"), nil, false, 1)
+          Note(btn, btn:GetParent() == headers[g])
+        end
+      end
+    end
+    raidBg:SetSize(math.max(maxR + 4, 40), math.max(-minB + 4, 24))
+    if sel then
+      raidMark:ClearAllPoints()
+      raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", sel[1] - 2, sel[3] + 2)
+      raidMark:SetSize(sel[2] - sel[1] + 4, sel[3] - sel[4] + 4)
+      local style = MarkStyle()
+      for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
+      rArrow:SetShown(style == "arrow")
+      raidMark:Show()
+    else
+      raidMark:Hide()
+    end
+  end
+end
+
 local function Draw()
   if box:IsShown() ~= ShowBox() and not InCombatLockdown() then box:SetShown(ShowBox()) end
   local g = cycle:GetAttribute("group") or 1
   header:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
-  local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
   for i, row in ipairs(rows) do
-    local unit = buttons[i]:GetAttribute("unit")
-    local fake = testing and names[g] and names[g][i]
-    local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming
-    if fake then
-      name, class, hp, max = fake[1], fake[2], fake[3], 100
-      threat = fake[6] and ThreatPctColor(fake[6])
-      -- test icons: "path" or { "path", true } for a priority buff
-      hots, npri = {}, 0
-      local hl = PKM_DB and PKM_DB.priorityBuffs
-      for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
-      for _, h in ipairs(fake[4] or {}) do
-        if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
-      end
-      exps = {}
-      for k in ipairs(hots) do exps[k] = -(5 + (i * 3 + k * 4) % 13) end -- negative = looping test timer
-      kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
-      if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
-      selected = picked == i
-      incoming = fake[4] and #fake[4] > 0 and math.min(100 - hp, 12 * #fake[4]) or nil -- fake forecast
-    elseif not testing and unit and UnitExists(unit) then
-      name, class = UnitName(unit), select(2, UnitClass(unit))
-      -- health can be hidden from addons: pass it straight to the bar, no math
-      hp, max = UnitHealth(unit), UnitHealthMax(unit)
-      selected = UnitIsUnit(unit, "target")
-      if not Plain(selected) then selected = false end
-      if (ind or mode ~= "off") and not USE_CONTAINERS then
-        local ok, h, k, _, ex, du = pcall(Scan, unit)
-        if ok then hots, kinds, exps, durs = h, k, ex, du end
-      end
-      if ind then threat = ThreatColor(unit) end
-      if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
-    end
-    local shown = name ~= nil
-    row.bar:SetShown(shown)
-    if not shown then row.forecast:Hide() end
-    row.threat:SetShown(shown and ind)
-    row.dispel:SetShown(shown and ind)
-    row.ring:SetShown(shown and selected and true or false)
-    if shown then
-      local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
-      row.bar:SetMinMaxValues(0, max)
-      row.bar:SetValue(hp)
-      local fcOn = ind and ForecastOn() and incoming ~= nil
-      if fcOn then
-        fcOn = pcall(function()
-          row.forecast:SetMinMaxValues(0, max)
-          row.forecast:SetValue(incoming)
-        end)
-      end
-      row.forecast:SetShown(fcOn)
-      row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
-      row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
-      if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
-      FitName(row, name)
-      local tc = threat or OFF
-      if not pcall(row.threat.SetColorTexture, row.threat, tc[1], tc[2], tc[3]) then
-        row.threat:SetColorTexture(unpack(OFF))
-      end
-      row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
-    end
-    for k, tex in ipairs(row.hots) do
-      if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
-        tex:Show()
-        tex.exp = exps and exps[k]
-        tex.dur = durs and durs[k]
-      else
-        tex:Hide()
-        tex.gold:Hide()
-        tex.exp = nil
-        tex.cd:Hide()
-      end
-    end
+    DrawRow(row, buttons[i]:GetAttribute("unit"), testing and names[g] and names[g][i] or nil, picked == i, i)
   end
+  if PKM_DrawRaid then PKM_DrawRaid() end
   UpdateMarker()
 end
 function PKM_Show()
@@ -912,7 +1148,11 @@ end)
 -- exp < 0: TEST mode, a looping fake timer of -exp seconds. Hidden values: no number.
 function PKM_Timers()
   local now = GetTime()
-  for _, row in ipairs(rows) do
+  local all = {}
+  for _, row in ipairs(rows) do all[#all + 1] = row end
+  for _, row in pairs(cells) do all[#all + 1] = row end
+  for _, row in ipairs(previewCells) do all[#all + 1] = row end
+  for _, row in ipairs(all) do
     for _, tex in ipairs(row.hots) do
       local left
       if tex.exp and tex:IsShown() then
@@ -1001,6 +1241,7 @@ local function RefreshInner()
   end
   cycle:SetAttribute("group", cur)
   for i = 1, 5 do PKM_BindRow(i) end -- TEST on/off doesn't always change the unit attribute
+  for _, row in pairs(cells) do BindRow(row) end
   PKM_Show()
   ClearOverrideBindings(cycle)
   SetOverrideBindingClick(cycle, true, PKM_DB.up, "PKMNext", "LeftButton")
@@ -1027,6 +1268,7 @@ local COLORS = {
   macros  = { 0.85, 0.85, 0.90 }, -- silver
   box     = { 0.25, 0.85, 0.80 }, -- teal
   dispel  = { 1.00, 0.40, 0.80 }, -- pink
+  raid    = { 1.00, 0.55, 0.30 }, -- orange
   test    = { 1.00, 0.25, 0.25 }, -- red
 }
 local UI_W = 300
@@ -1083,7 +1325,7 @@ PKM_StampText = function()
 end
 
 -- Tiny drawing kit for the tile pictures --------------------------
-local GREEN, DARK = { 0, 1, 0 }, { 0.12, 0.12, 0.12 }
+local DARK = { 0.12, 0.12, 0.12 }
 local CLASSY = { { 1, 0.49, 0.04 }, { 0.78, 0.61, 0.43 }, { 1, 0.96, 0.41 }, { 0.41, 0.8, 0.94 }, { 0.9, 0.9, 0.9 } }
 local function Rect(f, x, y, w, h, c, a)
   local t = f:CreateTexture(nil, "ARTWORK")
@@ -1108,9 +1350,9 @@ local function RaidGrid(f, x, cols, style) -- someone's raid frames, group 2 hig
     local a = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     a:SetPoint("LEFT", f, "TOPLEFT", x + cols * 9 + 1, -16)
     a:SetText("<")
-    a:SetTextColor(0, 1, 0)
+    a:SetTextColor(1, 0.82, 0)
   else
-    Outline(f, x - 2, 10, cols * 9 + 3, 12, GREEN)
+    Outline(f, x - 2, 10, cols * 9 + 3, 12, { 1, 0.82, 0 }) -- gold: the selected group
   end
 end
 local function Row(f, extras, icons) -- one row of the box, zoomed in
@@ -1136,6 +1378,15 @@ local ART = {
   full    = function(f) Row(f, true, 4) end,
   outline = function(f) RaidGrid(f, 13, 5, "box") end,
   arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
+  raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
+  vertical = function(f) -- groups as columns
+    for c = 1, 4 do for r = 1, 5 do Rect(f, 8 + (c - 1) * 13, 1 + (r - 1) * 6, 11, 5, CLASSY[(c + r) % 5 + 1], 0.8) end end
+    Outline(f, 6 + 13, 0, 15, 32, { 1, 0.82, 0 })
+  end,
+  horizontal = function(f) -- groups as rows
+    for r = 1, 4 do for c = 1, 5 do Rect(f, 4 + (c - 1) * 12, 2 + (r - 1) * 8, 11, 6, CLASSY[(c + r) % 5 + 1], 0.8) end end
+    Outline(f, 2, 1 + 8, 63, 9, { 1, 0.82, 0 })
+  end,
 }
 
 -- Tiles: picture + label, lit up in the section color when chosen --
@@ -1244,10 +1495,11 @@ local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
 Choices(show, {
   { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
   { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
-  { value = "pointer", label = "POINTER", tip = "No extra window. A green marker shows the selected group right on your Grid2 raid frames." },
+  { value = "pointer", label = "GRID2", tip = "No extra window. A gold marker shows the selected group right on your Grid2 raid frames." },
+  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
 }, "show")
 
-local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowBox)
+local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowRows)
 Choices(detail, {
   { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
   { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
@@ -1302,15 +1554,22 @@ fcBtn.label:ClearAllPoints()
 fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
 fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Changed() end)
 
-local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
+-- Raid frames layout (RAID mode only)
+local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
+Choices(raidSec, {
+  { value = "vertical", label = "VERTICAL", tip = "Each group is a column." },
+  { value = "horizontal", label = "HORIZONTAL", tip = "Each group is a row." },
+}, "raidLayout")
+
+local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
 Choices(pointer, {
-  { value = "box", art = "outline", label = "BOX", tip = "Green box around the group." },
-  { value = "arrow", label = "ARROW", tip = "Small green arrow just right of the group, pointing at it." },
+  { value = "box", art = "outline", label = "BOX", tip = "Gold box around the selected group." },
+  { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
 }, "pointerMark")
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
-local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowBox() and IndicatorsOn() end)
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and IndicatorsOn() end)
 local myClassName, myClass = UnitClass("player")
 local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
 local function ClassSet()
@@ -1449,7 +1708,7 @@ do
 end
 
 -- Box: size and position, both change the box live
-local boxSec = Section("box", "BOX SIZE & PLACE", 88, ShowBox)
+local boxSec = Section("box", "SIZE & PLACE", 88, ShowRows)
 local minus = Tile(boxSec, 30, 26, "-", nil, "Smaller")
 minus:SetPoint("TOPLEFT", 0, -24)
 local sizeText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -1576,7 +1835,7 @@ UpdateUI = function()
   widthText:SetText(Extra() == 0 and "normal" or ("+" .. Extra()))
   Paint(moveBtn, COLORS.box, unlocked)
   moveBtn.label:SetText(unlocked and "DONE MOVING" or "MOVE")
-  legend:SetShown(ShowBox() and IndicatorsOn())
+  legend:SetShown(ShowRows() and IndicatorsOn())
   Layout()
 end
 function PKM_Changed() ApplyLayout(); PKM_Rebuild(); UpdateUI(); PKM_Show() end
@@ -1938,6 +2197,7 @@ events:SetScript("OnEvent", function(_, event)
   end
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_LOGIN" then
+    PKM_PrepareRaid() -- create the raid cells first, so the aura containers get built for them
     PKM_Rebuild()
     if not GAME_TESTED then
       print("|cff88ccffPKM:|r running on " .. GameLabel() .. ". Please report anything odd (/pkm probe).")
@@ -1957,21 +2217,21 @@ end)
 -- Unlock / move / relock (always starts locked)
 -- Moving is started/stopped in one place, with a safety net: if the mouse button is up
 -- but we still think we're moving (a missed drag-stop), stop. The box can never stay stuck.
-local moving = false
+local moving, moveTarget = false, nil
 local mover = CreateFrame("Frame")
 mover:Hide()
-function PKM_BoxMove(start)
+function PKM_BoxMove(start, target) -- target: the box (default) or the raid frames
   if start then
     if moving or not unlocked or InCombatLockdown() then return end
-    moving = true
-    box:StartMoving()
+    moving, moveTarget = true, target or box
+    moveTarget:StartMoving()
     mover:Show()
   elseif moving then
     moving = false
     mover:Hide()
-    box:StopMovingOrSizing()
-    local point, _, rel, x, y = box:GetPoint()
-    PKM_DB.pos = { point, rel, x, y }
+    moveTarget:StopMovingOrSizing()
+    local point, _, rel, x, y = moveTarget:GetPoint()
+    if moveTarget == box then PKM_DB.pos = { point, rel, x, y } else PKM_DB.raidPos = { point, rel, x, y } end
   end
 end
 mover:SetScript("OnUpdate", function()
@@ -1980,29 +2240,35 @@ end)
 
 -- While unlocked, one plain overlay covers the whole box and takes every click, so it
 -- doesn't matter what's underneath (rows, icons, gaps). Moving starts on mouse-down.
-local handle = CreateFrame("Frame", nil, box)
-handle:SetAllPoints(bg)
-handle:SetFrameLevel(box:GetFrameLevel() + 50)
-handle:EnableMouse(true)
-handle:Hide()
-local handleTint = handle:CreateTexture(nil, "OVERLAY")
-handleTint:SetAllPoints()
-handleTint:SetColorTexture(0.1, 0.8, 0.1, 0.3)
-local handleText = handle:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-handleText:SetPoint("CENTER")
-handleText:SetText("DRAG TO MOVE\n|cffaaaaaaright-click: done|r")
-handle:SetScript("OnMouseDown", function(_, button)
-  if button == "LeftButton" then PKM_BoxMove(true) end
-end)
-handle:SetScript("OnMouseUp", function(_, button)
-  if button == "RightButton" then SetUnlocked(false) else PKM_BoxMove(false) end
-end)
+local function MakeHandle(parent, area, target)
+  local handle = CreateFrame("Frame", nil, parent)
+  handle:SetAllPoints(area)
+  handle:SetFrameLevel(parent:GetFrameLevel() + 50)
+  handle:EnableMouse(true)
+  handle:Hide()
+  local tint = handle:CreateTexture(nil, "OVERLAY")
+  tint:SetAllPoints()
+  tint:SetColorTexture(0.1, 0.8, 0.1, 0.3)
+  local text = handle:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  text:SetPoint("CENTER")
+  text:SetText("DRAG TO MOVE\n|cffaaaaaaright-click: done|r")
+  handle:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then PKM_BoxMove(true, target) end
+  end)
+  handle:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" then SetUnlocked(false) else PKM_BoxMove(false) end
+  end)
+  return handle
+end
+local handle = MakeHandle(box, bg, box)
+local raidHandle = MakeHandle(raid, raid, raid)
 
 function SetUnlocked(on)
   if on and InCombatLockdown() then return end
   if not on then PKM_BoxMove(false) end
   unlocked = on
-  handle:SetShown(on)
+  handle:SetShown(on and ShowBox())
+  raidHandle:SetShown(on and RaidOn())
   if ui:IsShown() then UpdateUI() end
 end
 box:SetMovable(true)
