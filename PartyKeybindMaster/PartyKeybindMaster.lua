@@ -8,6 +8,46 @@ local function Report(e) -- show a copyable error in chat instead of silently br
   end
 end
 
+-- Which WoW client is this? Shown on the /pkm window and in probe output. Behaviour never
+-- branches on this name: it branches on capabilities (aura containers, secret values).
+-- See docs/PLAN-multi-client.md.
+local TESTED = { Forever = true } -- clients that have had a full in-game test pass
+local function DetectGame()
+  local build = select(4, GetBuildInfo()) or 0
+  if build >= 16000 and build < 20000 then return "Forever", build end -- same test as Grid2
+  local P = WOW_PROJECT_ID
+  if P == nil then return "Unknown", build end
+  if P == WOW_PROJECT_MAINLINE then return "Retail", build end
+  if P == WOW_PROJECT_CLASSIC then
+    local S = Enum and Enum.SeasonID
+    local season = C_Seasons and C_Seasons.HasActiveSeason and C_Seasons.HasActiveSeason()
+      and C_Seasons.GetActiveSeason and C_Seasons.GetActiveSeason()
+    if S and season then
+      if season == S.SeasonOfDiscovery then return "SoD", build end
+      if season == S.Hardcore then return "Hardcore", build end
+      if season == S.Fresh or season == S.FreshHardcore then return "Anniversary", build end
+    end
+    return "Classic", build
+  end
+  local named = {
+    { WOW_PROJECT_BURNING_CRUSADE_CLASSIC, "TBC" },
+    { WOW_PROJECT_WRATH_CLASSIC, "Wrath" },
+    { WOW_PROJECT_CATACLYSM_CLASSIC, "Cata" },
+    { WOW_PROJECT_MISTS_CLASSIC, "Mists" },
+  }
+  for _, n in ipairs(named) do
+    if n[1] ~= nil and P == n[1] then return n[2], build end
+  end
+  return "Unknown", build
+end
+local GAME, GAME_BUILD = DetectGame()
+local GAME_TESTED = TESTED[GAME] == true
+-- "WoW Forever (tested)" / "Retail (untested)", with color codes for chat and the window
+local function GameLabel()
+  local name = GAME == "Forever" and "WoW Forever" or GAME == "Unknown" and ("Unknown (build " .. GAME_BUILD .. ")") or GAME
+  return GAME_TESTED and ("|cff55ff55" .. name .. "|r") or ("|cffffbb33" .. name .. " (untested)|r")
+end
+
 local cycle = CreateFrame("Button", "PKMNext", UIParent, "SecureHandlerClickTemplate")
 cycle:RegisterForClicks("AnyDown")
 
@@ -828,6 +868,32 @@ tinsert(UISpecialFrames, "PKMWindow") -- Esc closes it
 local title = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 title:SetPoint("TOP", 0, -6)
 title:SetText("Party Keybind Master")
+-- Client badge, top-left of the title bar: green = tested here, amber = untested
+local gameBadge = CreateFrame("Frame", nil, ui)
+gameBadge:SetPoint("TOPLEFT", 6, -3)
+gameBadge:SetSize(10, 16)
+gameBadge.bg = gameBadge:CreateTexture(nil, "ARTWORK")
+gameBadge.bg:SetAllPoints()
+gameBadge.text = gameBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+gameBadge.text:SetPoint("CENTER")
+gameBadge.text:SetText(GAME == "Forever" and "FOREVER" or GAME:upper())
+local gc = GAME_TESTED and { 0.2, 0.75, 0.3 } or { 0.95, 0.65, 0.15 }
+gameBadge.bg:SetColorTexture(gc[1] * 0.35, gc[2] * 0.35, gc[3] * 0.35, 0.95)
+gameBadge.text:SetTextColor(gc[1], gc[2], gc[3])
+gameBadge:SetWidth(math.min(gameBadge.text:GetStringWidth() + 10, 80))
+gameBadge:EnableMouse(true)
+gameBadge:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+  GameTooltip:AddLine("Game client: " .. GameLabel())
+  GameTooltip:AddLine("Interface " .. GAME_BUILD, 0.7, 0.7, 0.7)
+  if GAME_TESTED then
+    GameTooltip:AddLine("Tested on this client.", 0.6, 1, 0.6, true)
+  else
+    GameTooltip:AddLine("Not tested on this client yet. It should mostly work; please report anything odd with /pkm probe.", 1, 0.8, 0.4, true)
+  end
+  GameTooltip:Show()
+end)
+gameBadge:SetScript("OnLeave", function() GameTooltip:Hide() end)
 -- Build stamp: a dev deploy writes "dev <commit> <time>" here, so you can tell if /reload is needed
 local BUILD = "@dev-build@" -- scripts/deploy-local.sh replaces this in the deployed copy
 local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
@@ -1391,6 +1457,7 @@ local function Probe(unit)
   local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
   local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
   Out("|cff88ccffPKM probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
+  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
   Has("issecretvalue exists", issecretvalue)
   Try("UnitHealth", function() return UnitHealth(unit) end)
   Try("UnitHealthMax", function() return UnitHealthMax(unit) end)
@@ -1430,6 +1497,7 @@ local function ProbeAuras(unit)
   end
   Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
     .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
+  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
   local printed = {}
   local ok, e = pcall(Scan, unit, function(pass, i, name, source, dur, verdict)
     if not printed[pass] then
@@ -1481,7 +1549,12 @@ events:SetScript("OnEvent", function(_, event)
     for _, k in ipairs(DISPEL_ORDER) do PKM_DB.dispel[k] = mine == nil or mine[k] == true end
   end
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
-  if event == "PLAYER_LOGIN" then PKM_Rebuild() end
+  if event == "PLAYER_LOGIN" then
+    PKM_Rebuild()
+    if not GAME_TESTED then
+      print("|cff88ccffPKM:|r running on " .. GameLabel() .. ". Please report anything odd (/pkm probe).")
+    end
+  end
   if event == "PLAYER_REGEN_DISABLED" then
     -- fires just before lockdown: drop test mode so real targeting works
     if waiting then StopWaiting() end

@@ -22,7 +22,8 @@ Untagged pushes upload nothing.
 
 The addon targets the WoW Forever client (`## Interface: 16001`). The description and the
 CurseForge game-version selection say so. Supporting other clients later would mean extra
-`.toc` files (one per client) plus testing on each; not planned.
+`.toc` files (one per client) plus testing on each; see `PLAN-multi-client.md` (the addon
+already detects the client and shows it).
 
 ## Step 1 — Accounts *(you)*
 
