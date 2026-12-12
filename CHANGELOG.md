@@ -3,10 +3,10 @@
 ## [Unreleased]
 - HEAL FORECAST now shows your HoTs' remaining healing (bright green, from the tooltip amount at cast,
   counting down), then the game's incoming heals (pale green).
-- LAYOUT: STACKED (default) or SIDE BY SIDE, for the box and the raid frames.
+- RAID LAYOUT: members always stack inside a group; VERTICAL (default) = group stacks under each other, HORIZONTAL = side by side.
 - RAID mode (WHAT YOU SEE -> RAID): the addon's own full raid frames, no Grid2 needed. Same rows as
   the box (health, threat, dispel, HoTs, forecast), secure cells (click / @mouseover / Clique),
-  RAID LAYOUT vertical or horizontal, gold box or arrow on the selected group, TEST preview, MOVE.
+  RAID LAYOUT, gold box or arrow on the selected group, TEST preview, MOVE.
 - Selected-group marker is gold everywhere (green means "your target"). POINTER tile renamed GRID2.
 - HEAL FORECAST (experimental, Detail section): green after the health bar = healing on its way, from
   the game's incoming-heals value. `/pkm probe heals` checks what this client exposes.

@@ -253,7 +253,8 @@ local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
--- LAYOUT: "vertical" = members stacked top to bottom (box, and raid groups as columns; default)
+-- RAID LAYOUT: members always stack top to bottom inside a group (a 5-man stack). "vertical"
+-- (default) = group stacks one under another; "horizontal" = group stacks side by side.
 local function RaidVertical() return not PKM_DB or PKM_DB.raidLayout ~= "horizontal" end
 local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
@@ -316,24 +317,8 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
-    -- box: members stacked (vertical, default) or side by side (horizontal)
-    local vert = RaidVertical()
-    Do("box size", box.SetSize, box, vert and bw or (5 * (bw - 3) + 1), vert and 118 or 39)
-    for i, row in ipairs(rows) do
-      Do("row width", row.slot.SetWidth, row.slot, bw - 4)
-      Do("row place", function()
-        row.slot:ClearAllPoints()
-        if vert then row.slot:SetPoint("TOP", box, "TOP", 0, -15 - (i - 1) * 20)
-        else row.slot:SetPoint("TOPLEFT", box, "TOPLEFT", 2 + (i - 1) * (bw - 3), -15) end
-      end)
-    end
-    Do("box background", function()
-      bg:ClearAllPoints()
-      bg:SetPoint("TOP", box, "TOP")
-      bg:SetPoint("BOTTOM", box, "BOTTOM")
-      bg:SetPoint("LEFT", rows[1].slot, "LEFT", -2, 0)
-      bg:SetPoint("RIGHT", rows[vert and 1 or 5].slot, "RIGHT", 2, 0)
-    end)
+    Do("box width", box.SetWidth, box, bw)
+    for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
     for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
   end
   for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
@@ -1145,8 +1130,9 @@ do
   -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
   local function CellPos(g, i)
     local cw = MINI_W - 4 + Extra()
-    if RaidVertical() then return 4 + (g - 1) * (cw + RAID_GAP), -4 - (i - 1) * (CELL_H + 1) end
-    return 4 + (i - 1) * (cw + 1), -4 - (g - 1) * (CELL_H + RAID_GAP)
+    local my = -4 - (i - 1) * (CELL_H + 1) -- members: always top to bottom
+    if RaidVertical() then return 4, my - (g - 1) * (5 * (CELL_H + 1) + RAID_GAP) end -- groups under each other
+    return 4 + (g - 1) * (cw + RAID_GAP), my -- groups side by side
   end
 
   function PKM_LayoutRaid()
@@ -1161,15 +1147,16 @@ do
     local vert = RaidVertical()
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
-      h:SetAttribute("point", vert and "TOP" or "LEFT")
-      h:SetAttribute("xOffset", vert and 0 or 1)
-      h:SetAttribute("yOffset", vert and -1 or 0)
+      h:SetAttribute("point", "TOP") -- members always stack downward
+      h:SetAttribute("xOffset", 0)
+      h:SetAttribute("yOffset", -1)
       local x, y = CellPos(g, 1)
       h:ClearAllPoints()
       h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
-    if vert then raid:SetSize(8 * cw + 7 * RAID_GAP + 8, 5 * CELL_H + 4 + 8)
-    else raid:SetSize(5 * cw + 4 + 8, 8 * CELL_H + 7 * RAID_GAP + 8) end
+    local stackH = 5 * (CELL_H + 1)
+    if vert then raid:SetSize(cw + 8, 8 * stackH + 7 * RAID_GAP + 8)
+    else raid:SetSize(8 * cw + 7 * RAID_GAP + 8, stackH + 8) end
   end
 
   -- Pre-create every cell out of combat (5 per group), so nothing is built mid-fight
@@ -1501,13 +1488,13 @@ local ART = {
   outline = function(f) RaidGrid(f, 13, 5, "box") end,
   arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
   raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
-  vertical = function(f) -- groups as columns
-    for c = 1, 4 do for r = 1, 5 do Rect(f, 8 + (c - 1) * 13, 1 + (r - 1) * 6, 11, 5, CLASSY[(c + r) % 5 + 1], 0.8) end end
-    Outline(f, 6 + 13, 0, 15, 32, { 1, 0.82, 0 })
+  vertical = function(f) -- group stacks under each other
+    for gi = 1, 2 do for r = 1, 5 do Rect(f, 22, 1 + (gi - 1) * 17 + (r - 1) * 3, 22, 2, CLASSY[(gi + r) % 5 + 1], 0.9) end end
+    Outline(f, 20, 0, 26, 16, { 1, 0.82, 0 })
   end,
-  horizontal = function(f) -- groups as rows
-    for r = 1, 4 do for c = 1, 5 do Rect(f, 4 + (c - 1) * 12, 2 + (r - 1) * 8, 11, 6, CLASSY[(c + r) % 5 + 1], 0.8) end end
-    Outline(f, 2, 1 + 8, 63, 9, { 1, 0.82, 0 })
+  horizontal = function(f) -- group stacks side by side
+    for c = 1, 3 do for r = 1, 5 do Rect(f, 6 + (c - 1) * 19, 2 + (r - 1) * 6, 17, 5, CLASSY[(c + r) % 5 + 1], 0.8) end end
+    Outline(f, 4 + 19, 0, 21, 33, { 1, 0.82, 0 })
   end,
 }
 
@@ -1676,11 +1663,11 @@ fcBtn.label:ClearAllPoints()
 fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
 fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Changed() end)
 
--- Layout: members stacked (default) or side by side; box and raid frames alike
-local raidSec = Section("raid", "LAYOUT", 84, ShowRows)
+-- Raid frames: how the group stacks are arranged (RAID mode only)
+local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
 Choices(raidSec, {
-  { value = "vertical", label = "STACKED", tip = "Members stacked top to bottom (raid: each group is a column)." },
-  { value = "horizontal", label = "SIDE BY SIDE", tip = "Members side by side (raid: each group is a row)." },
+  { value = "vertical", label = "VERTICAL", tip = "Group stacks one under another." },
+  { value = "horizontal", label = "HORIZONTAL", tip = "Group stacks side by side." },
 }, "raidLayout")
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
