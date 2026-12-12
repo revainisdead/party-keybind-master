@@ -1,0 +1,212 @@
+-- Party Keybind Master: Raid (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = ns.S -- shared state (TEST mode, picks, container status, ...)
+local cycle, MINI_W, Extra, MakeRow, cells, previewCells = ns.cycle, ns.MINI_W, ns.Extra, ns.MakeRow, ns.cells, ns.previewCells
+local RaidOn, MarkStyle, RaidVertical, LayoutRow, names, BindRow = ns.RaidOn, ns.MarkStyle, ns.RaidVertical, ns.LayoutRow, ns.names, ns.BindRow
+local BuildRow, DrawRow = ns.BuildRow, ns.DrawRow
+
+-- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
+-- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
+-- roster changes re-sort them even in combat; clicks, @mouseover and Clique work). Every cell is
+-- built and drawn with the same MakeRow / LayoutRow / BuildRow / DrawRow as the box rows.
+-- See docs/PLAN-raid-frames.md.
+local raid -- the raid frames container (used by MOVE below)
+do
+  local RAID_GAP, CELL_H = 6, 20
+  raid = CreateFrame("Frame", "PKMRaid", UIParent)
+  raid:SetSize(100, 100)
+  raid:SetPoint("CENTER", 0, -120)
+  raid:SetMovable(true)
+  raid:SetClampedToScreen(true)
+  raid:Hide()
+  local raidBg = raid:CreateTexture(nil, "BACKGROUND")
+  raidBg:SetPoint("TOPLEFT")
+  raidBg:SetColorTexture(0, 0, 0, 0.7)
+  local raidTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  raidTitle:SetPoint("BOTTOMLEFT", raid, "TOPLEFT", 2, 1)
+
+  local headers = {}
+  local function InitCell(btn)
+    if not btn or cells[btn] then return end
+    local row = MakeRow(btn)
+    row.isCell = true
+    cells[btn] = row
+    ClickCastFrames = ClickCastFrames or {}
+    ClickCastFrames[btn] = true
+    if not InCombatLockdown() then btn:RegisterForClicks("AnyUp") end
+    btn:HookScript("OnAttributeChanged", function(_, n)
+      if n == "unit" then BindRow(row); if ns.Show then ns.Show() end end
+    end)
+    LayoutRow(row)
+    if S.USE_CONTAINERS then pcall(BuildRow, row) end
+  end
+  for g = 1, 8 do
+    local h = CreateFrame("Frame", "PKMRaidGroup" .. g, raid, "SecureGroupHeaderTemplate")
+    h:SetAttribute("template", "SecureUnitButtonTemplate")
+    h:SetAttribute("groupFilter", tostring(g))
+    h:SetAttribute("showRaid", true)
+    if g == 1 then -- not in a raid: group 1 is you and your party (or just you)
+      h:SetAttribute("showParty", true)
+      h:SetAttribute("showPlayer", true)
+      h:SetAttribute("showSolo", true)
+    end
+    h:SetAttribute("sortMethod", "INDEX")
+    h:SetAttribute("point", "TOP")
+    h:SetAttribute("yOffset", -1)
+    h:SetAttribute("cellW", MINI_W - 4)
+    -- runs in the secure environment when a cell is created (even in combat)
+    h:SetAttribute("initialConfigFunction", [[
+      self:SetWidth(self:GetParent():GetAttribute("cellW") or 122)
+      self:SetHeight(20)
+      self:SetAttribute("*type1", "target")
+      self:GetParent():CallMethod("PKMInitCell", self:GetName())
+    ]])
+    h.PKMInitCell = function(_, name) InitCell(_G[name]) end
+    h:Show()
+    headers[g] = h
+  end
+
+  -- TEST mode: headers can only show real units, so a plain (non-secure) grid shows the fake raid
+  local preview = CreateFrame("Frame", nil, raid)
+  preview:SetAllPoints()
+  preview:SetFrameLevel(raid:GetFrameLevel() + 10)
+  preview:Hide()
+  for k = 1, 40 do
+    local gg, i = math.floor((k - 1) / 5) + 1, (k - 1) % 5 + 1
+    local btn = CreateFrame("Button", nil, preview)
+    btn:SetSize(MINI_W - 4, CELL_H)
+    local row = MakeRow(btn)
+    row.group, row.index = gg, i
+    btn:SetScript("OnClick", function() -- click a fake cell: select its group and member
+      if InCombatLockdown() then return end
+      cycle:SetAttribute("group", gg)
+      S.picked, S.pickedG = i, gg
+      ns.Show()
+    end)
+    previewCells[k] = row
+  end
+
+  -- Gold box / arrow on the selected group (green is your target, so this is gold)
+  local raidMark = CreateFrame("Frame", nil, raid)
+  raidMark:SetFrameLevel(raid:GetFrameLevel() + 20)
+  raidMark:Hide()
+  local rEdges = {}
+  for k = 1, 4 do
+    rEdges[k] = raidMark:CreateTexture(nil, "OVERLAY")
+    rEdges[k]:SetColorTexture(1, 0.82, 0, 1)
+  end
+  rEdges[1]:SetPoint("TOPLEFT"); rEdges[1]:SetPoint("TOPRIGHT"); rEdges[1]:SetHeight(2)
+  rEdges[2]:SetPoint("BOTTOMLEFT"); rEdges[2]:SetPoint("BOTTOMRIGHT"); rEdges[2]:SetHeight(2)
+  rEdges[3]:SetPoint("TOPLEFT"); rEdges[3]:SetPoint("BOTTOMLEFT"); rEdges[3]:SetWidth(2)
+  rEdges[4]:SetPoint("TOPRIGHT"); rEdges[4]:SetPoint("BOTTOMRIGHT"); rEdges[4]:SetWidth(2)
+  local rArrow = raidMark:CreateTexture(nil, "OVERLAY")
+  rArrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
+  rArrow:SetSize(14, 14)
+  rArrow:SetRotation(-math.pi / 2)
+  rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
+
+  -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
+  local function CellPos(g, i)
+    local cw = MINI_W - 4 + Extra()
+    local my = -4 - (i - 1) * (CELL_H + 1) -- members: always top to bottom
+    if RaidVertical() then return 4, my - (g - 1) * (5 * (CELL_H + 1) + RAID_GAP) end -- groups under each other
+    return 4 + (g - 1) * (cw + RAID_GAP), my -- groups side by side
+  end
+
+  function ns.LayoutRaid()
+    local cw = MINI_W - 4 + Extra()
+    for _, row in ipairs(previewCells) do
+      local x, y = CellPos(row.group, row.index)
+      row.slot:ClearAllPoints()
+      row.slot:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
+    end
+    if InCombatLockdown() then return end
+    raid:SetScale(PKM_DB and PKM_DB.scale or 1)
+    local vert = RaidVertical()
+    for g, h in ipairs(headers) do
+      h:SetAttribute("cellW", cw)
+      h:SetAttribute("point", "TOP") -- members always stack downward
+      h:SetAttribute("xOffset", 0)
+      h:SetAttribute("yOffset", -1)
+      local x, y = CellPos(g, 1)
+      h:ClearAllPoints()
+      h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
+    end
+    local stackH = 5 * (CELL_H + 1)
+    if vert then raid:SetSize(cw + 8, 8 * stackH + 7 * RAID_GAP + 8)
+    else raid:SetSize(8 * cw + 7 * RAID_GAP + 8, stackH + 8) end
+  end
+
+  -- Pre-create every cell out of combat (5 per group), so nothing is built mid-fight
+  function ns.PrepareRaid()
+    if InCombatLockdown() then return end
+    local was = raid:IsShown()
+    raid:Show()
+    for _, h in ipairs(headers) do
+      h:SetAttribute("startingIndex", -4)
+      h:SetAttribute("startingIndex", 1)
+    end
+    raid:SetShown(was)
+    local pos = PKM_DB and PKM_DB.raidPos
+    if pos then
+      raid:ClearAllPoints()
+      raid:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    end
+    ns.LayoutRaid()
+  end
+
+  function ns.DrawRaid()
+    local on = RaidOn()
+    if not InCombatLockdown() then
+      if raid:IsShown() ~= on then raid:SetShown(on) end
+      for _, h in ipairs(headers) do
+        local want = on and not S.testing
+        if h:IsShown() ~= want then h:SetShown(want) end
+      end
+    end
+    preview:SetShown(on and S.testing)
+    if not on then return end
+    local g = cycle:GetAttribute("group") or 1
+    raidTitle:SetText((S.testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
+    -- draw cells; note the highest group in use: the background covers full 5-slot groups up to it
+    local lastG = 1
+    local function Note(gg) if gg > lastG then lastG = gg end end
+    if S.testing then
+      for k, row in ipairs(previewCells) do
+        local fake = names[row.group] and names[row.group][row.index] or nil
+        row.slot:SetShown(fake ~= nil)
+        if fake then
+          DrawRow(row, nil, fake, row.group == S.pickedG and S.picked == row.index, k)
+          Note(row.group)
+        end
+      end
+    else
+      for btn, row in pairs(cells) do
+        if btn:IsVisible() then
+          DrawRow(row, btn:GetAttribute("unit"), nil, false, 1)
+          for gg, h in ipairs(headers) do if btn:GetParent() == h then Note(gg) end end
+        end
+      end
+    end
+    local cw = MINI_W - 4 + Extra()
+    local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
+      local x, y = CellPos(gg, 1)
+      local _, y5 = CellPos(gg, 5)
+      return x, x + cw, y, y5 - CELL_H
+    end
+    local _, r1, _, b1 = GroupRect(lastG)
+    local _, rL, _, bL = GroupRect(1)
+    raidBg:SetSize(math.max(r1, rL) + 4, -math.min(b1, bL) + 4)
+    local l, r, t, b = GroupRect(g)
+    raidMark:ClearAllPoints()
+    raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
+    raidMark:SetSize(r - l + 4, t - b + 4)
+    local style = MarkStyle()
+    for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
+    rArrow:SetShown(style == "arrow")
+    raidMark:Show()
+  end
+end
+
+-- exports
+ns.raid = raid

@@ -1,0 +1,712 @@
+-- Party Keybind Master: Settings (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = ns.S -- shared state (TEST mode, picks, container status, ...)
+local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.GAME, ns.GAME_BUILD, ns.GAME_TESTED, ns.GameLabel, ns.WIDTHS
+local Extra, box, bg, DISPEL, DISPEL_ORDER, CLASS_DISPELS = ns.Extra, ns.box, ns.bg, ns.DISPEL, ns.DISPEL_ORDER, ns.CLASS_DISPELS
+local THREAT, IndicatorsOn, ForecastOn, TimerStyle, ShowBox, RaidOn = ns.THREAT, ns.IndicatorsOn, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.RaidOn
+local ShowRows, PointerStyle, ApplyLayout, raid, Refresh = ns.ShowRows, ns.PointerStyle, ns.ApplyLayout, ns.raid, ns.Refresh
+
+-- ==================== Settings window (/pkm) ====================
+-- Rule: a few clear choices, each one visibly changes the screen right away.
+-- Every section has its own color and every choice is a little picture of what it does.
+-- See docs/DESIGN.md before adding anything here.
+
+local COLORS = {
+  show    = { 0.30, 0.65, 1.00 }, -- blue
+  detail  = { 0.35, 0.90, 0.45 }, -- green
+  pointer = { 1.00, 0.75, 0.20 }, -- amber
+  keys    = { 0.75, 0.50, 1.00 }, -- purple
+  macros  = { 0.85, 0.85, 0.90 }, -- silver
+  box     = { 0.25, 0.85, 0.80 }, -- teal
+  dispel  = { 1.00, 0.40, 0.80 }, -- pink
+  raid    = { 1.00, 0.55, 0.30 }, -- orange
+  test    = { 1.00, 0.25, 0.25 }, -- red
+}
+local UI_W = 300
+local ui = CreateFrame("Frame", "PKMWindow", UIParent, "BasicFrameTemplateWithInset")
+ui:SetSize(UI_W, 400)
+ui:SetPoint("CENTER")
+ui:SetFrameStrata("DIALOG")
+ui:SetMovable(true)
+ui:SetClampedToScreen(true)
+ui:EnableMouse(true)
+ui:RegisterForDrag("LeftButton")
+ui:SetScript("OnDragStart", function(self) self:StartMoving() end)
+ui:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+ui:Hide()
+tinsert(UISpecialFrames, "PKMWindow") -- Esc closes it
+local title = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+title:SetPoint("TOP", 0, -6)
+title:SetText("Party Keybind Master")
+-- Client badge, top-left of the title bar: green = tested here, amber = untested
+local gameBadge = CreateFrame("Frame", nil, ui)
+gameBadge:SetPoint("TOPLEFT", 6, -3)
+gameBadge:SetSize(10, 16)
+gameBadge.bg = gameBadge:CreateTexture(nil, "ARTWORK")
+gameBadge.bg:SetAllPoints()
+gameBadge.text = gameBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+gameBadge.text:SetPoint("CENTER")
+gameBadge.text:SetText(GAME == "Forever" and "FOREVER" or GAME:upper())
+local gc = GAME_TESTED and { 0.2, 0.75, 0.3 } or { 0.95, 0.65, 0.15 }
+gameBadge.bg:SetColorTexture(gc[1] * 0.35, gc[2] * 0.35, gc[3] * 0.35, 0.95)
+gameBadge.text:SetTextColor(gc[1], gc[2], gc[3])
+gameBadge:SetWidth(math.min(gameBadge.text:GetStringWidth() + 10, 80))
+gameBadge:EnableMouse(true)
+gameBadge:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+  GameTooltip:AddLine("Game client: " .. GameLabel())
+  GameTooltip:AddLine("Interface " .. GAME_BUILD, 0.7, 0.7, 0.7)
+  if GAME_TESTED then
+    GameTooltip:AddLine("Tested on this client.", 0.6, 1, 0.6, true)
+  else
+    GameTooltip:AddLine("Not tested on this client yet. It should mostly work; please report anything odd with /pkm probe.", 1, 0.8, 0.4, true)
+  end
+  GameTooltip:Show()
+end)
+gameBadge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+-- Build stamp: a dev deploy writes "dev <commit> <time>" here, so you can tell if /reload is needed
+local BUILD = "@dev-build@" -- scripts/deploy-local.sh replaces this in the deployed copy
+local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local version = BUILD:find("^@") and (getMeta and getMeta("PartyKeybindMaster", "Version") or "?") or BUILD
+local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+stamp:SetPoint("BOTTOMRIGHT", -10, 6)
+stamp:SetText(version)
+ns.StampText = function()
+  stamp:SetText(version .. "  |  icons: " .. (S.USE_CONTAINERS and "|cff55ff55game|r" or "|cffff5555addon|r"))
+end
+
+-- Tiny drawing kit for the tile pictures --------------------------
+local DARK = { 0.12, 0.12, 0.12 }
+local CLASSY = { { 1, 0.49, 0.04 }, { 0.78, 0.61, 0.43 }, { 1, 0.96, 0.41 }, { 0.41, 0.8, 0.94 }, { 0.9, 0.9, 0.9 } }
+local function Rect(f, x, y, w, h, c, a)
+  local t = f:CreateTexture(nil, "ARTWORK")
+  t:SetPoint("TOPLEFT", x, -y)
+  t:SetSize(w, h)
+  t:SetColorTexture(c[1], c[2], c[3], a or 1)
+  return t
+end
+local function Outline(f, x, y, w, h, c)
+  Rect(f, x, y, w, 2, c); Rect(f, x, y + h - 2, w, 2, c)
+  Rect(f, x, y, 2, h, c); Rect(f, x + w - 2, y, 2, h, c)
+end
+local function MiniBox(f, x, w) -- our small group window
+  Rect(f, x, 0, w, 32, { 0, 0, 0 }, 0.85)
+  for i = 1, 5 do Rect(f, x + 2, 2 + (i - 1) * 6, (w - 4) * (1 - (i % 3) * 0.2), 4, CLASSY[i]) end
+end
+local function RaidGrid(f, x, cols, style) -- someone's raid frames, group 2 highlighted
+  for r = 1, 3 do
+    for c = 1, cols do Rect(f, x + (c - 1) * 9, 3 + (r - 1) * 9, 8, 8, CLASSY[(c + r) % 5 + 1], 0.6) end
+  end
+  if style == "arrow" then
+    local a = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    a:SetPoint("LEFT", f, "TOPLEFT", x + cols * 9 + 1, -16)
+    a:SetText("<")
+    a:SetTextColor(1, 0.82, 0)
+  else
+    Outline(f, x - 2, 10, cols * 9 + 3, 12, { 1, 0.82, 0 }) -- gold: the selected group
+  end
+end
+local function Row(f, extras, icons) -- one row of the box, zoomed in
+  local bx = 4
+  if extras then
+    Rect(f, 4, 10, 3, 14, { 1, 0, 0 })     -- threat strip
+    bx = 10
+  end
+  local ex = extras and 58 or 66 -- bar's right end; the dispel square sits after it
+  Rect(f, bx, 10, ex - bx, 14, DARK)
+  Rect(f, bx, 10, (ex - bx) * 0.7, 14, { 0.85, 0.6, 0.35 })
+  if extras then Rect(f, 60, 14, 6, 6, DISPEL.Magic) end -- dispel square
+  for k = 1, icons do
+    Rect(f, ex - 2 - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
+  end
+end
+local ART = {
+  box     = function(f) MiniBox(f, 19, 30) end,
+  pointer = function(f) RaidGrid(f, 13, 5, "box") end,
+  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 30, 4, "box") end,
+  clean   = function(f) Row(f, false, 0) end,
+  healer  = function(f) Row(f, true, 2) end,
+  full    = function(f) Row(f, true, 4) end,
+  outline = function(f) RaidGrid(f, 13, 5, "box") end,
+  arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
+  raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
+  vertical = function(f) -- group stacks under each other
+    for gi = 1, 2 do for r = 1, 5 do Rect(f, 22, 1 + (gi - 1) * 17 + (r - 1) * 3, 22, 2, CLASSY[(gi + r) % 5 + 1], 0.9) end end
+    Outline(f, 20, 0, 26, 16, { 1, 0.82, 0 })
+  end,
+  horizontal = function(f) -- group stacks side by side
+    for c = 1, 3 do for r = 1, 5 do Rect(f, 6 + (c - 1) * 19, 2 + (r - 1) * 6, 17, 5, CLASSY[(c + r) % 5 + 1], 0.8) end end
+    Outline(f, 4 + 19, 0, 21, 33, { 1, 0.82, 0 })
+  end,
+}
+
+-- Tiles: picture + label, lit up in the section color when chosen --
+local function Tile(parent, w, h, label, art, tip)
+  local t = CreateFrame("Button", nil, parent)
+  t:SetSize(w, h)
+  t.bg = t:CreateTexture(nil, "BACKGROUND")
+  t.bg:SetAllPoints()
+  t.edges = {}
+  local function E(p1, p2, ew, eh)
+    local e = t:CreateTexture(nil, "BORDER")
+    e:SetPoint(p1); e:SetPoint(p2)
+    if ew then e:SetWidth(ew) else e:SetHeight(eh) end
+    t.edges[#t.edges + 1] = e
+  end
+  E("TOPLEFT", "TOPRIGHT", nil, 1); E("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+  E("TOPLEFT", "BOTTOMLEFT", 1); E("TOPRIGHT", "BOTTOMRIGHT", 1)
+  t.art = CreateFrame("Frame", nil, t)
+  t.art:SetSize(68, 32)
+  t.art:SetPoint("TOP", 0, -5)
+  if art then ART[art](t.art) end
+  t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  if art then t.label:SetPoint("BOTTOM", 0, 6) else t.label:SetPoint("CENTER") end
+  t.label:SetText(label)
+  local hl = t:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetColorTexture(1, 1, 1, 0.08)
+  t:SetScript("OnEnter", function(self)
+    if not tip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(self.label:GetText())
+    GameTooltip:AddLine(tip, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return t
+end
+local function Paint(t, c, on)
+  local k = 0.35
+  if on then t.bg:SetColorTexture(c[1] * k, c[2] * k, c[3] * k, 0.95) else t.bg:SetColorTexture(0.06, 0.06, 0.06, 0.95) end
+  for _, e in ipairs(t.edges) do e:SetColorTexture(c[1], c[2], c[3], on and 1 or 0.3) end
+  t.art:SetAlpha(on and 1 or 0.4)
+  local v = on and 1 or 0.6
+  t.label:SetTextColor(v, v, v)
+end
+
+-- Sections stack top to bottom; ones that don't apply right now are hidden
+local sections = {}
+local function Section(key, heading, height, visible)
+  local s = CreateFrame("Frame", nil, ui)
+  s:SetSize(UI_W - 24, height)
+  local c = COLORS[key]
+  s.color, s.visible = c, visible
+  local h = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h:SetPoint("TOPLEFT", 0, 0)
+  h:SetText(heading)
+  h:SetTextColor(c[1], c[2], c[3])
+  local line = s:CreateTexture(nil, "ARTWORK")
+  line:SetPoint("TOPLEFT", 0, -15)
+  line:SetPoint("TOPRIGHT", 0, -15)
+  line:SetHeight(1)
+  line:SetColorTexture(c[1], c[2], c[3], 0.4)
+  s.hint = s:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  s.hint:SetPoint("TOPRIGHT", 0, -1)
+  sections[#sections + 1] = s
+  return s
+end
+local function Choices(s, list, setting) -- one row of picture tiles, pick one
+  local n, gap = #list, 8
+  local w = (UI_W - 24 - gap * (n - 1)) / n
+  s.tiles = {}
+  for i, ch in ipairs(list) do
+    local t = Tile(s, w, 60, ch.label, ch.art or ch.value, ch.tip)
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    t.value = ch.value
+    t:SetScript("OnClick", function() PKM_DB[setting] = ch.value; ns.Changed() end)
+    s.tiles[i] = t
+  end
+  s.setting = setting
+end
+
+local UpdateUI -- defined below
+
+-- Test: big and first. Fills the box with a fake raid so you can try keys and settings solo.
+-- Stays on until you click it off or enter combat.
+local testSec = Section("test", "TEST", 84, function() return true end)
+local testBtn = Tile(testSec, UI_W - 24, 60, "", nil,
+  "Fake raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
+testBtn:SetPoint("TOPLEFT", 0, -22)
+testBtn.art:ClearAllPoints()
+testBtn.art:SetPoint("LEFT", 10, 0)
+MiniBox(testBtn.art, 0, 18); MiniBox(testBtn.art, 23, 18); MiniBox(testBtn.art, 46, 18)
+testBtn.label:ClearAllPoints()
+testBtn.label:SetPoint("TOPLEFT", testBtn.art, "TOPRIGHT", 14, -1)
+testBtn.label:SetFontObject("GameFontNormalLarge")
+testBtn.sub = testBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+testBtn.sub:SetPoint("TOPLEFT", testBtn.label, "BOTTOMLEFT", 0, -4)
+testBtn:SetScript("OnClick", function()
+  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  S.testing, S.picked, S.pickedG = not S.testing, nil, nil
+  Refresh()
+  UpdateUI()
+end)
+
+local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
+Choices(show, {
+  { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
+  { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
+  { value = "pointer", label = "GRID2", tip = "No extra window. A gold marker shows the selected group right on your Grid2 raid frames." },
+  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
+}, "show")
+
+local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowRows)
+Choices(detail, {
+  { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
+  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
+  { value = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers (Renew, Riptide, Lifebloom...). Up to 5." },
+}, "detail")
+-- Sub-toggle, only when the box shows icons: big defensives take the first icon slot
+local priBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) always take the first icon slot, from anyone, any duration.")
+priBtn:SetPoint("TOPLEFT", 0, -88)
+priBtn.art:ClearAllPoints()
+priBtn.art:SetPoint("LEFT", 8, 0)
+priBtn.art:SetSize(40, 16)
+Rect(priBtn.art, 0, 2, 26, 12, { 0.85, 0.6, 0.35 })
+Rect(priBtn.art, 28, 2, 12, 12, { 0.55, 0.75, 1 })
+priBtn.label:ClearAllPoints()
+priBtn.label:SetPoint("LEFT", priBtn.art, "RIGHT", 10, 0)
+priBtn:SetScript("OnClick", function() PKM_DB.priorityBuffs = not PKM_DB.priorityBuffs; ns.Changed() end)
+-- Sub-toggle: how a HoT shows its time left. Picture = an icon with "8" or a half swipe.
+local timerBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "How HoT icons show time left: a number, or the default UI's clock swipe (dark, clearing clockwise).")
+timerBtn:SetPoint("TOPLEFT", 0, -122)
+timerBtn.art:ClearAllPoints()
+timerBtn.art:SetPoint("LEFT", 8, 0)
+timerBtn.art:SetSize(40, 16)
+Rect(timerBtn.art, 12, 1, 14, 14, { 0.55, 0.75, 1 })
+timerBtn.num = timerBtn.art:CreateFontString(nil, "OVERLAY")
+timerBtn.num:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
+timerBtn.num:SetPoint("TOPLEFT", 12, -1)
+timerBtn.num:SetSize(14, 14)
+timerBtn.num:SetText("8")
+timerBtn.swipe = {
+  Rect(timerBtn.art, 12, 1, 7, 14, { 0, 0, 0 }, 0.7),  -- left half dark
+  Rect(timerBtn.art, 19, 8, 7, 7, { 0, 0, 0 }, 0.7),   -- bottom-right quarter dark
+}
+timerBtn.label:ClearAllPoints()
+timerBtn.label:SetPoint("LEFT", timerBtn.art, "RIGHT", 10, 0)
+timerBtn:SetScript("OnClick", function()
+  PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
+  ns.Changed()
+end)
+-- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
+local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "After the health: bright green = what your HoTs will still heal, pale green = heals being cast on them. Reaches the end = they'll be topped off.")
+fcBtn:SetPoint("TOPLEFT", 0, -156)
+fcBtn.art:ClearAllPoints()
+fcBtn.art:SetPoint("LEFT", 8, 0)
+fcBtn.art:SetSize(40, 16)
+Rect(fcBtn.art, 0, 2, 40, 12, { 0.12, 0.12, 0.12 })
+Rect(fcBtn.art, 0, 2, 22, 12, { 0.85, 0.6, 0.35 })
+Rect(fcBtn.art, 22, 2, 12, 12, { 0.3, 1, 0.4 }, 0.6)
+fcBtn.label:ClearAllPoints()
+fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
+fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); ns.Changed() end)
+
+-- Raid frames: how the group stacks are arranged (RAID mode only)
+local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
+Choices(raidSec, {
+  { value = "vertical", label = "VERTICAL", tip = "Group stacks one under another." },
+  { value = "horizontal", label = "HORIZONTAL", tip = "Group stacks side by side." },
+}, "raidLayout")
+
+local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
+Choices(pointer, {
+  { value = "box", art = "outline", label = "BOX", tip = "Gold box around the selected group." },
+  { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
+}, "pointerMark")
+
+-- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
+-- Click a kind to flip it on its own; the preset that matches (if any) lights up.
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and IndicatorsOn() end)
+local myClassName, myClass = UnitClass("player")
+local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
+local function ClassSet()
+  local s = CLASS_DISPELS[myClass] or {}
+  local t = {}
+  for _, k in ipairs(DISPEL_ORDER) do if s[k] then t[k] = true end end
+  return t
+end
+local PRESETS = {
+  { label = "ALL", set = function() return Set(DISPEL_ORDER) end, tip = "Dot shows any Curse, Magic, Disease or Poison." },
+  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "Only what your class can remove." },
+  { label = "NONE", set = function() return {} end, tip = "No dispel dot at all." },
+}
+if not CLASS_DISPELS[myClass] then table.remove(PRESETS, 2) end -- class can't dispel: no class preset
+local function Dots(f, set) -- little row of colored dots, one per kind in the set
+  local n = 0
+  for _, k in ipairs(DISPEL_ORDER) do if set[k] then n = n + 1 end end
+  local x = 34 - (n * 12 - 4) / 2
+  for _, k in ipairs(DISPEL_ORDER) do
+    if set[k] then
+      Rect(f, x, 6, 8, 8, DISPEL[k]); x = x + 12
+    end
+  end
+  if n == 0 then Outline(f, 30, 6, 8, 8, { 0.4, 0.4, 0.4 }) end
+end
+local function SameSet(a, b)
+  for _, k in ipairs(DISPEL_ORDER) do if (a[k] or false) ~= (b[k] or false) then return false end end
+  return true
+end
+dispelSec.presets = {}
+do
+  local gap = 8
+  local w = (UI_W - 24 - gap * (#PRESETS - 1)) / #PRESETS
+  for i, p in ipairs(PRESETS) do
+    local t = Tile(dispelSec, w, 44, p.label, nil, p.tip)
+    t.label:ClearAllPoints()
+    t.label:SetPoint("BOTTOM", 0, 5)
+    t.art:SetHeight(20)
+    Dots(t.art, p.set())
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    t:SetScript("OnClick", function() PKM_DB.dispel = p.set(); ns.Changed() end)
+    t.preset = p
+    dispelSec.presets[i] = t
+  end
+  local caption = dispelSec:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  caption:SetPoint("TOPLEFT", 0, -72)
+  caption:SetText("or pick exactly which ones:")
+  caption:SetTextColor(0.8, 0.8, 0.8)
+  dispelSec.kinds = {}
+  w = (UI_W - 24 - gap * 3) / 4
+  for i, k in ipairs(DISPEL_ORDER) do
+    local t = Tile(dispelSec, w, 40, k:upper(), nil, "Show the dot for " .. k .. ". Click to flip.")
+    t.label:ClearAllPoints()
+    t.label:SetPoint("BOTTOM", 0, 5)
+    t.art:SetHeight(18)
+    Rect(t.art, 29, 6, 10, 10, DISPEL[k])
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -90)
+    t:SetScript("OnClick", function() PKM_DB.dispel[k] = not PKM_DB.dispel[k] or nil; ns.Changed() end)
+    t.kind = k
+    dispelSec.kinds[i] = t
+  end
+end
+
+-- Keys: look like keycaps, click one then press the new key
+local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end)
+-- (shared state: ns.S)
+local keycaps = {}
+for i, which in ipairs({ "up", "down" }) do
+  local w = (UI_W - 24 - 8) / 2
+  local cap = Tile(keys, w, 26, "", nil,
+    "Click, then press the key you want. Esc cancels. Can't be changed in combat.")
+  cap:SetPoint("TOPLEFT", (i - 1) * (w + 8), -36)
+  cap.label:SetFontObject("GameFontHighlight")
+  local caption = keys:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  caption:SetPoint("BOTTOM", cap, "TOP", 0, 3)
+  caption:SetText(which == "up" and "Next group" or "Previous group")
+  caption:SetTextColor(0.8, 0.8, 0.8)
+  cap.which = which
+  keycaps[which] = cap
+end
+
+-- Target macros: one click creates "/click PKM1".."PKM5" macros, then drag them from here to your bar
+local MACRO_ICON = "Spell_Nature_Rejuvenation"
+local function MacroName(i) return "PKM " .. i end
+local function HaveMacro(i) return (GetMacroIndexByName(MacroName(i)) or 0) > 0 end
+local function CreateTargetMacros()
+  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  local need = 0
+  for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
+  if need == 0 then return end
+  local account, character = GetNumMacros()
+  local perChar
+  if account + need <= (MAX_ACCOUNT_MACROS or 36) then perChar = nil
+  elseif character + need <= (MAX_CHARACTER_MACROS or 18) then perChar = 1
+  else return print("PKM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
+  for i = 1, 5 do
+    if not HaveMacro(i) then
+      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PKM" .. i, perChar)
+      if not ok then Report(e) end
+    end
+  end
+  print("PKM: target macros ready. Drag them from the settings window onto your bar.")
+end
+
+local macroSec = Section("macros", "TARGET GROUP MEMBERS 1-5", 74, function() return true end)
+local makeBtn = Tile(macroSec, UI_W - 24, 40, "CREATE TARGET MACROS", nil,
+  "Makes 5 macros (PKM 1 - PKM 5). Each targets that member of your selected group. Then drag them onto your action bar and bind 1-5 to them.")
+makeBtn:SetPoint("TOPLEFT", 0, -22)
+makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
+local macroTiles = {}
+do
+  local gap = 6
+  local w = (UI_W - 24 - gap * 4) / 5
+  for i = 1, 5 do
+    local t = Tile(macroSec, w, 40, "", nil, "Drag onto your action bar. Targets member " .. i .. " of the selected group.")
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    local ic = t:CreateTexture(nil, "ARTWORK")
+    ic:SetSize(28, 28)
+    ic:SetPoint("CENTER")
+    ic:SetTexture("Interface\\Icons\\" .. MACRO_ICON)
+    ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    t.label:SetFontObject("GameFontNormalLarge")
+    t.label:SetText(i)
+    t.label:SetTextColor(1, 1, 1)
+    t.label:SetShadowOffset(1, -1)
+    t:RegisterForDrag("LeftButton")
+    local function Pick()
+      if InCombatLockdown() then return print("PKM: leave combat first.") end
+      PickupMacro(MacroName(i))
+    end
+    t:SetScript("OnDragStart", Pick)
+    t:SetScript("OnClick", Pick)
+    macroTiles[i] = t
+  end
+  macroSec.hint:SetText("|cff999999drag to your bar|r")
+end
+
+-- Box: size and position, both change the box live
+local boxSec = Section("box", "SIZE & PLACE", 88, ShowRows)
+local minus = Tile(boxSec, 30, 26, "-", nil, "Smaller")
+minus:SetPoint("TOPLEFT", 0, -24)
+local sizeText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+sizeText:SetPoint("LEFT", minus, "RIGHT", 0, 0)
+sizeText:SetWidth(56)
+local plus = Tile(boxSec, 30, 26, "+", nil, "Bigger")
+plus:SetPoint("LEFT", minus, "RIGHT", 56, 0)
+local moveBtn = Tile(boxSec, 130, 26, "", nil, "Unlock the box and drag it anywhere. Click again to lock. (Also: right-click the minimap icon.)")
+moveBtn:SetPoint("TOPRIGHT", 0, -24)
+-- Width: stretches the box, mostly the health bar, so longer names fit
+local wMinus = Tile(boxSec, 30, 26, "-", nil, "Narrower")
+wMinus:SetPoint("TOPLEFT", 0, -58)
+local widthText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+widthText:SetPoint("LEFT", wMinus, "RIGHT", 0, 0)
+widthText:SetWidth(56)
+local wPlus = Tile(boxSec, 30, 26, "+", nil, "Wider: longer names, longer health bars")
+wPlus:SetPoint("LEFT", wMinus, "RIGHT", 56, 0)
+local widthHint = boxSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
+widthHint:SetText("width: wider = longer names")
+
+local function Layout()
+  local y = -30
+  for _, s in ipairs(sections) do
+    if s.visible() then
+      s:ClearAllPoints()
+      s:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, y)
+      s:Show()
+      y = y - s:GetHeight() - 10
+    else
+      s:Hide()
+    end
+  end
+  ui:SetHeight(-y + 4)
+end
+
+-- Color key, attached to the right; only shown when the box has colors to explain
+local legend = CreateFrame("Frame", nil, ui)
+legend:SetSize(200, 318)
+legend:SetPoint("TOPLEFT", ui, "TOPRIGHT", 2, 0)
+local lbg = legend:CreateTexture(nil, "BACKGROUND")
+lbg:SetAllPoints()
+lbg:SetColorTexture(0, 0, 0, 0.85)
+local ltitle = legend:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+ltitle:SetPoint("TOP", 0, -8)
+ltitle:SetText("COLOR KEY")
+local KEY = {
+  { head = "Selected" },
+  { c = { 0, 1, 0 }, t = "Green outline = targeted" },
+  { head = "Thin strip on left: threat on the mob" },
+  { c = THREAT.low, t = "Gray: under 50%" },
+  { c = THREAT.yellow, t = "Yellow: 50-75%" },
+  { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
+  { c = THREAT.red, t = "Red: 100%+, it's on them" },
+  { head = "Green after the health: heal forecast" },
+  { c = { 0.2, 1, 0.3 }, t = "Bright: your HoTs, still to heal" },
+  { c = { 0.7, 1, 0.7 }, t = "Pale: heals being cast on them" },
+  { head = "Dot: something to dispel" },
+  { c = DISPEL.Curse, t = "Purple: Curse" },
+  { c = DISPEL.Magic, t = "Blue: Magic" },
+  { c = DISPEL.Disease, t = "Brown-orange: Disease" },
+  { c = DISPEL.Poison, t = "Green: Poison" },
+}
+local ly = -28
+for _, e in ipairs(KEY) do
+  local fs = legend:CreateFontString(nil, "OVERLAY", e.head and "GameFontNormalSmall" or "GameFontHighlightSmall")
+  if e.head then
+    ly = ly - 4
+    fs:SetPoint("TOPLEFT", 10, ly)
+    fs:SetTextColor(1, 0.82, 0)
+    fs:SetText(e.head)
+  else
+    local sw = legend:CreateTexture(nil, "ARTWORK")
+    sw:SetSize(12, 12)
+    sw:SetPoint("TOPLEFT", 10, ly)
+    sw:SetColorTexture(unpack(e.c))
+    fs:SetPoint("LEFT", sw, "RIGHT", 6, 0)
+    fs:SetText(e.t)
+  end
+  ly = ly - 16
+end
+
+S.unlocked = false
+local SetUnlocked
+UpdateUI = function()
+  if not PKM_DB then return end
+  for _, s in ipairs(sections) do
+    if s.tiles then
+      for _, t in ipairs(s.tiles) do Paint(t, s.color, PKM_DB[s.setting] == t.value) end
+    end
+  end
+  local needGrid = PKM_DB.show ~= "box" and not Grid2Frame
+  show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
+  for which, cap in pairs(keycaps) do
+    Paint(cap, COLORS.keys, S.waiting == which)
+    cap.label:SetText(S.waiting == which and "press a key..." or PKM_DB[which])
+  end
+  for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
+  for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
+  Paint(testBtn, COLORS.test, S.testing)
+  priBtn:SetShown(IndicatorsOn())
+  timerBtn:SetShown(IndicatorsOn())
+  fcBtn:SetShown(IndicatorsOn())
+  Paint(fcBtn, COLORS.detail, ForecastOn())
+  fcBtn.label:SetText("HEAL FORECAST: " .. (ForecastOn() and "ON" or "OFF"))
+  detail:SetHeight(IndicatorsOn() and 188 or 84)
+  Paint(timerBtn, COLORS.detail, true)
+  local sw = TimerStyle() == "swipe"
+  timerBtn.label:SetText("HoT TIMERS: " .. (sw and "CLOCK SWIPE" or "NUMBERS"))
+  timerBtn.num:SetShown(not sw)
+  for _, t in ipairs(timerBtn.swipe) do t:SetShown(sw) end
+  Paint(priBtn, COLORS.detail, PKM_DB.priorityBuffs)
+  priBtn.label:SetText("BIG DEFENSIVES FIRST: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
+  testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
+  testBtn.sub:SetText(S.testing and "Fake groups loaded." or "Click to load fake raid groups.")
+  local have = true
+  for i = 1, 5 do have = have and HaveMacro(i) end
+  makeBtn:SetShown(not have)
+  Paint(makeBtn, COLORS.macros, true)
+  macroSec.hint:SetShown(have)
+  for _, t in ipairs(macroTiles) do t:SetShown(have); Paint(t, COLORS.macros, true); t.art:SetAlpha(1) end
+  sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
+  Paint(minus, COLORS.box, false)
+  Paint(plus, COLORS.box, false)
+  Paint(wMinus, COLORS.box, false)
+  Paint(wPlus, COLORS.box, false)
+  widthText:SetText(Extra() == 0 and "normal" or ("+" .. Extra()))
+  Paint(moveBtn, COLORS.box, S.unlocked)
+  moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
+  legend:SetShown(ShowRows() and IndicatorsOn())
+  Layout()
+end
+function ns.Changed() ApplyLayout(); ns.Rebuild(); UpdateUI(); ns.Show() end
+
+local function StopWaiting()
+  S.waiting = nil
+  if not InCombatLockdown() then ui:EnableKeyboard(false) end
+  UpdateUI()
+end
+for which, cap in pairs(keycaps) do
+  cap:SetScript("OnClick", function()
+    if InCombatLockdown() then return print("PKM: leave combat first.") end
+    S.waiting = which
+    ui:EnableKeyboard(true)
+    UpdateUI()
+  end)
+end
+ui:SetScript("OnKeyDown", function(_, key)
+  if not S.waiting or key:find("SHIFT") or key:find("CTRL") or key:find("ALT") then return end
+  if key == "ESCAPE" then return StopWaiting() end
+  if IsShiftKeyDown() then key = "SHIFT-" .. key end
+  if IsControlKeyDown() then key = "CTRL-" .. key end
+  if IsAltKeyDown() then key = "ALT-" .. key end
+  local other = S.waiting == "up" and "down" or "up"
+  if key == PKM_DB[other] then
+    return print("PKM: " .. key .. " is already used.")
+  end
+  PKM_DB[S.waiting] = key
+  StopWaiting()
+  Refresh()
+end)
+ui:EnableKeyboard(false)
+
+local SIZES = { 0.8, 1, 1.25, 1.5, 2 }
+local function Step(d)
+  local cur = PKM_DB.scale or 1
+  local idx = 2
+  for i, v in ipairs(SIZES) do if v == cur then idx = i end end
+  PKM_DB.scale = SIZES[math.max(1, math.min(#SIZES, idx + d))]
+  ns.Changed()
+end
+local function WidthStep(d)
+  local idx = 1
+  for i, v in ipairs(WIDTHS) do if v == Extra() then idx = i end end
+  PKM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
+  ns.Changed()
+end
+wMinus:SetScript("OnClick", function() WidthStep(-1) end)
+wPlus:SetScript("OnClick", function() WidthStep(1) end)
+minus:SetScript("OnClick", function() Step(-1) end)
+plus:SetScript("OnClick", function() Step(1) end)
+
+ui:SetScript("OnShow", function() ns.StampText(); UpdateUI() end)
+ui:SetScript("OnHide", function() if S.waiting then StopWaiting() end end)
+
+-- Unlock / move / relock (always starts locked)
+-- Moving is started/stopped in one place, with a safety net: if the mouse button is up
+-- but we still think we're moving (a missed drag-stop), stop. The box can never stay stuck.
+local moving, moveTarget = false, nil
+local mover = CreateFrame("Frame")
+mover:Hide()
+function ns.BoxMove(start, target) -- target: the box (default) or the raid frames
+  if start then
+    if moving or not S.unlocked or InCombatLockdown() then return end
+    moving, moveTarget = true, target or box
+    moveTarget:StartMoving()
+    mover:Show()
+  elseif moving then
+    moving = false
+    mover:Hide()
+    moveTarget:StopMovingOrSizing()
+    local point, _, rel, x, y = moveTarget:GetPoint()
+    if moveTarget == box then PKM_DB.pos = { point, rel, x, y } else PKM_DB.raidPos = { point, rel, x, y } end
+  end
+end
+mover:SetScript("OnUpdate", function()
+  if not IsMouseButtonDown("LeftButton") or InCombatLockdown() then ns.BoxMove(false) end
+end)
+
+-- While unlocked, one plain overlay covers the whole box and takes every click, so it
+-- doesn't matter what's underneath (rows, icons, gaps). Moving starts on mouse-down.
+local function MakeHandle(parent, area, target)
+  local handle = CreateFrame("Frame", nil, parent)
+  handle:SetAllPoints(area)
+  handle:SetFrameLevel(parent:GetFrameLevel() + 50)
+  handle:EnableMouse(true)
+  handle:Hide()
+  local tint = handle:CreateTexture(nil, "OVERLAY")
+  tint:SetAllPoints()
+  tint:SetColorTexture(0.1, 0.8, 0.1, 0.3)
+  local text = handle:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  text:SetPoint("CENTER")
+  text:SetText("DRAG TO MOVE\n|cffaaaaaaright-click: done|r")
+  handle:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then ns.BoxMove(true, target) end
+  end)
+  handle:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" then SetUnlocked(false) else ns.BoxMove(false) end
+  end)
+  return handle
+end
+local handle = MakeHandle(box, bg, box)
+local raidHandle = MakeHandle(raid, raid, raid)
+
+function SetUnlocked(on)
+  if on and InCombatLockdown() then return end
+  if not on then ns.BoxMove(false) end
+  S.unlocked = on
+  handle:SetShown(on and ShowBox())
+  raidHandle:SetShown(on and RaidOn())
+  if ui:IsShown() then UpdateUI() end
+end
+box:SetMovable(true)
+box:SetClampedToScreen(true)
+moveBtn:SetScript("OnClick", function() SetUnlocked(not S.unlocked) end)
+SetUnlocked(false)
+
+-- exports
+ns.ui, ns.version, ns.UpdateUI, ns.SetUnlocked = ui, version, UpdateUI, SetUnlocked
+ns.StopWaiting = StopWaiting

@@ -1,0 +1,123 @@
+-- Party Keybind Master: Core (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = {} -- shared state, changed by several files: TEST mode, picks, container status, ...
+ns.S = S
+
+local DEFAULTS = { up = "`", down = "SHIFT-`" }
+S.testing, S.picked = false, nil
+-- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
+local lastErr
+local function Report(e) -- show a copyable error in chat instead of silently breaking
+  if e ~= lastErr then
+    lastErr = e
+    print("|cffff5555PKM error:|r " .. tostring(e))
+  end
+end
+
+-- Which WoW client is this? Shown on the /pkm window and in probe output. Behaviour never
+-- branches on this name: it branches on capabilities (aura containers, secret values).
+-- See docs/PLAN-multi-client.md.
+local TESTED = { Forever = true } -- clients that have had a full in-game test pass
+local function DetectGame()
+  local build = select(4, GetBuildInfo()) or 0
+  if build >= 16000 and build < 20000 then return "Forever", build end -- same test as Grid2
+  local P = WOW_PROJECT_ID
+  if P == nil then return "Unknown", build end
+  if P == WOW_PROJECT_MAINLINE then return "Retail", build end
+  if P == WOW_PROJECT_CLASSIC then
+    local SEASON = Enum and Enum.SeasonID
+    local season = C_Seasons and C_Seasons.HasActiveSeason and C_Seasons.HasActiveSeason()
+      and C_Seasons.GetActiveSeason and C_Seasons.GetActiveSeason()
+    if SEASON and season then
+      if season == SEASON.SeasonOfDiscovery then return "SoD", build end
+      if season == SEASON.Hardcore then return "Hardcore", build end
+      if season == SEASON.Fresh or season == SEASON.FreshHardcore then return "Anniversary", build end
+    end
+    return "Classic", build
+  end
+  local named = {
+    { WOW_PROJECT_BURNING_CRUSADE_CLASSIC, "TBC" },
+    { WOW_PROJECT_WRATH_CLASSIC, "Wrath" },
+    { WOW_PROJECT_CATACLYSM_CLASSIC, "Cata" },
+    { WOW_PROJECT_MISTS_CLASSIC, "Mists" },
+  }
+  for _, n in ipairs(named) do
+    if n[1] ~= nil and P == n[1] then return n[2], build end
+  end
+  return "Unknown", build
+end
+local GAME, GAME_BUILD = DetectGame()
+local GAME_TESTED = TESTED[GAME] == true
+-- "WoW Forever (tested)" / "Retail (untested)", with color codes for chat and the window
+local function GameLabel()
+  local name = GAME == "Forever" and "WoW Forever" or GAME == "Unknown" and ("Unknown (build " .. GAME_BUILD .. ")") or GAME
+  return GAME_TESTED and ("|cff55ff55" .. name .. "|r") or ("|cffffbb33" .. name .. " (untested)|r")
+end
+local MINI_W = 126
+local WIDTHS = { 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: extra pixels, mostly for the health bar / names
+local function Extra() return PKM_DB and PKM_DB.width or 0 end
+local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
+-- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
+local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
+local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
+-- What each class can remove; used for the "MY CLASS" dispel preset
+local CLASS_DISPELS = {
+  DRUID = { Curse = true, Poison = true },
+  MAGE = { Curse = true },
+  PRIEST = { Magic = true, Disease = true },
+  PALADIN = { Magic = true, Disease = true, Poison = true },
+  SHAMAN = { Disease = true, Poison = true },
+  WARLOCK = { Magic = true },
+}
+local MAX_ICON = 5
+local ICON, ICON_STEP, TIMER_SIZE = 9, 10, 7 -- HoT icon size, spacing, countdown font (small: the bar stays visible)
+local DOT_ROOM = 12 -- space after the bar for the dispel square, on the dark background
+-- Threat strip, by threat % on the mob: under 50 gray, 50+ yellow, 75+ orange (it will turn
+-- to you soon), 100+ red (it's on you, or more than on you)
+local THREAT = { low = { 0.5, 0.5, 0.5 }, yellow = { 1, 0.9, 0.1 }, orange = { 1, 0.5, 0 }, red = { 1, 0, 0 } }
+local function ThreatPctColor(p)
+  if p >= 100 then return THREAT.red elseif p >= 75 then return THREAT.orange
+  elseif p >= 50 then return THREAT.yellow end
+  return THREAT.low
+end
+local OFF = { 0.15, 0.15, 0.15 }
+-- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
+--   show:   box / pointer / both       detail: clean / healer / full
+--   pointerMark: box (default, green outline) / arrow
+local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
+local function IndicatorsOn() return Detail() ~= "clean" end
+local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
+local function HotsMax() return Detail() == "full" and 5 or 3 end
+local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
+local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
+local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
+local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
+local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
+local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
+-- RAID LAYOUT: members always stack top to bottom inside a group (a 5-man stack). "vertical"
+-- (default) = group stacks one under another; "horizontal" = group stacks side by side.
+local function RaidVertical() return not PKM_DB or PKM_DB.raidLayout ~= "horizontal" end
+local function PointerStyle()
+  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
+  return "off"
+end
+local names = {}
+local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+
+-- Short buffs on the unit (mine first, then others if mode is "all") and the dispel kinds present
+local function Check(f, default)
+  local ok, r = pcall(f)
+  if ok then return r end
+  return default
+end
+
+-- exports
+ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BUILD
+ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS
+ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_ORDER
+ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
+ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
+ns.OFF, ns.Detail, ns.IndicatorsOn, ns.HotsMode = OFF, Detail, IndicatorsOn, HotsMode
+ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
+ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidVertical = RaidOn, ShowRows, MarkStyle, RaidVertical
+ns.PointerStyle, ns.names, ns.Plain, ns.Check = PointerStyle, names, Plain, Check

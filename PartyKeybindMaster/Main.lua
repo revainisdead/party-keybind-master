@@ -1,0 +1,190 @@
+-- Party Keybind Master: Main (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = ns.S -- shared state (TEST mode, picks, container status, ...)
+local Report, cycle, buttons, MINI_W, Extra, box = ns.Report, ns.cycle, ns.buttons, ns.MINI_W, ns.Extra, ns.box
+local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
+local LayoutRow, names, Check, DetectContainers, DropContainer, BindRow = ns.LayoutRow, ns.names, ns.Check, ns.DetectContainers, ns.DropContainer, ns.BindRow
+local BuildRow, UpdateMarker, UpdateHotForecast, DrawRow = ns.BuildRow, ns.UpdateMarker, ns.UpdateHotForecast, ns.DrawRow
+
+local function ApplyLayout()
+  local bw = MINI_W + Extra()
+  -- the box holds secure rows: size/scale out of combat only. Each step is guarded and reports
+  -- its error, so one failing call can't silently skip the rest (that hid size/width bugs).
+  local function Do(what, f, ...)
+    local ok, e = pcall(f, ...)
+    if not ok then Report("layout (" .. what .. "): " .. tostring(e)) end
+  end
+  if not InCombatLockdown() then
+    Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
+    Do("box width", box.SetWidth, box, bw)
+    for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
+    for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
+  end
+  for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
+  for _, row in ipairs(rows) do LayoutRow(row) end
+  for _, row in pairs(cells) do LayoutRow(row) end
+  for _, row in ipairs(previewCells) do LayoutRow(row) end
+  if ns.LayoutRaid then Do("raid frames", ns.LayoutRaid) end
+end
+ApplyLayout()
+
+-- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
+local function BuildContainers()
+  if not S.USE_CONTAINERS then return end
+  for _, row in ipairs(rows) do BuildRow(row) end
+  for _, row in pairs(cells) do BuildRow(row) end
+end
+
+-- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
+local detected = false
+function ns.Rebuild()
+  if not detected then
+    detected = true
+    S.USE_CONTAINERS = DetectContainers()
+    if not S.USE_CONTAINERS then
+      print("|cffff5555PKM:|r Blizzard aura containers unavailable (" .. S.containerWhy
+        .. "). HoT icons will vanish in combat.")
+    end
+  end
+  local ok, e = pcall(BuildContainers)
+  if not ok then
+    S.containerWhy = "build failed: " .. tostring(e)
+    Report("aura containers failed, using fallback icons: " .. tostring(e))
+    S.USE_CONTAINERS = false
+    for _, row in ipairs(rows) do
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC)
+      row.iconC, row.dotC = nil, nil
+    end
+  end
+end
+
+local function Draw()
+  if box:IsShown() ~= ShowBox() and not InCombatLockdown() then box:SetShown(ShowBox()) end
+  local g = cycle:GetAttribute("group") or 1
+  header:SetText((S.testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
+  for i, row in ipairs(rows) do
+    DrawRow(row, buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
+  end
+  if ns.DrawRaid then ns.DrawRaid() end
+  UpdateMarker()
+end
+function ns.Show()
+  local ok, e = pcall(Draw)
+  if not ok then Report(e) end
+end
+cycle:HookScript("OnAttributeChanged", function(_, name)
+  if name == "group" then ns.Show() end -- the target (and its outline) stays when groups change
+end)
+
+-- Countdown numbers on HoT icons. exp > 0: the aura's expiration time.
+-- exp < 0: TEST mode, a looping fake timer of -exp seconds. Hidden values: no number.
+function ns.Timers()
+  local now = GetTime()
+  local all = {}
+  for _, row in ipairs(rows) do all[#all + 1] = row end
+  for _, row in pairs(cells) do all[#all + 1] = row end
+  for _, row in ipairs(previewCells) do all[#all + 1] = row end
+  for _, row in ipairs(all) do
+    if row.bar:IsShown() then UpdateHotForecast(row) end
+    for _, tex in ipairs(row.hots) do
+      local left
+      if tex.exp and tex:IsShown() then
+        local exp = tex.exp
+        left = Check(function()
+          if exp < 0 then return -exp - (now % -exp) end
+          if exp == 0 then return nil end -- no expiry
+          return exp - now
+        end, nil)
+      end
+      local swipe = TimerStyle() == "swipe"
+      if swipe and left and left > 0 then
+        tex.timer:Hide()
+        local exp, dur = tex.exp, tex.dur
+        local ok = pcall(function()
+          if exp < 0 then -- TEST loop of -exp seconds
+            tex.cd:SetCooldown(now - (now % -exp), -exp)
+          elseif dur and dur > 0 then
+            tex.cd:SetCooldown(exp - dur, dur)
+          else error("no duration") end
+        end)
+        tex.cd:SetShown(ok)
+      elseif left and left > 0 then
+        tex.cd:Hide()
+        if left >= 60 then tex.timer:SetText(math.ceil(left / 60) .. "m")
+        else tex.timer:SetText(left < 10 and math.ceil(left) or math.floor(left + 0.5)) end
+        if left <= 3 then tex.timer:SetTextColor(1, 0.3, 0.3)
+        elseif left <= 6 then tex.timer:SetTextColor(1, 0.9, 0.2)
+        else tex.timer:SetTextColor(1, 1, 1) end
+        tex.timer:Show()
+      else
+        tex.timer:Hide()
+        tex.cd:Hide()
+      end
+    end
+  end
+end
+
+local watch = CreateFrame("Frame")
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION" }) do
+  pcall(watch.RegisterEvent, watch, ev)
+end
+local acc, dirty = 0, true
+watch:SetScript("OnEvent", function() dirty = true end)
+watch:SetScript("OnUpdate", function(_, elapsed)
+  acc = acc + elapsed
+  if acc < 0.2 then return end
+  acc = 0
+  if dirty then dirty = false; ns.Show() else UpdateMarker() end
+  ns.Timers()
+end)
+
+local function RefreshInner()
+  if InCombatLockdown() then return end
+  local units = {}
+  for g = 1, 8 do units[g] = {} end
+  if S.testing then
+    -- no real units: keys only move the on-screen highlight
+  elseif IsInRaid() then
+    for r = 1, GetNumGroupMembers() do
+      local _, _, g = GetRaidRosterInfo(r)
+      if g then table.insert(units[g], "raid" .. r) end
+    end
+  else
+    units[1] = { "player" }
+    for p = 1, GetNumSubgroupMembers() do table.insert(units[1], "party" .. p) end
+  end
+  for g = 1, 8 do
+    names[g] = {}
+    local fake = S.testing and ((PKM_TestGroups or {})[g] or {})
+    local filled = #(fake or units[g]) > 0
+    cycle:SetAttribute("has" .. g, filled)
+    for i = 1, 5 do
+      local u = units[g][i]
+      cycle:SetAttribute("g" .. g .. "u" .. i, u)
+      if fake then names[g][i] = fake[i] else names[g][i] = u and UnitName(u) end
+    end
+  end
+  local cur = cycle:GetAttribute("group") or 1
+  if not next(names[cur]) then
+    for g = 8, 1, -1 do if next(names[g]) then cur = g end end
+  end
+  for i = 1, 5 do
+    buttons[i]:SetAttribute("unit", units[cur][i])
+    rows[i].slot:SetAttribute("unit", units[cur][i])
+  end
+  cycle:SetAttribute("group", cur)
+  for i = 1, 5 do ns.BindRowAt(i) end -- TEST on/off doesn't always change the unit attribute
+  for _, row in pairs(cells) do BindRow(row) end
+  ns.Show()
+  ClearOverrideBindings(cycle)
+  SetOverrideBindingClick(cycle, true, PKM_DB.up, "PKMNext", "LeftButton")
+  SetOverrideBindingClick(cycle, true, PKM_DB.down, "PKMNext", "RightButton")
+end
+
+local function Refresh()
+  local ok, e = pcall(RefreshInner)
+  if not ok then Report(e) end
+end
+
+-- exports
+ns.ApplyLayout, ns.Refresh = ApplyLayout, Refresh

@@ -6,4 +6,15 @@
 ## IconTexture: Interface\Icons\Spell_Nature_Rejuvenation
 ## SavedVariables: PKM_DB
 TestData.lua
-PartyKeybindMaster.lua
+Core.lua
+Spells.lua
+Auras.lua
+Secure.lua
+Row.lua
+Box.lua
+Marker.lua
+Raid.lua
+Main.lua
+Settings.lua
+Probe.lua
+Events.lua

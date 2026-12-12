@@ -1,0 +1,335 @@
+-- Party Keybind Master: Auras (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = ns.S -- shared state (TEST mode, picks, container status, ...)
+local DISPEL, DISPEL_ORDER, ICON, TIMER_SIZE, THREAT, ThreatPctColor = ns.DISPEL, ns.DISPEL_ORDER, ns.ICON, ns.TIMER_SIZE, ns.THREAT, ns.ThreatPctColor
+local HotsMode, TimerStyle, Plain, Check, HOT_SET, inHots = ns.HotsMode, ns.TimerStyle, ns.Plain, ns.Check, ns.HOT_SET, ns.inHots
+local BuffAt, ShortOrExempt, IsPri = ns.BuffAt, ns.ShortOrExempt, ns.IsPri
+
+-- Two passes, so we never have to read who cast a buff (this client can hide that):
+--  1) "HELPFUL|PLAYER|RAID": the game itself returns only buffs YOU cast that can go on
+--     other players. HoTs and shields yes; racials and other self-only buffs no.
+--  2) "HELPFUL": everything, for priority buffs from anyone and (Full detail) others' HoTs.
+-- log(pass, index, name, source, dur, verdict) is only used by /pkm probe auras.
+-- In combat the game can refuse to hand secret auras to addons (it raises an error).
+-- Each pass runs on its own, so a refused pass doesn't take the others down, and a
+-- refused pass isn't retried until combat ends (no error spam, no wasted work).
+local blockedPass = {}
+local function ResetBlockedPasses() wipe(blockedPass) end
+
+-- Which mob to measure threat on: your target if it's hostile, else the member's own target
+local function ThreatMob(unit)
+  if UnitExists("target") and UnitCanAttack("player", "target") then return "target" end
+  local t = unit .. "target"
+  if UnitExists(t) and UnitCanAttack("player", t) then return t end
+end
+local threatCurve
+-- Threat color for a group member, or nil (no threat to show). If the game hides the
+-- percentage, a color curve still colors it without us reading the number.
+local function ThreatColor(unit)
+  local mob = Check(function() return ThreatMob(unit) end, nil)
+  if mob and UnitDetailedThreatSituation then
+    local ok, tanking, _, pct = pcall(UnitDetailedThreatSituation, unit, mob)
+    if ok then
+      if tanking ~= nil and Plain(tanking) and tanking then return THREAT.red end
+      if pct ~= nil and Plain(pct) then return ThreatPctColor(pct) end
+      if pct ~= nil and C_CurveUtil then
+        local okc, r, g, b = pcall(function()
+          if not threatCurve then
+            threatCurve = C_CurveUtil.CreateColorCurve()
+            threatCurve:SetType(Enum.LuaCurveType.Step)
+            for _, pt in ipairs({ { 0, THREAT.low }, { 50, THREAT.yellow }, { 75, THREAT.orange }, { 100, THREAT.red } }) do
+              threatCurve:AddPoint(pt[1], CreateColor(pt[2][1], pt[2][2], pt[2][3], 1))
+            end
+          end
+          return threatCurve:Evaluate(pct):GetRGB()
+        end)
+        if okc then return { r, g, b } end
+      end
+    end
+  end
+  -- no mob to measure: the game's overall status (1 = above the tank, 2-3 = tanking)
+  local st = UnitThreatSituation and UnitThreatSituation(unit)
+  if st == nil or not Plain(st) then return nil end
+  if st >= 2 then return THREAT.red elseif st == 1 then return THREAT.orange end
+  return nil
+end
+
+local function Scan(unit, log)
+  local pri, mine, others, kinds = {}, {}, {}, {}
+  local function Add(list, icon, exp, dur) list[#list + 1] = { icon, exp, dur } end
+  local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  local wantOthers = HotsMode() == "all"
+  local seen = {}
+  local function Note(...) if log then log(...) end end
+  local side = Check(function() return UnitCanAttack("player", unit) and "enemy" or "friend" end, "friend")
+  local function Pass(name, f)
+    local key = name .. ":" .. side
+    if blockedPass[key] then return Note(name, 0, nil, nil, nil, "blocked by the game in combat; retried after combat") end
+    local ok, e = pcall(f)
+    if not ok then
+      if InCombatLockdown() and not log then blockedPass[key] = true end -- probes never block the box
+      Note(name, 0, nil, nil, nil, "blocked: " .. tostring(e))
+    end
+  end
+  Pass("mine", function()
+    for i = 1, 40 do
+      local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
+      if not found then break end
+      if id ~= nil and Plain(id) then seen[id] = true end
+      if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
+      elseif IsPri(name) then Add(pri, icon, exp, dur); Note("mine", i, name, source, dur, "SHOWN as priority")
+      elseif ShortOrExempt(name, dur) then Add(mine, icon, exp, dur); Note("mine", i, name, source, dur, "SHOWN as yours")
+      else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
+    end
+  end)
+  Pass("all", function()
+    for i = 1, 40 do
+      local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL")
+      if not found then break end
+      local castByMe = Check(function() return source == "player" end, false)
+      local dup = id ~= nil and Plain(id) and seen[id]
+      local hot = Check(function() return inHots(name) end, nil) -- true / false / nil = name hidden
+      if dup or castByMe then
+        Note("all", i, name, source, dur, dup and "already counted above" or "skipped: yours, self-only")
+      elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
+      elseif IsPri(name) then Add(pri, icon, exp, dur); Note("all", i, name, source, dur, "SHOWN as priority")
+      elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
+      elseif hot == false then Note("all", i, name, source, dur, "skipped: not a HoT or shield")
+      elseif ShortOrExempt(name, dur) then Add(others, icon, exp, dur); Note("all", i, name, source, dur, "SHOWN as someone else's")
+      else Note("all", i, name, source, dur, "skipped: longer than 60s") end
+    end
+  end)
+  Pass("debuffs", function()
+    for i = 1, 40 do
+      local kind
+      if getAura then
+        local a = getAura(unit, i, "HARMFUL")
+        if not a then break end
+        kind = a.dispelName
+      else
+        local n, _, _, k = UnitDebuff(unit, i)
+        if not n then break end
+        kind = k
+      end
+      if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
+      Note("debuffs", i, nil, nil, nil, "dispel type " .. ((kind == nil and "none") or (Plain(kind) and kind) or "SECRET"))
+    end
+  end)
+  local npri = #pri
+  for _, e in ipairs(mine) do pri[#pri + 1] = e end
+  for _, e in ipairs(others) do pri[#pri + 1] = e end
+  local icons, exps, durs = {}, {}, {}
+  for k, e in ipairs(pri) do icons[k], exps[k], durs[k] = e[1], e[2], e[3] end
+  return icons, kinds, npri, exps, durs
+end
+
+-- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
+local function DotKind(kinds)
+  if not kinds then return nil end
+  local care = PKM_DB and PKM_DB.dispel or {}
+  for _, k in ipairs(DISPEL_ORDER) do
+    if care[k] and kinds[k] then return k end
+  end
+end
+
+-- ===== Blizzard aura containers =====
+-- On this client the game can hide aura data from addons in combat. Instead of reading
+-- auras, we hand the game a unit + filters and it draws the icons, countdown text and
+-- dispel color itself, secret or not (same approach as Grid2). The filters do the work:
+--   priority list (gold frame) / your HoTs (PLAYER) / others' HoTs (!PLAYER, Full detail),
+--   each matched against an explicit spell-ID list with every rank
+--   HARMFUL + includeDispelTypes        the dispel dot, for the kinds you care about
+-- TEST mode and clients without containers use the manual drawing below instead.
+-- Decided at login (like Grid2, which also creates containers after login), not at load time.
+S.USE_CONTAINERS = false
+S.containerWhy = "not checked yet"
+local function DetectContainers()
+  if not C_Secrets then S.containerWhy = "no C_Secrets on this client"; return false end
+  local ok, e = pcall(function()
+    local f = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    f:SetUnit("none")
+    f:Hide()
+  end)
+  S.containerWhy = ok and "ok" or tostring(e)
+  return ok
+end
+
+local timerOptions
+local function TimerOptions() -- countdown text: white, yellow at 6s, red at 3s
+  if not timerOptions then
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Step)
+    curve:AddPoint(0, CreateColor(1, 0.3, 0.3, 1))
+    curve:AddPoint(3, CreateColor(1, 0.9, 0.2, 1))
+    curve:AddPoint(6, CreateColor(1, 1, 1, 1))
+    timerOptions = { textColor = { curve = curve, property = Enum.DurationTextBindingProperty.RemainingDuration } }
+    -- plain "12", "3", "2m": the game's default format adds an "s" (Grid2 sets a formatter too)
+    if C_StringUtil and C_StringUtil.CreateNumericRuleFormatter then
+      local ok, f = pcall(function()
+        local fmt = C_StringUtil.CreateNumericRuleFormatter()
+        fmt:SetBreakpoints({
+          { threshold = 0, format = "%.0f", step = 1 },
+          { threshold = 60, format = "%.0fm", step = 1, components = { { div = 60 } } },
+        })
+        return fmt
+      end)
+      if ok then timerOptions.textFormatter = f end
+    end
+  end
+  return timerOptions
+end
+
+local GROUP_LAYOUT = { elementSpacing = 1, lineSpacing = 1, gapX = 0, gapY = 0, forceNewRow = false }
+
+local function InitIcon(b, gold)
+  b:SetSize(ICON, ICON)
+  b:SetAlpha(1)
+  b:EnableMouse(false) -- let mouseover reach the row underneath
+  b.goldTex = b.goldTex or b:CreateTexture(nil, "BACKGROUND")
+  b.goldTex:SetAllPoints()
+  b.goldTex:SetColorTexture(1, 0.82, 0, 1)
+  b.goldTex:SetShown(gold)
+  b.icon = b.icon or b:CreateTexture(nil, "ARTWORK")
+  b.icon:ClearAllPoints()
+  local inset = gold and 1 or 0
+  b.icon:SetPoint("TOPLEFT", inset, -inset)
+  b.icon:SetPoint("BOTTOMRIGHT", -inset, inset)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b:SetIcon(b.icon)
+  if not b.timer then
+    b.timer = b:CreateFontString(nil, "OVERLAY")
+    b.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
+    b.timer:SetPoint("CENTER", 1, 0)
+    b.timer:SetMaxLines(1)
+  end
+  -- countdown: numbers on the icon, or the default UI's clock swipe (dark, clearing clockwise)
+  if TimerStyle() == "swipe" then
+    b.cd = b.cd or CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    b.cd:SetAllPoints(b.icon)
+    b.cd:SetDrawEdge(false)
+    b.cd:SetHideCountdownNumbers(true)
+    b.cd:SetReverse(true) -- starts clear, darkens clockwise as it runs out
+    b.cd:Show()
+    b:ClearDurationText()
+    b.timer:Hide()
+    b:SetDurationCooldown(b.cd)
+  else
+    if b.cd then b.cd:Hide(); b:ClearDurationCooldown() end
+    b.timer:Show()
+    b:SetDurationText(b.timer, TimerOptions())
+  end
+end
+
+local function InitDot(b, colorMap)
+  b:SetSize(8, 8)
+  b:EnableMouse(false)
+  b.dot = b.dot or b:CreateTexture(nil, "ARTWORK")
+  b.dot:SetAllPoints()
+  b.dot:SetColorTexture(1, 1, 1, 1)
+  b:ClearIcon()
+  b:ClearDispelTypeTextures()
+  b:AddDispelTypeTexture(b.dot, {
+    showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
+    style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+    customDispelColorMap = colorMap,
+  })
+end
+
+local function NewContainer(parent, anchor, hdir)
+  local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+  c:SetAllPoints(parent)
+  c:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
+  c:SetFlowLayoutMaximumLineSize(parent:GetWidth())
+  c:SetFlowLayoutAnchorPoint(anchor)
+  c:SetFlowLayoutGrowthDirection(hdir, -1)
+  c:SetFlowLayoutPadding(0, 0, 0, 0)
+  return c
+end
+local function Group(c, key, filter, max, candidates, init)
+  c:AddAuraGroup(key, filter, { maxFrameCount = max, sortMethod = 0, sortDirection = 0,
+    candidateFilters = candidates, initializeFrame = init })
+  c:SetAuraGroupLayout(key, GROUP_LAYOUT)
+end
+local function DropContainer(c)
+  if not c then return end
+  c:SetEnabled(false)
+  c:SetShown(false)
+  c:SetUnit("none")
+  c:SetParent(nil)
+end
+
+-- ===== Your HoTs' remaining healing (HEAL FORECAST) =====
+-- Your own casts are readable even in combat: when a HoT lands, read its total from the
+-- tooltip ("Heals ... for 1349 over 12 sec", healing power included) and count it down.
+-- The game won't say if it's dispelled early; it then just runs out on its own timer.
+local HotRemaining -- (unit) -> remaining healing from your HoTs on that unit, or 0
+do
+  local mine = {} -- [guid] = { [spell name] = { total, dur, exp } }
+  local sentTo = {} -- [castGUID] = target name (from UNIT_SPELLCAST_SENT)
+  local getDesc = (C_Spell and C_Spell.GetSpellDescription) or GetSpellDescription
+  local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+  local function Amount(spellID) -- total and seconds of the HoT part, from the tooltip
+    local ok, d = pcall(getDesc, spellID)
+    if not ok or type(d) ~= "string" or not Plain(d) then return end
+    local amt, sec = d:match("([%d,]+) over ([%d%.]+) sec")
+    amt, sec = amt and tonumber((amt:gsub(",", ""))), tonumber(sec)
+    if amt and sec and sec > 0 then return amt, sec end
+  end
+  local function UnitByName(name) -- a group unit with this name
+    if not name or name == "" or not Plain(name) then return end
+    name = name:gsub("%-.*", "")
+    local list = { "player" }
+    for i = 1, 4 do list[#list + 1] = "party" .. i end
+    for i = 1, 40 do list[#list + 1] = "raid" .. i end
+    for _, u in ipairs(list) do
+      if UnitExists(u) then
+        local n = UnitName(u)
+        if n and Plain(n) and n == name then return u end
+      end
+    end
+  end
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SENT", "player")
+  pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  f:SetScript("OnEvent", function(_, event, _, a, b)
+    pcall(function()
+      if event == "UNIT_SPELLCAST_SENT" then -- (unit, target, castGUID, spellID)
+        if b and Plain(b) then sentTo[b] = a end
+        return
+      end
+      local castGUID, spellID = a, b -- (unit, castGUID, spellID)
+      if not (spellID and Plain(spellID) and HOT_SET[spellID]) then return end
+      local unit = UnitByName(castGUID and sentTo[castGUID])
+      if castGUID then sentTo[castGUID] = nil end
+      if not unit then
+        unit = (UnitExists("target") and not UnitCanAttack("player", "target")) and "target" or "player"
+      end
+      local guid = UnitGUID(unit)
+      local total, dur = Amount(spellID)
+      if not (guid and Plain(guid) and total) then return end
+      mine[guid] = mine[guid] or {}
+      mine[guid][getName(spellID) or spellID] = { total = total, dur = dur, exp = GetTime() + dur }
+    end)
+  end)
+  HotRemaining = function(unit)
+    local ok, v = pcall(function()
+      local guid = UnitGUID(unit)
+      local list = guid and Plain(guid) and mine[guid]
+      if not list then return 0 end
+      local dead = UnitIsDeadOrGhost(unit)
+      if dead and Plain(dead) then mine[guid] = nil; return 0 end
+      local now, sum = GetTime(), 0
+      for k, h in pairs(list) do
+        if h.exp <= now then list[k] = nil
+        else sum = sum + h.total * (h.exp - now) / h.dur end
+      end
+      return sum
+    end)
+    return ok and v or 0
+  end
+end
+
+-- exports
+ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
+ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
+ns.Group, ns.DropContainer, ns.HotRemaining = Group, DropContainer, HotRemaining
