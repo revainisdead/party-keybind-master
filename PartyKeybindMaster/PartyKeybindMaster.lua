@@ -1443,7 +1443,7 @@ local KEY = {
   { c = THREAT.yellow, t = "Yellow: 50-75%" },
   { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
   { c = THREAT.red, t = "Red: 100%+, it's on them" },
-  { head = "Square at the end: something to dispel" },
+  { head = "Dot: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
