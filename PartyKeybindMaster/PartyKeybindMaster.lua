@@ -214,32 +214,43 @@ local function IsPriority(name)
   return name ~= nil and Plain(name) and priorityNames[name] == true
 end
 
+-- Buff i on unit -> name, icon, source, duration (nil when there are no more buffs)
+local function BuffAt(unit, i)
+  local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  if getAura then
+    local a = getAura(unit, i, "HELPFUL")
+    if not a then return end
+    return true, a.name, a.icon, a.sourceUnit, a.duration
+  end
+  local n, ic, _, _, d, _, src = UnitBuff(unit, i)
+  if not n then return end
+  return true, n, ic, src, d
+end
+
+-- Which bucket a buff goes in: "pri", "mine", "others", or nil + the reason it was skipped.
+-- Scan and "/pkm probe auras" both use this, so the probe explains exactly what the box does.
+local function Classify(name, icon, source, dur, wantOthers)
+  if icon == nil then return nil, "no icon" end
+  if PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false) then return "pri" end
+  -- HoTs and shields are short; my 30-minute raid buffs are not
+  local short = Check(function() return dur and dur > 0 and dur <= 60 end, true)
+  if not short then return nil, "longer than 60s (or permanent)" end
+  if Check(function() return source == "player" end, false) then return "mine" end
+  if wantOthers then return "others" end
+  return nil, "not cast by you (Healer shows only yours)"
+end
+
 local function Scan(unit)
   local pri, mine, others, kinds = {}, {}, {}, {}
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
   for i = 1, 40 do
-    local name, icon, source, dur
-    if getAura then
-      local a = getAura(unit, i, "HELPFUL")
-      if not a then break end
-      name, icon, source, dur = a.name, a.icon, a.sourceUnit, a.duration
-    else
-      local n, ic, _, _, d, _, src = UnitBuff(unit, i)
-      if not n then break end
-      name, icon, source, dur = n, ic, src, d
-    end
-    -- HoTs and shields are short; my 30-minute raid buffs are not
-    local short = Check(function() return dur and dur > 0 and dur <= 60 end, true)
-    if icon ~= nil and PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false) then
-      pri[#pri + 1] = icon
-    elseif icon ~= nil and short then
-      if Check(function() return source == "player" end, false) then
-        mine[#mine + 1] = icon
-      elseif wantOthers then
-        others[#others + 1] = icon
-      end
-    end
+    local found, name, icon, source, dur = BuffAt(unit, i)
+    if not found then break end
+    local bucket = Classify(name, icon, source, dur, wantOthers)
+    if bucket == "pri" then pri[#pri + 1] = icon
+    elseif bucket == "mine" then mine[#mine + 1] = icon
+    elseif bucket == "others" then others[#others + 1] = icon end
   end
   for i = 1, 40 do
     local kind
@@ -1024,14 +1035,44 @@ local function Probe(unit)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
+-- /pkm probe auras [unit]: every buff on the unit, its raw fields, and what the box does with it
+local function ProbeAuras(unit)
+  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+  local function Show(v)
+    if v == nil then return "nil" end
+    if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
+    return tostring(v)
+  end
+  local wantOthers = HotsMode() == "all"
+  print("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
+    .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
+  local shown = 0
+  for i = 1, 40 do
+    local ok, found, name, icon, source, dur = pcall(BuffAt, unit, i)
+    if not ok then print("  #" .. i .. " |cffff5555error reading buff:|r " .. tostring(found)); break end
+    if not found then break end
+    local okC, bucket, why = pcall(Classify, name, icon, source, dur, wantOthers)
+    local verdict
+    if not okC then verdict = "|cffff5555error: " .. tostring(bucket) .. "|r"
+    elseif bucket then
+      shown = shown + 1
+      verdict = "|cff55ff55SHOWN|r as " .. bucket .. (shown > HotsMax() and " |cffffaa00(but past max icons)|r" or "")
+    else verdict = "|cff999999skipped:|r " .. why end
+    print(("  #%d %s  src=%s dur=%s  -> %s"):format(i, Show(name), Show(source), Show(dur), verdict))
+  end
+  if shown == 0 then print("  (no buffs shown on the box for this unit)") end
+end
+
 SlashCmdList.PKM = function(msg)
   msg = (msg or ""):lower()
   local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+  if cmd == "probe" and arg:match("^auras") then return ProbeAuras(arg:match("^auras%s*(.*)$")) end
   if cmd == "probe" then return Probe(arg) end
   if cmd ~= "" then -- unknown word: say so instead of silently opening the window
     print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
     print("  /pkm  - open / close settings")
     print("  /pkm probe [unit]  - check which values this client hides from addons")
+    print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
     return
   end
   if not PKM_DB then return end
