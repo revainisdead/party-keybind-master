@@ -793,8 +793,8 @@ local function UpdateMarker()
   local ps = UIParent:GetEffectiveScale()
   for frame, fu in pairs(frames) do
     if fu and frame:IsVisible() and frame:GetLeft() then
-      local fr = frame:GetRight() * frame:GetEffectiveScale() / ps
-      allR = allR and math.max(allR, fr) or fr
+      local right = frame:GetRight() * frame:GetEffectiveScale() / ps
+      allR = allR and math.max(allR, right) or right
       for _, u in ipairs(units) do
         if SameUnit(fu, u) then
           local k = frame:GetEffectiveScale() / ps
