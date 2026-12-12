@@ -155,11 +155,18 @@ local function MakeRow(slot)
   name:SetWordWrap(false)
   name:SetShadowOffset(0, 0)
   row.bar, row.name = bar, name
-  -- HoT forecast: incoming healing drawn right after current health (green). It starts at the
-  -- end of the health fill, and the game turns its (possibly hidden) value into a width.
+  -- Heal forecast, after current health: first YOUR HoTs' remaining healing (bright green, our
+  -- own math), then the game's incoming heals (pale green; may be hidden, the bar draws it).
+  local hf = CreateFrame("StatusBar", nil, fcClip)
+  hf:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+  hf:SetStatusBarColor(0.2, 1, 0.3, 0.75)
+  hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
+  hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
+  hf:Hide()
+  row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
   fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  fc:SetStatusBarColor(0.3, 1, 0.4, 0.55)
+  fc:SetStatusBarColor(0.7, 1, 0.7, 0.4)
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()
@@ -246,6 +253,7 @@ local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
+-- LAYOUT: "vertical" = members stacked top to bottom (box, and raid groups as columns; default)
 local function RaidVertical() return not PKM_DB or PKM_DB.raidLayout ~= "horizontal" end
 local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
@@ -287,6 +295,7 @@ local function LayoutRow(row)
     row.bar:ClearAllPoints()
     row.bar:SetSize(w, 16)
     row.forecast:SetWidth(w) -- same scale as the health bar
+    row.hotFc:SetWidth(w)
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
     row.name:ClearAllPoints()
     row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
@@ -307,8 +316,24 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
-    Do("box width", box.SetWidth, box, bw)
-    for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
+    -- box: members stacked (vertical, default) or side by side (horizontal)
+    local vert = RaidVertical()
+    Do("box size", box.SetSize, box, vert and bw or (5 * (bw - 3) + 1), vert and 118 or 39)
+    for i, row in ipairs(rows) do
+      Do("row width", row.slot.SetWidth, row.slot, bw - 4)
+      Do("row place", function()
+        row.slot:ClearAllPoints()
+        if vert then row.slot:SetPoint("TOP", box, "TOP", 0, -15 - (i - 1) * 20)
+        else row.slot:SetPoint("TOPLEFT", box, "TOPLEFT", 2 + (i - 1) * (bw - 3), -15) end
+      end)
+    end
+    Do("box background", function()
+      bg:ClearAllPoints()
+      bg:SetPoint("TOP", box, "TOP")
+      bg:SetPoint("BOTTOM", box, "BOTTOM")
+      bg:SetPoint("LEFT", rows[1].slot, "LEFT", -2, 0)
+      bg:SetPoint("RIGHT", rows[vert and 1 or 5].slot, "RIGHT", 2, 0)
+    end)
     for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
   end
   for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
@@ -845,6 +870,98 @@ local function UpdateMarker()
   marker:Show()
 end
 
+-- ===== Your HoTs' remaining healing (HEAL FORECAST) =====
+-- Your own casts are readable even in combat: when a HoT lands, read its total from the
+-- tooltip ("Heals ... for 1349 over 12 sec", healing power included) and count it down.
+-- The game won't say if it's dispelled early; it then just runs out on its own timer.
+local HotRemaining -- (unit) -> remaining healing from your HoTs on that unit, or 0
+do
+  local mine = {} -- [guid] = { [spell name] = { total, dur, exp } }
+  local sentTo = {} -- [castGUID] = target name (from UNIT_SPELLCAST_SENT)
+  local getDesc = (C_Spell and C_Spell.GetSpellDescription) or GetSpellDescription
+  local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+  local function Amount(spellID) -- total and seconds of the HoT part, from the tooltip
+    local ok, d = pcall(getDesc, spellID)
+    if not ok or type(d) ~= "string" or not Plain(d) then return end
+    local amt, sec = d:match("([%d,]+) over ([%d%.]+) sec")
+    amt, sec = amt and tonumber((amt:gsub(",", ""))), tonumber(sec)
+    if amt and sec and sec > 0 then return amt, sec end
+  end
+  local function UnitByName(name) -- a group unit with this name
+    if not name or name == "" or not Plain(name) then return end
+    name = name:gsub("%-.*", "")
+    local list = { "player" }
+    for i = 1, 4 do list[#list + 1] = "party" .. i end
+    for i = 1, 40 do list[#list + 1] = "raid" .. i end
+    for _, u in ipairs(list) do
+      if UnitExists(u) then
+        local n = UnitName(u)
+        if n and Plain(n) and n == name then return u end
+      end
+    end
+  end
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SENT", "player")
+  pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  f:SetScript("OnEvent", function(_, event, _, a, b)
+    pcall(function()
+      if event == "UNIT_SPELLCAST_SENT" then -- (unit, target, castGUID, spellID)
+        if b and Plain(b) then sentTo[b] = a end
+        return
+      end
+      local castGUID, spellID = a, b -- (unit, castGUID, spellID)
+      if not (spellID and Plain(spellID) and HOT_SET[spellID]) then return end
+      local unit = UnitByName(castGUID and sentTo[castGUID])
+      if castGUID then sentTo[castGUID] = nil end
+      if not unit then
+        unit = (UnitExists("target") and not UnitCanAttack("player", "target")) and "target" or "player"
+      end
+      local guid = UnitGUID(unit)
+      local total, dur = Amount(spellID)
+      if not (guid and Plain(guid) and total) then return end
+      mine[guid] = mine[guid] or {}
+      mine[guid][getName(spellID) or spellID] = { total = total, dur = dur, exp = GetTime() + dur }
+    end)
+  end)
+  HotRemaining = function(unit)
+    local ok, v = pcall(function()
+      local guid = UnitGUID(unit)
+      local list = guid and Plain(guid) and mine[guid]
+      if not list then return 0 end
+      local dead = UnitIsDeadOrGhost(unit)
+      if dead and Plain(dead) then mine[guid] = nil; return 0 end
+      local now, sum = GetTime(), 0
+      for k, h in pairs(list) do
+        if h.exp <= now then list[k] = nil
+        else sum = sum + h.total * (h.exp - now) / h.dur end
+      end
+      return sum
+    end)
+    return ok and v or 0
+  end
+end
+
+-- Own-HoT segment, redrawn every tick so it shrinks smoothly. The incoming-heals segment starts
+-- where it ends (or at the health's end when there's none).
+local function UpdateHotForecast(row)
+  local v
+  if row.bar:IsShown() and IndicatorsOn() and ForecastOn() then
+    if row.fakeHot then v = row.fakeHot elseif row.curUnit then v = HotRemaining(row.curUnit) end
+  end
+  local on = v and v > 0 and pcall(function()
+    row.hotFc:SetMinMaxValues(0, row.curMax)
+    row.hotFc:SetValue(v)
+  end)
+  row.hotFc:SetShown(on and true or false)
+  local from = on and row.hotFc:GetStatusBarTexture() or row.bar:GetStatusBarTexture()
+  if row.fcFrom ~= from then
+    row.fcFrom = from
+    row.forecast:ClearAllPoints()
+    row.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
+    row.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
+  end
+end
+
 -- Draw one row (box row, raid cell or TEST preview cell). unit: a real unit or nil.
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
 local function DrawRow(row, unit, fake, pickSel, seed)
@@ -865,8 +982,10 @@ local function DrawRow(row, unit, fake, pickSel, seed)
     kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
     if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
     selected = pickSel
-    incoming = fake[4] and #fake[4] > 0 and math.min(100 - hp, 12 * #fake[4]) or nil -- fake forecast
+    row.fakeHot = fake[4] and #fake[4] > 0 and math.min(100 - hp, 9 * #fake[4]) or nil -- fake HoT forecast
+    incoming = hp < 60 and 10 or nil -- fake incoming cast
   elseif not testing and unit and UnitExists(unit) then
+    row.fakeHot = nil
     name, class = UnitName(unit), select(2, UnitClass(unit))
     -- health can be hidden from addons: pass it straight to the bar, no math
     hp, max = UnitHealth(unit), UnitHealthMax(unit)
@@ -881,7 +1000,7 @@ local function DrawRow(row, unit, fake, pickSel, seed)
   end
   local shown = name ~= nil
   row.bar:SetShown(shown)
-  if not shown then row.forecast:Hide() end
+  if not shown then row.forecast:Hide(); row.hotFc:Hide(); row.curUnit, row.fakeHot = nil, nil end
   row.threat:SetShown(shown and ind)
   row.dispel:SetShown(shown and ind)
   row.ring:SetShown(shown and selected and true or false)
@@ -897,6 +1016,8 @@ local function DrawRow(row, unit, fake, pickSel, seed)
       end)
     end
     row.forecast:SetShown(fcOn)
+    row.curUnit, row.curMax = (not fake) and unit or nil, max
+    UpdateHotForecast(row)
     row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
     row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
     if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
@@ -1153,6 +1274,7 @@ function PKM_Timers()
   for _, row in pairs(cells) do all[#all + 1] = row end
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
+    if row.bar:IsShown() then UpdateHotForecast(row) end
     for _, tex in ipairs(row.hots) do
       local left
       if tex.exp and tex:IsShown() then
@@ -1542,7 +1664,7 @@ timerBtn:SetScript("OnClick", function()
 end)
 -- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
 local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "Green after the health = healing on its way (HoTs, casts). Reaches the end = they'll be topped off.")
+  "After the health: bright green = what your HoTs will still heal, pale green = heals being cast on them. Reaches the end = they'll be topped off.")
 fcBtn:SetPoint("TOPLEFT", 0, -156)
 fcBtn.art:ClearAllPoints()
 fcBtn.art:SetPoint("LEFT", 8, 0)
@@ -1554,11 +1676,11 @@ fcBtn.label:ClearAllPoints()
 fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
 fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Changed() end)
 
--- Raid frames layout (RAID mode only)
-local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
+-- Layout: members stacked (default) or side by side; box and raid frames alike
+local raidSec = Section("raid", "LAYOUT", 84, ShowRows)
 Choices(raidSec, {
-  { value = "vertical", label = "VERTICAL", tip = "Each group is a column." },
-  { value = "horizontal", label = "HORIZONTAL", tip = "Each group is a row." },
+  { value = "vertical", label = "STACKED", tip = "Members stacked top to bottom (raid: each group is a column)." },
+  { value = "horizontal", label = "SIDE BY SIDE", tip = "Members side by side (raid: each group is a row)." },
 }, "raidLayout")
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
@@ -1747,7 +1869,7 @@ end
 
 -- Color key, attached to the right; only shown when the box has colors to explain
 local legend = CreateFrame("Frame", nil, ui)
-legend:SetSize(200, 266)
+legend:SetSize(200, 318)
 legend:SetPoint("TOPLEFT", ui, "TOPRIGHT", 2, 0)
 local lbg = legend:CreateTexture(nil, "BACKGROUND")
 lbg:SetAllPoints()
@@ -1763,6 +1885,9 @@ local KEY = {
   { c = THREAT.yellow, t = "Yellow: 50-75%" },
   { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
   { c = THREAT.red, t = "Red: 100%+, it's on them" },
+  { head = "Green after the health: heal forecast" },
+  { c = { 0.2, 1, 0.3 }, t = "Bright: your HoTs, still to heal" },
+  { c = { 0.7, 1, 0.7 }, t = "Pale: heals being cast on them" },
   { head = "Dot: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
