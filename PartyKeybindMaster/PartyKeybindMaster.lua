@@ -1,5 +1,6 @@
 local DEFAULTS = { up = "`", down = "SHIFT-`" }
 local testing, picked = false, nil
+local pickedG -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr
 local function Report(e) -- show a copyable error in chat instead of silently breaking
   if e ~= lastErr then
@@ -59,7 +60,7 @@ for i = 1, 5 do
   b:SetAttribute("useOnKeyDown", false) -- lets a "/click PKM1" macro work
   SecureHandlerSetFrameRef(cycle, "b" .. i, b)
   b:HookScript("PostClick", function()
-    if testing then picked = i; PKM_Show() end
+    if testing then picked, pickedG = i, cycle:GetAttribute("group") or 1; PKM_Show() end
   end)
   buttons[i] = b
 end
@@ -229,7 +230,7 @@ for i = 1, 5 do
   ClickCastFrames[slot] = true
   local row = MakeRow(slot)
   slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
-    if testing then picked = i; PKM_Show() end
+    if testing then picked, pickedG = i, cycle:GetAttribute("group") or 1; PKM_Show() end
   end)
   rows[i] = row
 end
@@ -1102,7 +1103,7 @@ do
     btn:SetScript("OnClick", function() -- click a fake cell: select its group and member
       if InCombatLockdown() then return end
       cycle:SetAttribute("group", gg)
-      picked = i
+      picked, pickedG = i, gg
       PKM_Show()
     end)
     previewCells[k] = row
@@ -1190,47 +1191,43 @@ do
     if not on then return end
     local g = cycle:GetAttribute("group") or 1
     raidTitle:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
-    -- draw cells; find the area in use (background) and the selected group's area (marker)
-    local maxR, minB, sel = 0, 0, nil
-    local raidL, raidT = raid:GetLeft(), raid:GetTop()
-    local function Note(frame, isSel)
-      if not raidL or not frame:GetLeft() then return end
-      local l, r, t, b = frame:GetLeft() - raidL, frame:GetRight() - raidL, frame:GetTop() - raidT, frame:GetBottom() - raidT
-      maxR, minB = math.max(maxR, r), math.min(minB, b)
-      if isSel then
-        if not sel then sel = { l, r, t, b }
-        else sel = { math.min(sel[1], l), math.max(sel[2], r), math.max(sel[3], t), math.min(sel[4], b) } end
-      end
-    end
+    -- draw cells; note the highest group in use: the background covers full 5-slot groups up to it
+    local lastG = 1
+    local function Note(gg) if gg > lastG then lastG = gg end end
     if testing then
       for k, row in ipairs(previewCells) do
         local fake = names[row.group] and names[row.group][row.index] or nil
         row.slot:SetShown(fake ~= nil)
         if fake then
-          DrawRow(row, nil, fake, row.group == g and picked == row.index, k)
-          Note(row.slot, row.group == g)
+          DrawRow(row, nil, fake, row.group == pickedG and picked == row.index, k)
+          Note(row.group)
         end
       end
     else
       for btn, row in pairs(cells) do
         if btn:IsVisible() then
           DrawRow(row, btn:GetAttribute("unit"), nil, false, 1)
-          Note(btn, btn:GetParent() == headers[g])
+          for gg, h in ipairs(headers) do if btn:GetParent() == h then Note(gg) end end
         end
       end
     end
-    raidBg:SetSize(math.max(maxR + 4, 40), math.max(-minB + 4, 24))
-    if sel then
-      raidMark:ClearAllPoints()
-      raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", sel[1] - 2, sel[3] + 2)
-      raidMark:SetSize(sel[2] - sel[1] + 4, sel[3] - sel[4] + 4)
-      local style = MarkStyle()
-      for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
-      rArrow:SetShown(style == "arrow")
-      raidMark:Show()
-    else
-      raidMark:Hide()
+    local cw = MINI_W - 4 + Extra()
+    local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
+      local x, y = CellPos(gg, 1)
+      local _, y5 = CellPos(gg, 5)
+      return x, x + cw, y, y5 - CELL_H
     end
+    local _, r1, _, b1 = GroupRect(lastG)
+    local _, rL, _, bL = GroupRect(1)
+    raidBg:SetSize(math.max(r1, rL) + 4, -math.min(b1, bL) + 4)
+    local l, r, t, b = GroupRect(g)
+    raidMark:ClearAllPoints()
+    raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
+    raidMark:SetSize(r - l + 4, t - b + 4)
+    local style = MarkStyle()
+    for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
+    rArrow:SetShown(style == "arrow")
+    raidMark:Show()
   end
 end
 
@@ -1239,7 +1236,7 @@ local function Draw()
   local g = cycle:GetAttribute("group") or 1
   header:SetText((testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
   for i, row in ipairs(rows) do
-    DrawRow(row, buttons[i]:GetAttribute("unit"), testing and names[g] and names[g][i] or nil, picked == i, i)
+    DrawRow(row, buttons[i]:GetAttribute("unit"), testing and names[g] and names[g][i] or nil, pickedG == g and picked == i, i)
   end
   if PKM_DrawRaid then PKM_DrawRaid() end
   UpdateMarker()
@@ -1249,7 +1246,7 @@ function PKM_Show()
   if not ok then Report(e) end
 end
 cycle:HookScript("OnAttributeChanged", function(_, name)
-  if name == "group" then picked = nil; PKM_Show() end
+  if name == "group" then PKM_Show() end -- the target (and its outline) stays when groups change
 end)
 
 -- Countdown numbers on HoT icons. exp > 0: the aura's expiration time.
@@ -1595,7 +1592,7 @@ testBtn.sub = testBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 testBtn.sub:SetPoint("TOPLEFT", testBtn.label, "BOTTOMLEFT", 0, -4)
 testBtn:SetScript("OnClick", function()
   if InCombatLockdown() then return print("PKM: leave combat first.") end
-  testing, picked = not testing, nil
+  testing, picked, pickedG = not testing, nil, nil
   Refresh()
   UpdateUI()
 end)
@@ -2004,286 +2001,289 @@ ui:SetScript("OnShow", function() PKM_StampText(); UpdateUI() end)
 ui:SetScript("OnHide", function() if waiting then StopWaiting() end end)
 
 SLASH_PKM1 = "/pkm"
--- Copy window: chat can't be copied, so probe output also goes here, pre-selected for Ctrl+C
-local copyLines
-local function Out(line)
-  print(line)
-  if copyLines then copyLines[#copyLines + 1] = (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-end
-local copyFrame
-local function ShowCopy(text)
-  if not copyFrame then
-    copyFrame = CreateFrame("Frame", "PKMCopyFrame", UIParent, "BasicFrameTemplateWithInset")
-    copyFrame:SetSize(560, 320)
-    copyFrame:SetPoint("CENTER")
-    copyFrame:SetFrameStrata("DIALOG")
-    copyFrame:SetMovable(true)
-    copyFrame:EnableMouse(true)
-    copyFrame:RegisterForDrag("LeftButton")
-    copyFrame:SetScript("OnDragStart", copyFrame.StartMoving)
-    copyFrame:SetScript("OnDragStop", copyFrame.StopMovingOrSizing)
-    tinsert(UISpecialFrames, "PKMCopyFrame")
-    local t = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    t:SetPoint("TOP", 0, -6)
-    t:SetText("PKM probe  -  Ctrl+C to copy, Esc to close")
-    local sf = CreateFrame("ScrollFrame", nil, copyFrame, "UIPanelScrollFrameTemplate")
-    sf:SetPoint("TOPLEFT", 12, -30)
-    sf:SetPoint("BOTTOMRIGHT", -32, 10)
-    local eb = CreateFrame("EditBox", nil, sf)
-    eb:SetMultiLine(true)
-    eb:SetFontObject(ChatFontNormal)
-    eb:SetWidth(510)
-    eb:SetAutoFocus(false)
-    eb:SetScript("OnEscapePressed", function() copyFrame:Hide() end)
-    eb:SetScript("OnMouseUp", function(self) self:HighlightText() end) -- click = select all again
-    sf:SetScrollChild(eb)
-    copyFrame.edit = eb
+-- Probes + slash command, scoped so their locals don't count toward Lua's 200-local limit
+do
+  -- Copy window: chat can't be copied, so probe output also goes here, pre-selected for Ctrl+C
+  local copyLines
+  local function Out(line)
+    print(line)
+    if copyLines then copyLines[#copyLines + 1] = (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
   end
-  copyFrame:Show()
-  copyFrame.edit:SetText(text)
-  copyFrame.edit:SetFocus()
-  copyFrame.edit:HighlightText()
-end
-local function Copyable(f, ...)
-  copyLines = {}
-  f(...)
-  local text = table.concat(copyLines, "\n")
-  copyLines = nil
-  ShowCopy(text)
-end
+  local copyFrame
+  local function ShowCopy(text)
+    if not copyFrame then
+      copyFrame = CreateFrame("Frame", "PKMCopyFrame", UIParent, "BasicFrameTemplateWithInset")
+      copyFrame:SetSize(560, 320)
+      copyFrame:SetPoint("CENTER")
+      copyFrame:SetFrameStrata("DIALOG")
+      copyFrame:SetMovable(true)
+      copyFrame:EnableMouse(true)
+      copyFrame:RegisterForDrag("LeftButton")
+      copyFrame:SetScript("OnDragStart", copyFrame.StartMoving)
+      copyFrame:SetScript("OnDragStop", copyFrame.StopMovingOrSizing)
+      tinsert(UISpecialFrames, "PKMCopyFrame")
+      local t = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      t:SetPoint("TOP", 0, -6)
+      t:SetText("PKM probe  -  Ctrl+C to copy, Esc to close")
+      local sf = CreateFrame("ScrollFrame", nil, copyFrame, "UIPanelScrollFrameTemplate")
+      sf:SetPoint("TOPLEFT", 12, -30)
+      sf:SetPoint("BOTTOMRIGHT", -32, 10)
+      local eb = CreateFrame("EditBox", nil, sf)
+      eb:SetMultiLine(true)
+      eb:SetFontObject(ChatFontNormal)
+      eb:SetWidth(510)
+      eb:SetAutoFocus(false)
+      eb:SetScript("OnEscapePressed", function() copyFrame:Hide() end)
+      eb:SetScript("OnMouseUp", function(self) self:HighlightText() end) -- click = select all again
+      sf:SetScrollChild(eb)
+      copyFrame.edit = eb
+    end
+    copyFrame:Show()
+    copyFrame.edit:SetText(text)
+    copyFrame.edit:SetFocus()
+    copyFrame.edit:HighlightText()
+  end
+  local function Copyable(f, ...)
+    copyLines = {}
+    f(...)
+    local text = table.concat(copyLines, "\n")
+    copyLines = nil
+    ShowCopy(text)
+  end
 
--- /pkm probe: which values this client hides from addons ("secret"), so we know
--- which features can work on real players. Prints one line per check.
-local function Probe(unit)
-  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
-  local function Say(label, ok, v)
-    local state
-    if not ok then state = "|cffff5555error|r"
-    elseif v == nil then state = "|cff999999nil (nothing to check)|r"
-    elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
-    else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
-    Out("  " .. label .. ": " .. state)
+  -- /pkm probe: which values this client hides from addons ("secret"), so we know
+  -- which features can work on real players. Prints one line per check.
+  local function Probe(unit)
+    unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+    local function Say(label, ok, v)
+      local state
+      if not ok then state = "|cffff5555error|r"
+      elseif v == nil then state = "|cff999999nil (nothing to check)|r"
+      elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
+      else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
+      Out("  " .. label .. ": " .. state)
+    end
+    local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
+    local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
+    Out("|cff88ccffPKM probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
+    Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
+    Has("issecretvalue exists", issecretvalue)
+    Try("UnitHealth", function() return UnitHealth(unit) end)
+    Try("UnitHealthMax", function() return UnitHealthMax(unit) end)
+    Try("UnitIsUnit(target)", function() return UnitIsUnit(unit, "target") end)
+    Try("UnitThreatSituation", function() return UnitThreatSituation(unit) end)
+    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    Has("C_UnitAuras.GetAuraDataByIndex", get)
+    if get then
+      local okB, b = pcall(get, unit, 1, "HELPFUL")
+      if okB and b then
+        Try("buff name", function() return b.name end)
+        Try("buff duration", function() return b.duration end)
+        Try("buff sourceUnit", function() return b.sourceUnit end)
+        Try("buff icon", function() return b.icon end)
+      else Out("  buff: |cff999999none on unit (put a buff on it to test)|r") end
+      local okD, d = pcall(get, unit, 1, "HARMFUL")
+      if okD and d then
+        Try("debuff name", function() return d.name end)
+        Try("debuff dispelName", function() return d.dispelName end)
+      else Out("  debuff: |cff999999none on unit|r") end
+    end
+    Has("UnitHealthPercent", UnitHealthPercent)
+    Has("UnitHealthMissing", UnitHealthMissing)
+    Has("C_CurveUtil (color by secret value)", C_CurveUtil)
+    Has("Blizzard aura containers (box uses them)", USE_CONTAINERS)
+    Out("  containers status: " .. containerWhy)
+    Try("box width / row width", function()
+      return math.floor(box:GetWidth()) .. " / " .. math.floor(rows[1].slot:GetWidth()) .. " (extra " .. Extra() .. ")"
+    end)
+    if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
   end
-  local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
-  local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-  Out("|cff88ccffPKM probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
-  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
-  Has("issecretvalue exists", issecretvalue)
-  Try("UnitHealth", function() return UnitHealth(unit) end)
-  Try("UnitHealthMax", function() return UnitHealthMax(unit) end)
-  Try("UnitIsUnit(target)", function() return UnitIsUnit(unit, "target") end)
-  Try("UnitThreatSituation", function() return UnitThreatSituation(unit) end)
-  local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-  Has("C_UnitAuras.GetAuraDataByIndex", get)
-  if get then
-    local okB, b = pcall(get, unit, 1, "HELPFUL")
-    if okB and b then
-      Try("buff name", function() return b.name end)
-      Try("buff duration", function() return b.duration end)
-      Try("buff sourceUnit", function() return b.sourceUnit end)
-      Try("buff icon", function() return b.icon end)
-    else Out("  buff: |cff999999none on unit (put a buff on it to test)|r") end
-    local okD, d = pcall(get, unit, 1, "HARMFUL")
-    if okD and d then
-      Try("debuff name", function() return d.name end)
-      Try("debuff dispelName", function() return d.dispelName end)
-    else Out("  debuff: |cff999999none on unit|r") end
-  end
-  Has("UnitHealthPercent", UnitHealthPercent)
-  Has("UnitHealthMissing", UnitHealthMissing)
-  Has("C_CurveUtil (color by secret value)", C_CurveUtil)
-  Has("Blizzard aura containers (box uses them)", USE_CONTAINERS)
-  Out("  containers status: " .. containerWhy)
-  Try("box width / row width", function()
-    return math.floor(box:GetWidth()) .. " / " .. math.floor(rows[1].slot:GetWidth()) .. " (extra " .. Extra() .. ")"
+
+  -- /pkm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
+  -- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
+  local healLog = { casts = 0 }
+  local healWatch = CreateFrame("Frame")
+  pcall(healWatch.RegisterUnitEvent, healWatch, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  healWatch:SetScript("OnEvent", function(_, _, ...)
+    local _, castGUID, spellID = ...
+    healLog.casts = healLog.casts + 1
+    healLog.castSpell, healLog.castGUID, healLog.castTime = spellID, castGUID, GetTime()
+    healLog.castCombat = InCombatLockdown()
+    healLog.castTarget = UnitGUID and UnitGUID("target")
   end)
-  if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
-end
 
--- /pkm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
--- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
-local healLog = { casts = 0 }
-local healWatch = CreateFrame("Frame")
-pcall(healWatch.RegisterUnitEvent, healWatch, "UNIT_SPELLCAST_SUCCEEDED", "player")
-healWatch:SetScript("OnEvent", function(_, _, ...)
-  local _, castGUID, spellID = ...
-  healLog.casts = healLog.casts + 1
-  healLog.castSpell, healLog.castGUID, healLog.castTime = spellID, castGUID, GetTime()
-  healLog.castCombat = InCombatLockdown()
-  healLog.castTarget = UnitGUID and UnitGUID("target")
-end)
-
-local function ProbeHeals(unit)
-  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
-  local function Say(label, ok, v)
-    local state
-    if not ok then state = "|cffff5555error|r " .. tostring(v):sub(1, 90)
-    elseif v == nil then state = "|cff999999nil|r"
-    elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
-    else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
-    Out("  " .. label .. ": " .. state)
-  end
-  local function Try(label, f, ...) local ok, v = pcall(f, ...); Say(label, ok, v) end
-  local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-  Out("|cff88ccffPKM heals probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
-    .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
-  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
-
-  Out(" Your casts (UNIT_SPELLCAST_SUCCEEDED):")
-  Out("  casts seen since login: " .. healLog.casts)
-  if healLog.casts > 0 then
-    Say("last spellID", true, healLog.castSpell)
-    Say("last castGUID", true, healLog.castGUID)
-    Say("target GUID at cast", true, healLog.castTarget)
-    Out("  last cast was " .. (healLog.castCombat and "IN combat" or "out of combat")
-      .. ", " .. math.floor(GetTime() - healLog.castTime) .. "s ago")
-  end
-
-  Out(" Your healing power and spells:")
-  Has("GetSpellBonusHealing", GetSpellBonusHealing)
-  if GetSpellBonusHealing then Try("GetSpellBonusHealing()", GetSpellBonusHealing) end
-  local known = {}
-  local isKnown = IsPlayerSpell or IsSpellKnown
-  if isKnown then
-    for _, id in ipairs(HOT_IDS) do
-      local ok, k = pcall(isKnown, id)
-      if ok and k then known[#known + 1] = id end
+  local function ProbeHeals(unit)
+    unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+    local function Say(label, ok, v)
+      local state
+      if not ok then state = "|cffff5555error|r " .. tostring(v):sub(1, 90)
+      elseif v == nil then state = "|cff999999nil|r"
+      elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
+      else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
+      Out("  " .. label .. ": " .. state)
     end
-  end
-  local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
-  local knownNames = {}
-  for _, id in ipairs(known) do knownNames[#knownNames + 1] = tostring(getName(id)) .. " " .. id end
-  Out("  HoT ranks you know: " .. (#knownNames > 0 and table.concat(knownNames, ", ") or "none found"))
-  local top = known[#known]
-  if top then
-    local desc = C_Spell and C_Spell.GetSpellDescription or GetSpellDescription
-    if desc then Try("description of " .. top, function() return (desc(top)):sub(1, 200) end) end
-    local prev = known[#known - 1]
-    if desc and prev then Try("description of " .. prev, function() return (desc(prev)):sub(1, 200) end) end
-  end
+    local function Try(label, f, ...) local ok, v = pcall(f, ...); Say(label, ok, v) end
+    local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
+    Out("|cff88ccffPKM heals probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+      .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
+    Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
 
-  Out(" HoT aura on " .. unit .. " (your own):")
-  if UnitCanAttack("player", unit) then
-    Out("  |cffffbb33" .. unit .. " is an enemy: target yourself or a friend with your HoT on them|r")
-  end
-  local byName = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
-  Has("C_UnitAuras.GetAuraDataBySpellName", byName)
-  local seenName = {}
-  for _, id in ipairs(known) do
-    local n = getName(id)
-    if n and not seenName[n] and byName then
-      seenName[n] = true
-      local ok, a = pcall(byName, unit, n, "HELPFUL|PLAYER")
-      if not ok then Say(n .. " by name", false, a)
-      elseif a then
-        Out("  " .. n .. ": found")
-        Try("   duration", function() return a.duration end)
-        Try("   expirationTime", function() return a.expirationTime end)
-        Try("   points[1] (tick amount?)", function() return a.points and a.points[1] end)
-        Try("   points[2]", function() return a.points and a.points[2] end)
-        Try("   timeMod", function() return a.timeMod end)
+    Out(" Your casts (UNIT_SPELLCAST_SUCCEEDED):")
+    Out("  casts seen since login: " .. healLog.casts)
+    if healLog.casts > 0 then
+      Say("last spellID", true, healLog.castSpell)
+      Say("last castGUID", true, healLog.castGUID)
+      Say("target GUID at cast", true, healLog.castTarget)
+      Out("  last cast was " .. (healLog.castCombat and "IN combat" or "out of combat")
+        .. ", " .. math.floor(GetTime() - healLog.castTime) .. "s ago")
+    end
+
+    Out(" Your healing power and spells:")
+    Has("GetSpellBonusHealing", GetSpellBonusHealing)
+    if GetSpellBonusHealing then Try("GetSpellBonusHealing()", GetSpellBonusHealing) end
+    local known = {}
+    local isKnown = IsPlayerSpell or IsSpellKnown
+    if isKnown then
+      for _, id in ipairs(HOT_IDS) do
+        local ok, k = pcall(isKnown, id)
+        if ok and k then known[#known + 1] = id end
       end
     end
-  end
-  local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-  if get then
-    local ok, a = pcall(get, unit, 1, "HELPFUL|PLAYER")
-    if not ok then Say("first own buff by index", false, a)
-    elseif a then
-      Try("first own buff: name", function() return a.name end)
-      Try("first own buff: points[1]", function() return a.points and a.points[1] end)
-    else Out("  first own buff by index: |cff999999none|r") end
-  end
+    local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+    local knownNames = {}
+    for _, id in ipairs(known) do knownNames[#knownNames + 1] = tostring(getName(id)) .. " " .. id end
+    Out("  HoT ranks you know: " .. (#knownNames > 0 and table.concat(knownNames, ", ") or "none found"))
+    local top = known[#known]
+    if top then
+      local desc = C_Spell and C_Spell.GetSpellDescription or GetSpellDescription
+      if desc then Try("description of " .. top, function() return (desc(top)):sub(1, 200) end) end
+      local prev = known[#known - 1]
+      if desc and prev then Try("description of " .. prev, function() return (desc(prev)):sub(1, 200) end) end
+    end
 
-  Out(" Built-in heal prediction:")
-  Has("UnitGetIncomingHeals", UnitGetIncomingHeals)
-  if UnitGetIncomingHeals then
-    Try("UnitGetIncomingHeals(unit)", UnitGetIncomingHeals, unit)
-    Try("UnitGetIncomingHeals(unit, player)", UnitGetIncomingHeals, unit, "player")
-  end
-  Has("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs)
-  if UnitGetTotalAbsorbs then Try("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs, unit) end
-  Has("CreateUnitHealPredictionCalculator", CreateUnitHealPredictionCalculator)
-  Has("UnitGetDetailedHealPrediction", UnitGetDetailedHealPrediction)
-  if CreateUnitHealPredictionCalculator then
-    local ok, calc = pcall(CreateUnitHealPredictionCalculator)
-    if ok and calc then
-      if UnitGetDetailedHealPrediction then
-        Try("UnitGetDetailedHealPrediction(unit, player, calc)", function()
-          UnitGetDetailedHealPrediction(unit, "player", calc); return "called"
-        end)
-      end
-      local mt = getmetatable(calc)
-      local idx = mt and type(mt.__index) == "table" and mt.__index or (type(calc) == "table" and calc) or {}
-      local methods = {}
-      for k, v in pairs(idx) do if type(v) == "function" then methods[#methods + 1] = k end end
-      table.sort(methods)
-      Out("  calculator methods: " .. (#methods > 0 and table.concat(methods, ", ") or "(none listed, trying likely names)"))
-      if #methods == 0 then
-        for _, m in ipairs({ "GetIncomingHeals", "GetIncomingHealsFromHealer", "GetIncomingHealsFromOthers",
-          "GetPredictedValues", "GetHealAbsorbs", "GetTotalDamageAbsorbs", "GetDamageAbsorbs",
-          "GetHealth", "GetMaxHealth", "GetMissingHealth", "GetIncomingHealsClamped" }) do
-          local ok2, f = pcall(function() return calc[m] end)
-          if ok2 and f then methods[#methods + 1] = m end
+    Out(" HoT aura on " .. unit .. " (your own):")
+    if UnitCanAttack("player", unit) then
+      Out("  |cffffbb33" .. unit .. " is an enemy: target yourself or a friend with your HoT on them|r")
+    end
+    local byName = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
+    Has("C_UnitAuras.GetAuraDataBySpellName", byName)
+    local seenName = {}
+    for _, id in ipairs(known) do
+      local n = getName(id)
+      if n and not seenName[n] and byName then
+        seenName[n] = true
+        local ok, a = pcall(byName, unit, n, "HELPFUL|PLAYER")
+        if not ok then Say(n .. " by name", false, a)
+        elseif a then
+          Out("  " .. n .. ": found")
+          Try("   duration", function() return a.duration end)
+          Try("   expirationTime", function() return a.expirationTime end)
+          Try("   points[1] (tick amount?)", function() return a.points and a.points[1] end)
+          Try("   points[2]", function() return a.points and a.points[2] end)
+          Try("   timeMod", function() return a.timeMod end)
         end
-        Out("  found by name: " .. (#methods > 0 and table.concat(methods, ", ") or "none"))
       end
-      for _, m in ipairs(methods) do
-        if m:match("^Get") then Try("  calc:" .. m .. "()", function() return calc[m](calc) end) end
-        if m == "GetPredictedValues" then
-          local okp, tbl = pcall(calc[m], calc)
-          if okp and type(tbl) == "table" then
-            for k2, v2 in pairs(tbl) do Say("    ." .. tostring(k2), true, v2) end
+    end
+    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    if get then
+      local ok, a = pcall(get, unit, 1, "HELPFUL|PLAYER")
+      if not ok then Say("first own buff by index", false, a)
+      elseif a then
+        Try("first own buff: name", function() return a.name end)
+        Try("first own buff: points[1]", function() return a.points and a.points[1] end)
+      else Out("  first own buff by index: |cff999999none|r") end
+    end
+
+    Out(" Built-in heal prediction:")
+    Has("UnitGetIncomingHeals", UnitGetIncomingHeals)
+    if UnitGetIncomingHeals then
+      Try("UnitGetIncomingHeals(unit)", UnitGetIncomingHeals, unit)
+      Try("UnitGetIncomingHeals(unit, player)", UnitGetIncomingHeals, unit, "player")
+    end
+    Has("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs)
+    if UnitGetTotalAbsorbs then Try("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs, unit) end
+    Has("CreateUnitHealPredictionCalculator", CreateUnitHealPredictionCalculator)
+    Has("UnitGetDetailedHealPrediction", UnitGetDetailedHealPrediction)
+    if CreateUnitHealPredictionCalculator then
+      local ok, calc = pcall(CreateUnitHealPredictionCalculator)
+      if ok and calc then
+        if UnitGetDetailedHealPrediction then
+          Try("UnitGetDetailedHealPrediction(unit, player, calc)", function()
+            UnitGetDetailedHealPrediction(unit, "player", calc); return "called"
+          end)
+        end
+        local mt = getmetatable(calc)
+        local idx = mt and type(mt.__index) == "table" and mt.__index or (type(calc) == "table" and calc) or {}
+        local methods = {}
+        for k, v in pairs(idx) do if type(v) == "function" then methods[#methods + 1] = k end end
+        table.sort(methods)
+        Out("  calculator methods: " .. (#methods > 0 and table.concat(methods, ", ") or "(none listed, trying likely names)"))
+        if #methods == 0 then
+          for _, m in ipairs({ "GetIncomingHeals", "GetIncomingHealsFromHealer", "GetIncomingHealsFromOthers",
+            "GetPredictedValues", "GetHealAbsorbs", "GetTotalDamageAbsorbs", "GetDamageAbsorbs",
+            "GetHealth", "GetMaxHealth", "GetMissingHealth", "GetIncomingHealsClamped" }) do
+            local ok2, f = pcall(function() return calc[m] end)
+            if ok2 and f then methods[#methods + 1] = m end
+          end
+          Out("  found by name: " .. (#methods > 0 and table.concat(methods, ", ") or "none"))
+        end
+        for _, m in ipairs(methods) do
+          if m:match("^Get") then Try("  calc:" .. m .. "()", function() return calc[m](calc) end) end
+          if m == "GetPredictedValues" then
+            local okp, tbl = pcall(calc[m], calc)
+            if okp and type(tbl) == "table" then
+              for k2, v2 in pairs(tbl) do Say("    ." .. tostring(k2), true, v2) end
+            end
           end
         end
+      else
+        Say("CreateUnitHealPredictionCalculator()", false, calc)
       end
-    else
-      Say("CreateUnitHealPredictionCalculator()", false, calc)
     end
   end
-end
 
--- /pkm probe auras [unit]: runs the real buff scan and prints what it did with each buff
-local function ProbeAuras(unit)
-  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
-  local function Show(v)
-    if v == nil then return "nil" end
-    if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
-    return tostring(v)
-  end
-  Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
-    .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
-  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
-  local printed = {}
-  local ok, e = pcall(Scan, unit, function(pass, i, name, source, dur, verdict)
-    if not printed[pass] then
-      printed[pass] = true
-      Out(({ mine = " Yours (game-filtered):", all = " All buffs:", debuffs = " Debuffs:" })[pass] or pass)
+  -- /pkm probe auras [unit]: runs the real buff scan and prints what it did with each buff
+  local function ProbeAuras(unit)
+    unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+    local function Show(v)
+      if v == nil then return "nil" end
+      if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
+      return tostring(v)
     end
-    if i == 0 then return Out("  |cffff5555" .. verdict .. "|r") end
-    local color = verdict:find("^SHOWN") and "|cff55ff55" or "|cff999999"
-    Out(("  #%d %s  src=%s dur=%s -> %s%s|r"):format(i, Show(name), Show(source), Show(dur), color, verdict))
-  end)
-  if not ok then Out("  |cffff5555scan error:|r " .. tostring(e)) end
-  if not printed.mine then Out(" Yours (game-filtered): none") end
-end
-
-SlashCmdList.PKM = function(msg)
-  msg = (msg or ""):lower()
-  local cmd, arg = msg:match("^(%S*)%s*(.-)$")
-  if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
-  if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
-  if cmd == "probe" then return Copyable(Probe, arg) end
-  if cmd ~= "" then -- unknown word: say so instead of silently opening the window
-    print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
-    print("  /pkm  - open / close settings")
-    print("  /pkm probe [unit]  - check which values this client hides from addons")
-    print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
-    print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
-    return
+    Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
+      .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
+    Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
+    local printed = {}
+    local ok, e = pcall(Scan, unit, function(pass, i, name, source, dur, verdict)
+      if not printed[pass] then
+        printed[pass] = true
+        Out(({ mine = " Yours (game-filtered):", all = " All buffs:", debuffs = " Debuffs:" })[pass] or pass)
+      end
+      if i == 0 then return Out("  |cffff5555" .. verdict .. "|r") end
+      local color = verdict:find("^SHOWN") and "|cff55ff55" or "|cff999999"
+      Out(("  #%d %s  src=%s dur=%s -> %s%s|r"):format(i, Show(name), Show(source), Show(dur), color, verdict))
+    end)
+    if not ok then Out("  |cffff5555scan error:|r " .. tostring(e)) end
+    if not printed.mine then Out(" Yours (game-filtered): none") end
   end
-  if not PKM_DB then return end
-  ui:SetShown(not ui:IsShown())
+
+  SlashCmdList.PKM = function(msg)
+    msg = (msg or ""):lower()
+    local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+    if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
+    if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
+    if cmd == "probe" then return Copyable(Probe, arg) end
+    if cmd ~= "" then -- unknown word: say so instead of silently opening the window
+      print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
+      print("  /pkm  - open / close settings")
+      print("  /pkm probe [unit]  - check which values this client hides from addons")
+      print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
+      print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
+      return
+    end
+    if not PKM_DB then return end
+    ui:SetShown(not ui:IsShown())
+  end
 end
 
 local events = CreateFrame("Frame")
