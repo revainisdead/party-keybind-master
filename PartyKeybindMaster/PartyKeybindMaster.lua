@@ -183,6 +183,7 @@ for i = 1, 5 do
     t.cd:SetAllPoints(t)
     t.cd:SetDrawEdge(false)
     t.cd:SetHideCountdownNumbers(true)
+    t.cd:SetReverse(true) -- starts clear, darkens clockwise as it runs out
     t.cd:Hide()
     row.hots[k] = t
   end
@@ -202,6 +203,12 @@ for i = 1, 5 do
   row.ring = ring
   rows[i] = row
 end
+-- Background spans the rows' width (not just the box's), so BOX WIDTH always widens it too
+bg:ClearAllPoints()
+bg:SetPoint("TOP", box, "TOP")
+bg:SetPoint("BOTTOM", box, "BOTTOM")
+bg:SetPoint("LEFT", rows[1].slot, "LEFT", -2, 0)
+bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
 
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
 --   show:   box / pointer / both       detail: clean / healer / full
@@ -589,6 +596,7 @@ local function InitIcon(b, gold)
     b.cd:SetAllPoints(b.icon)
     b.cd:SetDrawEdge(false)
     b.cd:SetHideCountdownNumbers(true)
+    b.cd:SetReverse(true) -- starts clear, darkens clockwise as it runs out
     b.cd:Show()
     b:ClearDurationText()
     b.timer:Hide()
@@ -1659,6 +1667,9 @@ local function Probe(unit)
   Has("C_CurveUtil (color by secret value)", C_CurveUtil)
   Has("Blizzard aura containers (box uses them)", USE_CONTAINERS)
   Out("  containers status: " .. containerWhy)
+  Try("box width / row width", function()
+    return math.floor(box:GetWidth()) .. " / " .. math.floor(rows[1].slot:GetWidth()) .. " (extra " .. Extra() .. ")"
+  end)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
@@ -1768,7 +1779,7 @@ end)
 -- While unlocked, one plain overlay covers the whole box and takes every click, so it
 -- doesn't matter what's underneath (rows, icons, gaps). Moving starts on mouse-down.
 local handle = CreateFrame("Frame", nil, box)
-handle:SetAllPoints()
+handle:SetAllPoints(bg)
 handle:SetFrameLevel(box:GetFrameLevel() + 50)
 handle:EnableMouse(true)
 handle:Hide()
