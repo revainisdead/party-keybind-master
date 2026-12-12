@@ -82,6 +82,9 @@ cycle:SetAttribute("_onclick", [[
 ]])
 
 local MINI_W = 126
+local WIDTHS = { 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: extra pixels, mostly for the health bar / names
+local function Extra() return PKM_DB and PKM_DB.width or 0 end
+local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
 local box = CreateFrame("Frame", nil, UIParent)
 box:SetSize(MINI_W, 118)
 box:SetPoint("CENTER", -300, 0)
@@ -213,15 +216,25 @@ local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle or "box" end
   return "off"
 end
--- HoT icons start right after the name's last letter (not pinned to the bar's end)
+-- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+local function FitName(row, name)
+  local fs, maxw = row.name, row.nameMax or NAME_W
+  if issecretvalue and issecretvalue(name) then fs:SetWidth(maxw); fs:SetText(name); return end -- hidden: let the game truncate
+  local chars = {}
+  for ch in name:gmatch(UTF8_CHAR) do chars[#chars + 1] = ch end
+  fs:SetWidth(0) -- measure without truncation
+  local n = #chars
+  fs:SetText(name)
+  while n > 1 and fs:GetStringWidth() > maxw do
+    n = n - 1
+    fs:SetText(table.concat(chars, "", 1, n))
+  end
+  fs:SetWidth(maxw)
+end
+-- HoT icons sit in one column on every row, right after the name area
 local function PlaceIcons(row)
-  local maxw = row.nameMax or 60
-  local ok, sw = pcall(function()
-    local v = row.name:GetStringWidth()
-    if issecretvalue and issecretvalue(v) then return maxw end
-    return math.min(v, maxw)
-  end)
-  local x = 3 + (ok and sw or maxw) + 3
+  local x = 3 + (row.nameMax or NAME_W) + 3
   if row.iconClip then
     row.iconClip:ClearAllPoints()
     row.iconClip:SetPoint("LEFT", row.bar, "LEFT", x, 0)
@@ -233,15 +246,20 @@ local function PlaceIcons(row)
 end
 local function ApplyLayout()
   local on = IndicatorsOn()
+  local bw = MINI_W + Extra()
+  if not InCombatLockdown() then -- the box holds secure rows: resize out of combat only
+    box:SetWidth(bw)
+    for _, row in ipairs(rows) do row.slot:SetWidth(bw - 4) end
+  end
   for _, row in ipairs(rows) do
-    local w = on and (MINI_W - 8 - 6 - DOT_ROOM) or MINI_W - 8
+    local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
     row.bar:ClearAllPoints()
     row.bar:SetSize(w, 16)
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
     row.name:ClearAllPoints()
     row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
-    -- longest the name may get; longer names end in "..." (the game truncates a fixed-width string)
-    row.nameMax = w - 8 - (HotsMode() == "off" and 0 or HotsMax() * ICON_STEP)
+    -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
+    row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
     row.name:SetWidth(row.nameMax)
     PlaceIcons(row)
   end
@@ -640,7 +658,7 @@ local function BuildContainers()
       -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
       -- know Classic HoTs, so the icons vanished as soon as combat started.
       if hl then
-        Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, true) end)
+        Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, false) end)
       end
       Group(c, "2mine", "HELPFUL|PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
       if mode == "all" then
@@ -795,8 +813,8 @@ local function Draw()
       selected = UnitIsUnit(unit, "target")
       if not Plain(selected) then selected = false end
       if (ind or mode ~= "off") and not USE_CONTAINERS then
-        local ok, h, k, np, ex, du = pcall(Scan, unit)
-        if ok then hots, kinds, npri, exps, durs = h, k, np, ex, du end
+        local ok, h, k, _, ex, du = pcall(Scan, unit)
+        if ok then hots, kinds, exps, durs = h, k, ex, du end
       end
       if ind then threat = ThreatColor(unit) end
     end
@@ -812,8 +830,7 @@ local function Draw()
       row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
       row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
       if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
-      row.name:SetText(name)
-      PlaceIcons(row)
+      FitName(row, name)
       local tc = threat or OFF
       if not pcall(row.threat.SetColorTexture, row.threat, tc[1], tc[2], tc[3]) then
         row.threat:SetColorTexture(unpack(OFF))
@@ -823,7 +840,6 @@ local function Draw()
     for k, tex in ipairs(row.hots) do
       if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
         tex:Show()
-        tex.gold:SetShown(k <= (npri or 0))
         tex.exp = exps and exps[k]
         tex.dur = durs and durs[k]
       else
@@ -1189,15 +1205,14 @@ Choices(detail, {
   { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
   { value = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers (Renew, Riptide, Lifebloom...). Up to 5." },
 }, "detail")
--- Sub-toggle, only when the box shows icons: big defensives first, gold frame
+-- Sub-toggle, only when the box shows icons: big defensives take the first icon slot
 local priBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) jump to the first icon slot with a gold frame, from anyone, any duration.")
+  "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) always take the first icon slot, from anyone, any duration.")
 priBtn:SetPoint("TOPLEFT", 0, -88)
 priBtn.art:ClearAllPoints()
 priBtn.art:SetPoint("LEFT", 8, 0)
 priBtn.art:SetSize(40, 16)
 Rect(priBtn.art, 0, 2, 26, 12, { 0.85, 0.6, 0.35 })
-Rect(priBtn.art, 27, 1, 14, 14, { 1, 0.82, 0 })
 Rect(priBtn.art, 28, 2, 12, 12, { 0.55, 0.75, 1 })
 priBtn.label:ClearAllPoints()
 priBtn.label:SetPoint("LEFT", priBtn.art, "RIGHT", 10, 0)
@@ -1373,7 +1388,7 @@ do
 end
 
 -- Box: size and position, both change the box live
-local boxSec = Section("box", "BOX SIZE & PLACE", 54, ShowBox)
+local boxSec = Section("box", "BOX SIZE & PLACE", 88, ShowBox)
 local minus = Tile(boxSec, 30, 26, "-", nil, "Smaller")
 minus:SetPoint("TOPLEFT", 0, -24)
 local sizeText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -1383,6 +1398,17 @@ local plus = Tile(boxSec, 30, 26, "+", nil, "Bigger")
 plus:SetPoint("LEFT", minus, "RIGHT", 56, 0)
 local moveBtn = Tile(boxSec, 130, 26, "", nil, "Unlock the box and drag it anywhere. Click again to lock. (Also: right-click the minimap icon.)")
 moveBtn:SetPoint("TOPRIGHT", 0, -24)
+-- Width: stretches the box, mostly the health bar, so longer names fit
+local wMinus = Tile(boxSec, 30, 26, "-", nil, "Narrower")
+wMinus:SetPoint("TOPLEFT", 0, -58)
+local widthText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+widthText:SetPoint("LEFT", wMinus, "RIGHT", 0, 0)
+widthText:SetWidth(56)
+local wPlus = Tile(boxSec, 30, 26, "+", nil, "Wider: longer names, longer health bars")
+wPlus:SetPoint("LEFT", wMinus, "RIGHT", 56, 0)
+local widthHint = boxSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
+widthHint:SetText("width: wider = longer names")
 
 local function Layout()
   local y = -30
@@ -1422,8 +1448,6 @@ local KEY = {
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
   { c = DISPEL.Poison, t = "Green: Poison" },
-  { head = "Icons on the bar" },
-  { c = { 1, 0.82, 0 }, t = "Gold frame: big defensive" },
 }
 local ly = -28
 for _, e in ipairs(KEY) do
@@ -1471,9 +1495,9 @@ UpdateUI = function()
   timerBtn.num:SetShown(not sw)
   for _, t in ipairs(timerBtn.swipe) do t:SetShown(sw) end
   Paint(priBtn, COLORS.detail, PKM_DB.priorityBuffs)
-  priBtn.label:SetText("HIGHLIGHT PRIORITY BUFFS: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
+  priBtn.label:SetText("BIG DEFENSIVES FIRST: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
   testBtn.label:SetText(testing and "TEST RAID: ON" or "TEST RAID: OFF")
-  testBtn.sub:SetText(testing and "Fake groups loaded. Click to go back to real." or "Click to load fake raid groups.")
+  testBtn.sub:SetText(testing and "Fake groups loaded." or "Click to load fake raid groups.")
   local have = true
   for i = 1, 5 do have = have and HaveMacro(i) end
   makeBtn:SetShown(not have)
@@ -1483,6 +1507,9 @@ UpdateUI = function()
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
+  Paint(wMinus, COLORS.box, false)
+  Paint(wPlus, COLORS.box, false)
+  widthText:SetText(Extra() == 0 and "normal" or ("+" .. Extra()))
   Paint(moveBtn, COLORS.box, unlocked)
   moveBtn.label:SetText(unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowBox() and IndicatorsOn())
@@ -1527,6 +1554,14 @@ local function Step(d)
   PKM_DB.scale = SIZES[math.max(1, math.min(#SIZES, idx + d))]
   PKM_Changed()
 end
+local function WidthStep(d)
+  local idx = 1
+  for i, v in ipairs(WIDTHS) do if v == Extra() then idx = i end end
+  PKM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
+  PKM_Changed()
+end
+wMinus:SetScript("OnClick", function() WidthStep(-1) end)
+wPlus:SetScript("OnClick", function() WidthStep(1) end)
 minus:SetScript("OnClick", function() Step(-1) end)
 plus:SetScript("OnClick", function() Step(1) end)
 

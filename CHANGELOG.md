@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- HoT icons line up in one column: names are cut to about 6 letters (no "..."). New BOX WIDTH -/+
+  (Box size & place) stretches the box and health bars so longer names fit.
+- No gold frame on icons; the priority toggle is now BIG DEFENSIVES FIRST (first slot only).
 - HoT TIMERS setting (Detail section): NUMBERS or CLOCK SWIPE (the default UI's dark sweep).
   Numbers are plain again ("12", not "12s").
 - Threat strip by threat % on the mob: gray under 50, yellow 50+, orange 75+ (about to turn), red 100+.
