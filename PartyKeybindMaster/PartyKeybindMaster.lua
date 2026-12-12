@@ -386,11 +386,19 @@ end
 --   !PLAYER + RAID_IN_COMBAT            other players' (Full detail)
 --   HARMFUL + includeDispelTypes        the dispel dot, for the kinds you care about
 -- TEST mode and clients without containers use the manual drawing below instead.
-local USE_CONTAINERS = C_Secrets ~= nil and pcall(function()
-  local f = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
-  f:SetUnit("none")
-  f:Hide()
-end)
+-- Decided at login (like Grid2, which also creates containers after login), not at load time.
+local USE_CONTAINERS = false
+local containerWhy = "not checked yet"
+local function DetectContainers()
+  if not C_Secrets then containerWhy = "no C_Secrets on this client"; return false end
+  local ok, e = pcall(function()
+    local f = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    f:SetUnit("none")
+    f:Hide()
+  end)
+  containerWhy = ok and "ok" or tostring(e)
+  return ok
+end
 
 local timerOptions
 local function TimerOptions() -- countdown text: white, yellow at 6s, red at 3s
@@ -515,9 +523,19 @@ local function BuildContainers()
 end
 
 -- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
+local detected = false
 function PKM_Rebuild()
+  if not detected then
+    detected = true
+    USE_CONTAINERS = DetectContainers()
+    if not USE_CONTAINERS then
+      print("|cffff5555PKM:|r Blizzard aura containers unavailable (" .. containerWhy
+        .. "). HoT icons will vanish in combat.")
+    end
+  end
   local ok, e = pcall(BuildContainers)
   if not ok then
+    containerWhy = "build failed: " .. tostring(e)
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     USE_CONTAINERS = false
     for _, row in ipairs(rows) do
@@ -810,6 +828,9 @@ local version = BUILD:find("^@") and (getMeta and getMeta("PartyKeybindMaster", 
 local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 stamp:SetPoint("BOTTOMRIGHT", -10, 6)
 stamp:SetText(version)
+PKM_StampText = function()
+  stamp:SetText(version .. "  |  icons: " .. (USE_CONTAINERS and "|cff55ff55game|r" or "|cffff5555addon|r"))
+end
 
 -- Tiny drawing kit for the tile pictures --------------------------
 local GREEN, DARK = { 0, 1, 0 }, { 0.12, 0.12, 0.12 }
@@ -1289,7 +1310,7 @@ end
 minus:SetScript("OnClick", function() Step(-1) end)
 plus:SetScript("OnClick", function() Step(1) end)
 
-ui:SetScript("OnShow", function() UpdateUI() end)
+ui:SetScript("OnShow", function() PKM_StampText(); UpdateUI() end)
 ui:SetScript("OnHide", function() if waiting then StopWaiting() end end)
 
 SLASH_PKM1 = "/pkm"
@@ -1381,6 +1402,7 @@ local function Probe(unit)
   Has("UnitHealthMissing", UnitHealthMissing)
   Has("C_CurveUtil (color by secret value)", C_CurveUtil)
   Has("Blizzard aura containers (box uses them)", USE_CONTAINERS)
+  Out("  containers status: " .. containerWhy)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
