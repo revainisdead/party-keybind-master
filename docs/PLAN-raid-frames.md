@@ -28,15 +28,15 @@ Two ways to use the addon:
   each spawning `SecureUnitButtonTemplate` cells. This is Blizzard's own way: roster changes
   re-sort the cells even in combat, and clicks, `@mouseover` macros and Clique work on every cell.
 - Cells are **pre-created at login** (5 per header), so nothing needs creating mid-fight.
-- Each cell gets its visuals from the **same `MakeRow`** the box uses, its layout from `LayoutRow`, its
-  aura containers from `BuildRow`, and is drawn by `DrawRow`. One code path, so a fix to the box fixes the raid frames.
+- Each cell is a **`Row` object** (`Row.lua`), the same class the box rows use: `Row.New`, `row:Layout()`, its
+  aura containers from `row:Build()`, and drawn by `row:Draw()`. One code path, so a fix to the box fixes the raid frames.
 - Header positions, cell sizes and show/hide only change **out of combat** (they're protected).
 - TEST mode: the headers can't show fake units, so a non-secure preview grid (built the same way)
   draws `PKM_TestGroups` instead.
 
 ## Steps
 
-1. ✅ Refactor: `MakeRow`, `LayoutRow`, `BuildRow` / `BindRow`, `DrawRow` (the box uses them; no visual change).
+1. ✅ Refactor: the `Row` class (`New`, `Layout`, `Build` / `Bind`, `Draw`; the box uses it; no visual change).
 2. ✅ Headers + cells + RAID tile + RAID LAYOUT section, gold selected-group marker (box/arrow).
 3. ✅ TEST preview grid; MOVE for the raid frames; SIZE / WIDTH apply.
 4. Hide Blizzard's own raid frames while RAID mode is on (optional toggle; Grid2 does this).

@@ -3,8 +3,8 @@ local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, cycle, buttons, MINI_W, Extra, box = ns.Report, ns.cycle, ns.buttons, ns.MINI_W, ns.Extra, ns.box
 local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
-local LayoutRow, names, Check, DetectContainers, DropContainer, BindRow = ns.LayoutRow, ns.names, ns.Check, ns.DetectContainers, ns.DropContainer, ns.BindRow
-local BuildRow, UpdateMarker, UpdateHotForecast, DrawRow = ns.BuildRow, ns.UpdateMarker, ns.UpdateHotForecast, ns.DrawRow
+local names, Check, DetectContainers, DropContainer = ns.names, ns.Check, ns.DetectContainers, ns.DropContainer
+local UpdateMarker = ns.UpdateMarker
 
 local function ApplyLayout()
   local bw = MINI_W + Extra()
@@ -21,9 +21,9 @@ local function ApplyLayout()
     for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
   end
   for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
-  for _, row in ipairs(rows) do LayoutRow(row) end
-  for _, row in pairs(cells) do LayoutRow(row) end
-  for _, row in ipairs(previewCells) do LayoutRow(row) end
+  for _, row in ipairs(rows) do row:Layout() end
+  for _, row in pairs(cells) do row:Layout() end
+  for _, row in ipairs(previewCells) do row:Layout() end
   if ns.LayoutRaid then Do("raid frames", ns.LayoutRaid) end
 end
 ApplyLayout()
@@ -31,8 +31,8 @@ ApplyLayout()
 -- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
 local function BuildContainers()
   if not S.USE_CONTAINERS then return end
-  for _, row in ipairs(rows) do BuildRow(row) end
-  for _, row in pairs(cells) do BuildRow(row) end
+  for _, row in ipairs(rows) do row:Build() end
+  for _, row in pairs(cells) do row:Build() end
 end
 
 -- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
@@ -63,7 +63,7 @@ local function Draw()
   local g = cycle:GetAttribute("group") or 1
   header:SetText((S.testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
   for i, row in ipairs(rows) do
-    DrawRow(row, buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
+    row:Draw(buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
   end
   if ns.DrawRaid then ns.DrawRaid() end
   UpdateMarker()
@@ -85,7 +85,7 @@ function ns.Timers()
   for _, row in pairs(cells) do all[#all + 1] = row end
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
-    if row.bar:IsShown() then UpdateHotForecast(row) end
+    if row.bar:IsShown() then row:UpdateForecast() end
     for _, tex in ipairs(row.hots) do
       local left
       if tex.exp and tex:IsShown() then
@@ -174,7 +174,7 @@ local function RefreshInner()
   end
   cycle:SetAttribute("group", cur)
   for i = 1, 5 do ns.BindRowAt(i) end -- TEST on/off doesn't always change the unit attribute
-  for _, row in pairs(cells) do BindRow(row) end
+  for _, row in pairs(cells) do row:Bind() end
   ns.Show()
   ClearOverrideBindings(cycle)
   SetOverrideBindingClick(cycle, true, PKM_DB.up, "PKMNext", "LeftButton")

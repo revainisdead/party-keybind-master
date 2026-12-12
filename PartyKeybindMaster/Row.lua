@@ -7,10 +7,13 @@ local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.Indi
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 
--- One row's visuals on a unit button (the box rows and every raid frame cell use this):
+-- Row class: one row's visuals on a unit button (the box rows and every raid frame cell are Rows):
 -- threat strip, health bar with heal forecast, name, HoT icons, dispel square, target outline.
-local function MakeRow(slot)
-  local row = { slot = slot, hots = {} }
+local Row = {}
+Row.__index = Row
+
+function Row.New(slot)
+  local row = setmetatable({ slot = slot, hots = {} }, Row)
   local hover = slot:CreateTexture(nil, "HIGHLIGHT")
   hover:SetAllPoints()
   hover:SetColorTexture(1, 1, 1, 0.12)
@@ -103,8 +106,8 @@ local function MakeRow(slot)
 end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
-local function FitName(row, name)
-  local fs, maxw = row.name, row.nameMax or NAME_W
+function Row:FitName(name)
+  local fs, maxw = self.name, self.nameMax or NAME_W
   if issecretvalue and issecretvalue(name) then fs:SetWidth(maxw); fs:SetText(name); return end -- hidden: let the game truncate
   local chars = {}
   for ch in name:gmatch(UTF8_CHAR) do chars[#chars + 1] = ch end
@@ -117,55 +120,53 @@ local function FitName(row, name)
   end
   fs:SetWidth(maxw)
 end
--- HoT icons sit in one column on every row, right after the name area
-local function PlaceIcons(row)
-  local x = 3 + (row.nameMax or NAME_W) + 3
-  if row.iconClip then
-    row.iconClip:ClearAllPoints()
-    row.iconClip:SetPoint("LEFT", row.bar, "LEFT", x, 0)
+-- HoT icons sit in one column on every self, right after the name area
+function Row:PlaceIcons()
+  local x = 3 + (self.nameMax or NAME_W) + 3
+  if self.iconClip then
+    self.iconClip:ClearAllPoints()
+    self.iconClip:SetPoint("LEFT", self.bar, "LEFT", x, 0)
   end
-  for k, t in ipairs(row.hots) do
+  for k, t in ipairs(self.hots) do
     t:ClearAllPoints()
-    t:SetPoint("LEFT", row.bar, "LEFT", x + (k - 1) * ICON_STEP, 0)
+    t:SetPoint("LEFT", self.bar, "LEFT", x + (k - 1) * ICON_STEP, 0)
   end
 end
--- Inside one row (box row or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
-local function LayoutRow(row)
+-- Inside one self (box self or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
+function Row:Layout()
   local ok, e = pcall(function()
     local on, bw = IndicatorsOn(), MINI_W + Extra()
     local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
-    row.bar:ClearAllPoints()
-    row.bar:SetSize(w, 16)
-    row.forecast:SetWidth(w) -- same scale as the health bar
-    row.hotFc:SetWidth(w)
-    row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
-    row.name:ClearAllPoints()
-    row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
+    self.bar:ClearAllPoints()
+    self.bar:SetSize(w, 16)
+    self.forecast:SetWidth(w) -- same scale as the health bar
+    self.hotFc:SetWidth(w)
+    self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
+    self.name:ClearAllPoints()
+    self.name:SetPoint("LEFT", self.bar, "LEFT", 3, 0)
     -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
-    row.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
-    row.name:SetWidth(row.nameMax)
-    PlaceIcons(row)
+    self.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
+    self.name:SetWidth(self.nameMax)
+    self:PlaceIcons()
   end)
-  if not ok then Report("layout (row): " .. tostring(e)) end
+  if not ok then Report("layout (self): " .. tostring(e)) end
 end
 
--- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
-local BindRow -- below
--- One row's aura containers (HoT icons + dispel square), for the current settings
-local function BuildRow(row)
+-- One self's aura containers (HoT icons + dispel square), for the current settings
+function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
   local hl = PKM_DB and PKM_DB.priorityBuffs
   local care = PKM_DB and PKM_DB.dispel or {}
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
-  DropContainer(row.iconC); DropContainer(row.dotC)
-  row.iconC, row.dotC = nil, nil
-  row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
-  row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
-  row.iconClip:SetSize(maxn * ICON_STEP, ICON)
-  PlaceIcons(row)
+  DropContainer(self.iconC); DropContainer(self.dotC)
+  self.iconC, self.dotC = nil, nil
+  self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.bar)
+  self.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
+  self.iconClip:SetSize(maxn * ICON_STEP, ICON)
+  self:PlaceIcons()
   if mode ~= "off" then
-    local c = NewContainer(row.iconClip, "TOPLEFT", 1)
+    local c = NewContainer(self.iconClip, "TOPLEFT", 1)
     -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
     -- know Classic HoTs, so the icons vanished as soon as combat started.
     if hl then
@@ -175,27 +176,27 @@ local function BuildRow(row)
     if mode == "all" then
       Group(c, "3others", "HELPFUL|!PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
     end
-    row.iconC = c
+    self.iconC = c
   end
   if IndicatorsOn() and next(care) then
-    row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.slot)
-    row.dotClip:SetAllPoints(row.dispel)
-    row.dotClip:SetFrameLevel(row.bar:GetFrameLevel() + 2)
-    local c = NewContainer(row.dotClip, "TOPLEFT", 1)
+    self.dotClip = self.dotClip or CreateFrame("Frame", nil, self.slot)
+    self.dotClip:SetAllPoints(self.dispel)
+    self.dotClip:SetFrameLevel(self.bar:GetFrameLevel() + 2)
+    local c = NewContainer(self.dotClip, "TOPLEFT", 1)
     local types = {}
     for k in pairs(care) do types[k] = true end
     Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
-    row.dotC = c
+    self.dotC = c
   end
-  BindRow(row)
+  self:Bind()
 end
 
--- Point a row's containers at its unit (or nothing, in TEST mode / empty slot)
-BindRow = function(row)
-  if not row or not S.USE_CONTAINERS then return end
-  local unit = row.slot:GetAttribute("unit")
+-- Point a self's containers at its unit (or nothing, in TEST mode / empty slot)
+function Row:Bind()
+  if not self or not S.USE_CONTAINERS then return end
+  local unit = self.slot:GetAttribute("unit")
   if S.testing or not unit then unit = "none" end
-  for _, c in ipairs({ row.iconC, row.dotC }) do
+  for _, c in ipairs({ self.iconC, self.dotC }) do
     if c then
       if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end
       c:SetShown(unit ~= "none")
@@ -206,28 +207,28 @@ end
 
 -- Own-HoT segment, redrawn every tick so it shrinks smoothly. The incoming-heals segment starts
 -- where it ends (or at the health's end when there's none).
-local function UpdateHotForecast(row)
+function Row:UpdateForecast()
   local v
-  if row.bar:IsShown() and IndicatorsOn() and ForecastOn() then
-    if row.fakeHot then v = row.fakeHot elseif row.curUnit then v = HotRemaining(row.curUnit) end
+  if self.bar:IsShown() and IndicatorsOn() and ForecastOn() then
+    if self.fakeHot then v = self.fakeHot elseif self.curUnit then v = HotRemaining(self.curUnit) end
   end
   local on = v and v > 0 and pcall(function()
-    row.hotFc:SetMinMaxValues(0, row.curMax)
-    row.hotFc:SetValue(v)
+    self.hotFc:SetMinMaxValues(0, self.curMax)
+    self.hotFc:SetValue(v)
   end)
-  row.hotFc:SetShown(on and true or false)
-  local from = on and row.hotFc:GetStatusBarTexture() or row.bar:GetStatusBarTexture()
-  if row.fcFrom ~= from then
-    row.fcFrom = from
-    row.forecast:ClearAllPoints()
-    row.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
-    row.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
+  self.hotFc:SetShown(on and true or false)
+  local from = on and self.hotFc:GetStatusBarTexture() or self.bar:GetStatusBarTexture()
+  if self.fcFrom ~= from then
+    self.fcFrom = from
+    self.forecast:ClearAllPoints()
+    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
+    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
   end
 end
 
--- Draw one row (box row, raid cell or TEST preview cell). unit: a real unit or nil.
+-- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
-local function DrawRow(row, unit, fake, pickSel, seed)
+function Row:Draw(unit, fake, pickSel, seed)
   local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
   local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming
   if fake then
@@ -245,10 +246,10 @@ local function DrawRow(row, unit, fake, pickSel, seed)
     kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
     if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
     selected = pickSel
-    row.fakeHot = fake[4] and #fake[4] > 0 and math.min(100 - hp, 9 * #fake[4]) or nil -- fake HoT forecast
+    self.fakeHot = fake[4] and #fake[4] > 0 and math.min(100 - hp, 9 * #fake[4]) or nil -- fake HoT forecast
     incoming = hp < 60 and 10 or nil -- fake incoming cast
   elseif not S.testing and unit and UnitExists(unit) then
-    row.fakeHot = nil
+    self.fakeHot = nil
     name, class = UnitName(unit), select(2, UnitClass(unit))
     -- health can be hidden from addons: pass it straight to the bar, no math
     hp, max = UnitHealth(unit), UnitHealthMax(unit)
@@ -262,36 +263,36 @@ local function DrawRow(row, unit, fake, pickSel, seed)
     if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
   end
   local shown = name ~= nil
-  row.bar:SetShown(shown)
-  if not shown then row.forecast:Hide(); row.hotFc:Hide(); row.curUnit, row.fakeHot = nil, nil end
-  row.threat:SetShown(shown and ind)
-  row.dispel:SetShown(shown and ind)
-  row.ring:SetShown(shown and selected and true or false)
+  self.bar:SetShown(shown)
+  if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  self.threat:SetShown(shown and ind)
+  self.dispel:SetShown(shown and ind)
+  self.ring:SetShown(shown and selected and true or false)
   if shown then
     local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
-    row.bar:SetMinMaxValues(0, max)
-    row.bar:SetValue(hp)
+    self.bar:SetMinMaxValues(0, max)
+    self.bar:SetValue(hp)
     local fcOn = ind and ForecastOn() and incoming ~= nil
     if fcOn then
       fcOn = pcall(function()
-        row.forecast:SetMinMaxValues(0, max)
-        row.forecast:SetValue(incoming)
+        self.forecast:SetMinMaxValues(0, max)
+        self.forecast:SetValue(incoming)
       end)
     end
-    row.forecast:SetShown(fcOn)
-    row.curUnit, row.curMax = (not fake) and unit or nil, max
-    UpdateHotForecast(row)
-    row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
-    row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+    self.forecast:SetShown(fcOn)
+    self.curUnit, self.curMax = (not fake) and unit or nil, max
+    self:UpdateForecast()
+    self.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
+    self.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
     if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
-    FitName(row, name)
+    self:FitName(name)
     local tc = threat or OFF
-    if not pcall(row.threat.SetColorTexture, row.threat, tc[1], tc[2], tc[3]) then
-      row.threat:SetColorTexture(unpack(OFF))
+    if not pcall(self.threat.SetColorTexture, self.threat, tc[1], tc[2], tc[3]) then
+      self.threat:SetColorTexture(unpack(OFF))
     end
-    row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
+    self.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
   end
-  for k, tex in ipairs(row.hots) do
+  for k, tex in ipairs(self.hots) do
     if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
       tex:Show()
       tex.exp = exps and exps[k]
@@ -306,5 +307,4 @@ local function DrawRow(row, unit, fake, pickSel, seed)
 end
 
 -- exports
-ns.MakeRow, ns.LayoutRow, ns.BindRow, ns.BuildRow = MakeRow, LayoutRow, BindRow, BuildRow
-ns.UpdateHotForecast, ns.DrawRow = UpdateHotForecast, DrawRow
+ns.Row = Row

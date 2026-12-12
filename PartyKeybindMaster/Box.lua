@@ -1,7 +1,8 @@
 -- Party Keybind Master: Box (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local cycle, MINI_W, MakeRow, BindRow = ns.cycle, ns.MINI_W, ns.MakeRow, ns.BindRow
+local Row = ns.Row
+local cycle, MINI_W = ns.cycle, ns.MINI_W
 
 local box = CreateFrame("Frame", nil, UIParent)
 box:SetSize(MINI_W, 118)
@@ -25,7 +26,7 @@ for i = 1, 5 do
   SecureHandlerSetFrameRef(cycle, "r" .. i, slot)
   ClickCastFrames = ClickCastFrames or {}
   ClickCastFrames[slot] = true
-  local row = MakeRow(slot)
+  local row = Row.New(slot)
   slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
     if S.testing then S.picked, S.pickedG = i, cycle:GetAttribute("group") or 1; ns.Show() end
   end)
@@ -38,7 +39,7 @@ bg:SetPoint("BOTTOM", box, "BOTTOM")
 bg:SetPoint("LEFT", rows[1].slot, "LEFT", -2, 0)
 bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
 
-function ns.BindRowAt(i) BindRow(rows[i]) end
+function ns.BindRowAt(i) if rows[i] then rows[i]:Bind() end end
 for i, row in ipairs(rows) do
   row.slot:HookScript("OnAttributeChanged", function(_, name) if name == "unit" then ns.BindRowAt(i) end end)
 end

@@ -1,14 +1,14 @@
 -- Party Keybind Master: Raid (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local cycle, MINI_W, Extra, MakeRow, cells, previewCells = ns.cycle, ns.MINI_W, ns.Extra, ns.MakeRow, ns.cells, ns.previewCells
-local RaidOn, MarkStyle, RaidVertical, LayoutRow, names, BindRow = ns.RaidOn, ns.MarkStyle, ns.RaidVertical, ns.LayoutRow, ns.names, ns.BindRow
-local BuildRow, DrawRow = ns.BuildRow, ns.DrawRow
+local Row = ns.Row
+local cycle, MINI_W, Extra, cells, previewCells = ns.cycle, ns.MINI_W, ns.Extra, ns.cells, ns.previewCells
+local RaidOn, MarkStyle, RaidVertical, names = ns.RaidOn, ns.MarkStyle, ns.RaidVertical, ns.names
 
 -- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
 -- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
 -- roster changes re-sort them even in combat; clicks, @mouseover and Clique work). Every cell is
--- built and drawn with the same MakeRow / LayoutRow / BuildRow / DrawRow as the box rows.
+-- built and drawn by the same Row class (Row.New, row:Layout/Build/Draw) as the box rows.
 -- See docs/PLAN-raid-frames.md.
 local raid -- the raid frames container (used by MOVE below)
 do
@@ -28,17 +28,17 @@ do
   local headers = {}
   local function InitCell(btn)
     if not btn or cells[btn] then return end
-    local row = MakeRow(btn)
+    local row = Row.New(btn)
     row.isCell = true
     cells[btn] = row
     ClickCastFrames = ClickCastFrames or {}
     ClickCastFrames[btn] = true
     if not InCombatLockdown() then btn:RegisterForClicks("AnyUp") end
     btn:HookScript("OnAttributeChanged", function(_, n)
-      if n == "unit" then BindRow(row); if ns.Show then ns.Show() end end
+      if n == "unit" then row:Bind(); if ns.Show then ns.Show() end end
     end)
-    LayoutRow(row)
-    if S.USE_CONTAINERS then pcall(BuildRow, row) end
+    row:Layout()
+    if S.USE_CONTAINERS then pcall(row.Build, row) end
   end
   for g = 1, 8 do
     local h = CreateFrame("Frame", "PKMRaidGroup" .. g, raid, "SecureGroupHeaderTemplate")
@@ -75,7 +75,7 @@ do
     local gg, i = math.floor((k - 1) / 5) + 1, (k - 1) % 5 + 1
     local btn = CreateFrame("Button", nil, preview)
     btn:SetSize(MINI_W - 4, CELL_H)
-    local row = MakeRow(btn)
+    local row = Row.New(btn)
     row.group, row.index = gg, i
     btn:SetScript("OnClick", function() -- click a fake cell: select its group and member
       if InCombatLockdown() then return end
@@ -176,14 +176,14 @@ do
         local fake = names[row.group] and names[row.group][row.index] or nil
         row.slot:SetShown(fake ~= nil)
         if fake then
-          DrawRow(row, nil, fake, row.group == S.pickedG and S.picked == row.index, k)
+          row:Draw(nil, fake, row.group == S.pickedG and S.picked == row.index, k)
           Note(row.group)
         end
       end
     else
       for btn, row in pairs(cells) do
         if btn:IsVisible() then
-          DrawRow(row, btn:GetAttribute("unit"), nil, false, 1)
+          row:Draw(btn:GetAttribute("unit"), nil, false, 1)
           for gg, h in ipairs(headers) do if btn:GetParent() == h then Note(gg) end end
         end
       end

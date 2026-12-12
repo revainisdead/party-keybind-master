@@ -26,7 +26,7 @@ fallback path, and on Classic-family clients the manual scan isn't blocked, so i
 
 ## Detection (done)
 
-`DetectGame()` near the top of `PartyKeybindMaster.lua`, decided once at load:
+`DetectGame()` in `Core.lua`, decided once at load:
 
 1. `select(4, GetBuildInfo())` between 16000 and 19999 → **Forever** (same test Grid2 uses).
 2. `WOW_PROJECT_ID == WOW_PROJECT_MAINLINE` → **Retail**.

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Code: split into files that share the addon namespace (Core, Spells, Auras, Secure, Row, Box, Marker,
+  Raid, Main, Settings, Probe, Events); the only globals left are the saved variables and the slash command.
+  Box rows and raid cells are `Row` objects (`Row.New`, `row:Layout/Build/Bind/Draw`).
 - HEAL FORECAST now shows your HoTs' remaining healing (bright green, from the tooltip amount at cast,
   counting down), then the game's incoming heals (pale green).
 - RAID LAYOUT: members always stack inside a group; VERTICAL (default) = group stacks under each other, HORIZONTAL = side by side.
