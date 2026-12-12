@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- HoT TIMERS setting (Detail section): NUMBERS or CLOCK SWIPE (the default UI's dark sweep).
+  Numbers are plain again ("12", not "12s").
+- Threat strip by threat % on the mob: gray under 50, yellow 50+, orange 75+ (about to turn), red 100+.
 - Game client detection: the /pkm window shows a badge (WoW Forever, Retail, Classic, SoD, Hardcore,
   Anniversary, TBC, Wrath, Cata, Mists). Green = tested there, amber = untested; probe output names it too.
 - HoT and priority icons in combat: matched by explicit all-rank spell IDs (as Grid2 does) instead of

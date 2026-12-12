@@ -7,7 +7,7 @@ globals = { "PKM_DB", "PKM_TestGroups", "PKM_Show", "PKM_Changed", "PKM_BoxMove"
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
-  "C_Seasons", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",
+  "C_Seasons", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",
   "WOW_PROJECT_BURNING_CRUSADE_CLASSIC", "WOW_PROJECT_WRATH_CLASSIC", "WOW_PROJECT_CATACLYSM_CLASSIC",
   "WOW_PROJECT_MISTS_CLASSIC", "C_UnitAuras", "ClearOverrideBindings", "CreateFrame", "GameTooltip", "GetNumGroupMembers",
   "GetNumSubgroupMembers", "GetRaidRosterInfo", "Grid2Frame", "InCombatLockdown", "IsAltKeyDown",

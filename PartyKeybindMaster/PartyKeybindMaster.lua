@@ -106,7 +106,14 @@ local CLASS_DISPELS = {
 local MAX_ICON = 5
 local ICON, ICON_STEP, TIMER_SIZE = 9, 10, 7 -- HoT icon size, spacing, countdown font (small: the bar stays visible)
 local DOT_ROOM = 12 -- space after the bar for the dispel square, on the dark background
-local THREAT = { [1] = { 1, 1, 0 }, [2] = { 1, 0.5, 0 }, [3] = { 1, 0, 0 } }
+-- Threat strip, by threat % on the mob: under 50 gray, 50+ yellow, 75+ orange (it will turn
+-- to you soon), 100+ red (it's on you, or more than on you)
+local THREAT = { low = { 0.5, 0.5, 0.5 }, yellow = { 1, 0.9, 0.1 }, orange = { 1, 0.5, 0 }, red = { 1, 0, 0 } }
+local function ThreatPctColor(p)
+  if p >= 100 then return THREAT.red elseif p >= 75 then return THREAT.orange
+  elseif p >= 50 then return THREAT.yellow end
+  return THREAT.low
+end
 local OFF = { 0.15, 0.15, 0.15 }
 
 local rows = {}
@@ -169,6 +176,11 @@ for i = 1, 5 do
     t.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
     t.timer:SetPoint("CENTER", t, "CENTER", 1, 0)
     t.timer:SetDrawLayer("OVERLAY", 7)
+    t.cd = CreateFrame("Cooldown", nil, bar, "CooldownFrameTemplate") -- clock swipe style
+    t.cd:SetAllPoints(t)
+    t.cd:SetDrawEdge(false)
+    t.cd:SetHideCountdownNumbers(true)
+    t.cd:Hide()
     row.hots[k] = t
   end
   -- selected = green outline drawn on top of everything in the row
@@ -195,6 +207,7 @@ local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
 local function IndicatorsOn() return Detail() ~= "clean" end
 local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
 local function HotsMax() return Detail() == "full" and 5 or 3 end
+local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 local function ShowBox() return not PKM_DB or PKM_DB.show ~= "pointer" end
 local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle or "box" end
@@ -366,9 +379,47 @@ end
 local blockedPass = {}
 local function ResetBlockedPasses() wipe(blockedPass) end
 
+-- Which mob to measure threat on: your target if it's hostile, else the member's own target
+local function ThreatMob(unit)
+  if UnitExists("target") and UnitCanAttack("player", "target") then return "target" end
+  local t = unit .. "target"
+  if UnitExists(t) and UnitCanAttack("player", t) then return t end
+end
+local threatCurve
+-- Threat color for a group member, or nil (no threat to show). If the game hides the
+-- percentage, a color curve still colors it without us reading the number.
+local function ThreatColor(unit)
+  local mob = Check(function() return ThreatMob(unit) end, nil)
+  if mob and UnitDetailedThreatSituation then
+    local ok, tanking, _, pct = pcall(UnitDetailedThreatSituation, unit, mob)
+    if ok then
+      if tanking ~= nil and Plain(tanking) and tanking then return THREAT.red end
+      if pct ~= nil and Plain(pct) then return ThreatPctColor(pct) end
+      if pct ~= nil and C_CurveUtil then
+        local okc, r, g, b = pcall(function()
+          if not threatCurve then
+            threatCurve = C_CurveUtil.CreateColorCurve()
+            threatCurve:SetType(Enum.LuaCurveType.Step)
+            for _, pt in ipairs({ { 0, THREAT.low }, { 50, THREAT.yellow }, { 75, THREAT.orange }, { 100, THREAT.red } }) do
+              threatCurve:AddPoint(pt[1], CreateColor(pt[2][1], pt[2][2], pt[2][3], 1))
+            end
+          end
+          return threatCurve:Evaluate(pct):GetRGB()
+        end)
+        if okc then return { r, g, b } end
+      end
+    end
+  end
+  -- no mob to measure: the game's overall status (1 = above the tank, 2-3 = tanking)
+  local st = UnitThreatSituation and UnitThreatSituation(unit)
+  if st == nil or not Plain(st) then return nil end
+  if st >= 2 then return THREAT.red elseif st == 1 then return THREAT.orange end
+  return nil
+end
+
 local function Scan(unit, log)
   local pri, mine, others, kinds = {}, {}, {}, {}
-  local function Add(list, icon, exp) list[#list + 1] = { icon, exp } end
+  local function Add(list, icon, exp, dur) list[#list + 1] = { icon, exp, dur } end
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
   local seen = {}
@@ -389,8 +440,8 @@ local function Scan(unit, log)
       if not found then break end
       if id ~= nil and Plain(id) then seen[id] = true end
       if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
-      elseif IsPri(name) then Add(pri, icon, exp); Note("mine", i, name, source, dur, "SHOWN as priority")
-      elseif ShortOrExempt(name, dur) then Add(mine, icon, exp); Note("mine", i, name, source, dur, "SHOWN as yours")
+      elseif IsPri(name) then Add(pri, icon, exp, dur); Note("mine", i, name, source, dur, "SHOWN as priority")
+      elseif ShortOrExempt(name, dur) then Add(mine, icon, exp, dur); Note("mine", i, name, source, dur, "SHOWN as yours")
       else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
     end
   end)
@@ -404,10 +455,10 @@ local function Scan(unit, log)
       if dup or castByMe then
         Note("all", i, name, source, dur, dup and "already counted above" or "skipped: yours, self-only")
       elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
-      elseif IsPri(name) then Add(pri, icon, exp); Note("all", i, name, source, dur, "SHOWN as priority")
+      elseif IsPri(name) then Add(pri, icon, exp, dur); Note("all", i, name, source, dur, "SHOWN as priority")
       elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
       elseif hot == false then Note("all", i, name, source, dur, "skipped: not a HoT or shield")
-      elseif ShortOrExempt(name, dur) then Add(others, icon, exp); Note("all", i, name, source, dur, "SHOWN as someone else's")
+      elseif ShortOrExempt(name, dur) then Add(others, icon, exp, dur); Note("all", i, name, source, dur, "SHOWN as someone else's")
       else Note("all", i, name, source, dur, "skipped: longer than 60s") end
     end
   end)
@@ -430,9 +481,9 @@ local function Scan(unit, log)
   local npri = #pri
   for _, e in ipairs(mine) do pri[#pri + 1] = e end
   for _, e in ipairs(others) do pri[#pri + 1] = e end
-  local icons, exps = {}, {}
-  for k, e in ipairs(pri) do icons[k], exps[k] = e[1], e[2] end
-  return icons, kinds, npri, exps
+  local icons, exps, durs = {}, {}, {}
+  for k, e in ipairs(pri) do icons[k], exps[k], durs[k] = e[1], e[2], e[3] end
+  return icons, kinds, npri, exps, durs
 end
 
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
@@ -475,6 +526,18 @@ local function TimerOptions() -- countdown text: white, yellow at 6s, red at 3s
     curve:AddPoint(3, CreateColor(1, 0.9, 0.2, 1))
     curve:AddPoint(6, CreateColor(1, 1, 1, 1))
     timerOptions = { textColor = { curve = curve, property = Enum.DurationTextBindingProperty.RemainingDuration } }
+    -- plain "12", "3", "2m": the game's default format adds an "s" (Grid2 sets a formatter too)
+    if C_StringUtil and C_StringUtil.CreateNumericRuleFormatter then
+      local ok, f = pcall(function()
+        local fmt = C_StringUtil.CreateNumericRuleFormatter()
+        fmt:SetBreakpoints({
+          { threshold = 0, format = "%.0f", step = 1 },
+          { threshold = 60, format = "%.0fm", step = 1, components = { { div = 60 } } },
+        })
+        return fmt
+      end)
+      if ok then timerOptions.textFormatter = f end
+    end
   end
   return timerOptions
 end
@@ -502,7 +565,21 @@ local function InitIcon(b, gold)
     b.timer:SetPoint("CENTER", 1, 0)
     b.timer:SetMaxLines(1)
   end
-  b:SetDurationText(b.timer, TimerOptions())
+  -- countdown: numbers on the icon, or the default UI's clock swipe (dark, clearing clockwise)
+  if TimerStyle() == "swipe" then
+    b.cd = b.cd or CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    b.cd:SetAllPoints(b.icon)
+    b.cd:SetDrawEdge(false)
+    b.cd:SetHideCountdownNumbers(true)
+    b.cd:Show()
+    b:ClearDurationText()
+    b.timer:Hide()
+    b:SetDurationCooldown(b.cd)
+  else
+    if b.cd then b.cd:Hide(); b:ClearDurationCooldown() end
+    b.timer:Show()
+    b:SetDurationText(b.timer, TimerOptions())
+  end
 end
 
 local function InitDot(b, colorMap)
@@ -695,10 +772,10 @@ local function Draw()
   for i, row in ipairs(rows) do
     local unit = buttons[i]:GetAttribute("unit")
     local fake = testing and names[g] and names[g][i]
-    local name, class, hp, max, selected, hots, kinds, threat, npri, exps
+    local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs
     if fake then
       name, class, hp, max = fake[1], fake[2], fake[3], 100
-      threat = fake[6]
+      threat = fake[6] and ThreatPctColor(fake[6])
       -- test icons: "path" or { "path", true } for a priority buff
       hots, npri = {}, 0
       local hl = PKM_DB and PKM_DB.priorityBuffs
@@ -718,11 +795,10 @@ local function Draw()
       selected = UnitIsUnit(unit, "target")
       if not Plain(selected) then selected = false end
       if (ind or mode ~= "off") and not USE_CONTAINERS then
-        local ok, h, k, np, ex = pcall(Scan, unit)
-        if ok then hots, kinds, npri, exps = h, k, np, ex end
+        local ok, h, k, np, ex, du = pcall(Scan, unit)
+        if ok then hots, kinds, npri, exps, durs = h, k, np, ex, du end
       end
-      local th = ind and UnitThreatSituation and UnitThreatSituation(unit)
-      if th and Plain(th) then threat = th end
+      if ind then threat = ThreatColor(unit) end
     end
     local shown = name ~= nil
     row.bar:SetShown(shown)
@@ -738,7 +814,10 @@ local function Draw()
       if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
       row.name:SetText(name)
       PlaceIcons(row)
-      row.threat:SetColorTexture(unpack(THREAT[threat or 0] or OFF))
+      local tc = threat or OFF
+      if not pcall(row.threat.SetColorTexture, row.threat, tc[1], tc[2], tc[3]) then
+        row.threat:SetColorTexture(unpack(OFF))
+      end
       row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
     end
     for k, tex in ipairs(row.hots) do
@@ -746,10 +825,12 @@ local function Draw()
         tex:Show()
         tex.gold:SetShown(k <= (npri or 0))
         tex.exp = exps and exps[k]
+        tex.dur = durs and durs[k]
       else
         tex:Hide()
         tex.gold:Hide()
         tex.exp = nil
+        tex.cd:Hide()
       end
     end
   end
@@ -778,7 +859,20 @@ function PKM_Timers()
           return exp - now
         end, nil)
       end
-      if left and left > 0 then
+      local swipe = TimerStyle() == "swipe"
+      if swipe and left and left > 0 then
+        tex.timer:Hide()
+        local exp, dur = tex.exp, tex.dur
+        local ok = pcall(function()
+          if exp < 0 then -- TEST loop of -exp seconds
+            tex.cd:SetCooldown(now - (now % -exp), -exp)
+          elseif dur and dur > 0 then
+            tex.cd:SetCooldown(exp - dur, dur)
+          else error("no duration") end
+        end)
+        tex.cd:SetShown(ok)
+      elseif left and left > 0 then
+        tex.cd:Hide()
         if left >= 60 then tex.timer:SetText(math.ceil(left / 60) .. "m")
         else tex.timer:SetText(left < 10 and math.ceil(left) or math.floor(left + 0.5)) end
         if left <= 3 then tex.timer:SetTextColor(1, 0.3, 0.3)
@@ -787,13 +881,14 @@ function PKM_Timers()
         tex.timer:Show()
       else
         tex.timer:Hide()
+        tex.cd:Hide()
       end
     end
   end
 end
 
 local watch = CreateFrame("Frame")
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
@@ -1107,6 +1202,29 @@ Rect(priBtn.art, 28, 2, 12, 12, { 0.55, 0.75, 1 })
 priBtn.label:ClearAllPoints()
 priBtn.label:SetPoint("LEFT", priBtn.art, "RIGHT", 10, 0)
 priBtn:SetScript("OnClick", function() PKM_DB.priorityBuffs = not PKM_DB.priorityBuffs; PKM_Changed() end)
+-- Sub-toggle: how a HoT shows its time left. Picture = an icon with "8" or a half swipe.
+local timerBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "How HoT icons show time left: a number, or the default UI's clock swipe (dark, clearing clockwise).")
+timerBtn:SetPoint("TOPLEFT", 0, -122)
+timerBtn.art:ClearAllPoints()
+timerBtn.art:SetPoint("LEFT", 8, 0)
+timerBtn.art:SetSize(40, 16)
+Rect(timerBtn.art, 12, 1, 14, 14, { 0.55, 0.75, 1 })
+timerBtn.num = timerBtn.art:CreateFontString(nil, "OVERLAY")
+timerBtn.num:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
+timerBtn.num:SetPoint("TOPLEFT", 12, -1)
+timerBtn.num:SetSize(14, 14)
+timerBtn.num:SetText("8")
+timerBtn.swipe = {
+  Rect(timerBtn.art, 12, 1, 7, 14, { 0, 0, 0 }, 0.7),  -- left half dark
+  Rect(timerBtn.art, 19, 8, 7, 7, { 0, 0, 0 }, 0.7),   -- bottom-right quarter dark
+}
+timerBtn.label:ClearAllPoints()
+timerBtn.label:SetPoint("LEFT", timerBtn.art, "RIGHT", 10, 0)
+timerBtn:SetScript("OnClick", function()
+  PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
+  PKM_Changed()
+end)
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
@@ -1294,10 +1412,11 @@ ltitle:SetText("COLOR KEY")
 local KEY = {
   { head = "Selected" },
   { c = { 0, 1, 0 }, t = "Green outline = targeted" },
-  { head = "Thin strip on left: threat" },
-  { c = THREAT[1], t = "Yellow: pulling ahead of tank" },
-  { c = THREAT[2], t = "Orange: tanking, shaky" },
-  { c = THREAT[3], t = "Red: tanking, solid" },
+  { head = "Thin strip on left: threat on the mob" },
+  { c = THREAT.low, t = "Gray: under 50%" },
+  { c = THREAT.yellow, t = "Yellow: 50-75%" },
+  { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
+  { c = THREAT.red, t = "Red: 100%+, it's on them" },
   { head = "Square at the end: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
@@ -1344,7 +1463,13 @@ UpdateUI = function()
   for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
   Paint(testBtn, COLORS.test, testing)
   priBtn:SetShown(IndicatorsOn())
-  detail:SetHeight(IndicatorsOn() and 120 or 84)
+  timerBtn:SetShown(IndicatorsOn())
+  detail:SetHeight(IndicatorsOn() and 154 or 84)
+  Paint(timerBtn, COLORS.detail, true)
+  local sw = TimerStyle() == "swipe"
+  timerBtn.label:SetText("HoT TIMERS: " .. (sw and "CLOCK SWIPE" or "NUMBERS"))
+  timerBtn.num:SetShown(not sw)
+  for _, t in ipairs(timerBtn.swipe) do t:SetShown(sw) end
   Paint(priBtn, COLORS.detail, PKM_DB.priorityBuffs)
   priBtn.label:SetText("HIGHLIGHT PRIORITY BUFFS: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
   testBtn.label:SetText(testing and "TEST RAID: ON" or "TEST RAID: OFF")
