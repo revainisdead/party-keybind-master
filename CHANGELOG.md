@@ -5,7 +5,7 @@
   Anniversary, TBC, Wrath, Cata, Mists). Green = tested there, amber = untested; probe output names it too.
 - HoT and priority icons in combat: matched by explicit all-rank spell IDs (as Grid2 does) instead of
   Blizzard's RAID_IN_COMBAT category, which dropped Classic HoTs as soon as combat started.
-- Dispel indicator is a round dot at the start of the health bar, before the name.
+- Dispel indicator: a square after the health bar, on the dark background (gray = nothing to dispel).
 - MOVE: a full-box drag overlay (grab anywhere; right-click = done); the box locks itself in combat.
 - Initial project setup (repo layout, dev deploy script, plans).
 - Settings redesign: picture tiles in color-coded sections, few modes instead of many toggles
