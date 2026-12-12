@@ -214,43 +214,57 @@ local function IsPriority(name)
   return name ~= nil and Plain(name) and priorityNames[name] == true
 end
 
--- Buff i on unit -> name, icon, source, duration (nil when there are no more buffs)
-local function BuffAt(unit, i)
+-- Buff i on unit (with an aura filter) -> found, name, icon, source, duration, auraInstanceID
+local function BuffAt(unit, i, filter)
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   if getAura then
-    local a = getAura(unit, i, "HELPFUL")
+    local a = getAura(unit, i, filter)
     if not a then return end
-    return true, a.name, a.icon, a.sourceUnit, a.duration
+    return true, a.name, a.icon, a.sourceUnit, a.duration, a.auraInstanceID
   end
-  local n, ic, _, _, d, _, src = UnitBuff(unit, i)
+  local n, ic, _, _, d, _, src = UnitBuff(unit, i, filter)
   if not n then return end
-  return true, n, ic, src, d
+  return true, n, ic, src, d, nil
 end
 
--- Which bucket a buff goes in: "pri", "mine", "others", or nil + the reason it was skipped.
--- Scan and "/pkm probe auras" both use this, so the probe explains exactly what the box does.
-local function Classify(name, icon, source, dur, wantOthers)
-  if icon == nil then return nil, "no icon" end
-  if PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false) then return "pri" end
-  -- HoTs and shields are short; my 30-minute raid buffs are not
-  local short = Check(function() return dur and dur > 0 and dur <= 60 end, true)
-  if not short then return nil, "longer than 60s (or permanent)" end
-  if Check(function() return source == "player" end, false) then return "mine" end
-  if wantOthers then return "others" end
-  return nil, "not cast by you (Healer shows only yours)"
+local function IsShort(dur) -- HoTs and shields are short; 30-minute raid buffs are not
+  return Check(function() return dur and dur > 0 and dur <= 60 end, true)
+end
+local function IsPri(name)
+  return PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false)
 end
 
-local function Scan(unit)
+-- Two passes, so we never have to read who cast a buff (this client can hide that):
+--  1) "HELPFUL|PLAYER|RAID": the game itself returns only buffs YOU cast that can go on
+--     other players. HoTs and shields yes; racials and other self-only buffs no.
+--  2) "HELPFUL": everything, for priority buffs from anyone and (Full detail) others' HoTs.
+-- log(pass, index, name, source, dur, verdict) is only used by /pkm probe auras.
+local function Scan(unit, log)
   local pri, mine, others, kinds = {}, {}, {}, {}
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
+  local seen = {}
+  local function Note(...) if log then log(...) end end
   for i = 1, 40 do
-    local found, name, icon, source, dur = BuffAt(unit, i)
+    local found, name, icon, source, dur, id = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
     if not found then break end
-    local bucket = Classify(name, icon, source, dur, wantOthers)
-    if bucket == "pri" then pri[#pri + 1] = icon
-    elseif bucket == "mine" then mine[#mine + 1] = icon
-    elseif bucket == "others" then others[#others + 1] = icon end
+    if id ~= nil and Plain(id) then seen[id] = true end
+    if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
+    elseif IsPri(name) then pri[#pri + 1] = icon; Note("mine", i, name, source, dur, "SHOWN as priority")
+    elseif IsShort(dur) then mine[#mine + 1] = icon; Note("mine", i, name, source, dur, "SHOWN as yours")
+    else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
+  end
+  for i = 1, 40 do
+    local found, name, icon, source, dur, id = BuffAt(unit, i, "HELPFUL")
+    if not found then break end
+    local castByMe = Check(function() return source == "player" end, false)
+    if (id ~= nil and Plain(id) and seen[id]) or castByMe then
+      Note("all", i, name, source, dur, castByMe and not seen[id] and "skipped: yours, self-only" or "already counted above")
+    elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
+    elseif IsPri(name) then pri[#pri + 1] = icon; Note("all", i, name, source, dur, "SHOWN as priority")
+    elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
+    elseif IsShort(dur) then others[#others + 1] = icon; Note("all", i, name, source, dur, "SHOWN as someone else's")
+    else Note("all", i, name, source, dur, "skipped: longer than 60s") end
   end
   for i = 1, 40 do
     local kind
@@ -1035,7 +1049,7 @@ local function Probe(unit)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
--- /pkm probe auras [unit]: every buff on the unit, its raw fields, and what the box does with it
+-- /pkm probe auras [unit]: runs the real buff scan and prints what it did with each buff
 local function ProbeAuras(unit)
   unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
   local function Show(v)
@@ -1043,24 +1057,19 @@ local function ProbeAuras(unit)
     if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
     return tostring(v)
   end
-  local wantOthers = HotsMode() == "all"
   print("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
     .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
-  local shown = 0
-  for i = 1, 40 do
-    local ok, found, name, icon, source, dur = pcall(BuffAt, unit, i)
-    if not ok then print("  #" .. i .. " |cffff5555error reading buff:|r " .. tostring(found)); break end
-    if not found then break end
-    local okC, bucket, why = pcall(Classify, name, icon, source, dur, wantOthers)
-    local verdict
-    if not okC then verdict = "|cffff5555error: " .. tostring(bucket) .. "|r"
-    elseif bucket then
-      shown = shown + 1
-      verdict = "|cff55ff55SHOWN|r as " .. bucket .. (shown > HotsMax() and " |cffffaa00(but past max icons)|r" or "")
-    else verdict = "|cff999999skipped:|r " .. why end
-    print(("  #%d %s  src=%s dur=%s  -> %s"):format(i, Show(name), Show(source), Show(dur), verdict))
-  end
-  if shown == 0 then print("  (no buffs shown on the box for this unit)") end
+  local printed = {}
+  local ok, e = pcall(Scan, unit, function(pass, i, name, source, dur, verdict)
+    if not printed[pass] then
+      printed[pass] = true
+      print(pass == "mine" and " Yours (game-filtered):" or " All buffs:")
+    end
+    local color = verdict:find("^SHOWN") and "|cff55ff55" or "|cff999999"
+    print(("  #%d %s  src=%s dur=%s -> %s%s|r"):format(i, Show(name), Show(source), Show(dur), color, verdict))
+  end)
+  if not ok then print("  |cffff5555scan error:|r " .. tostring(e)) end
+  if not printed.mine then print(" Yours (game-filtered): none") end
 end
 
 SlashCmdList.PKM = function(msg)

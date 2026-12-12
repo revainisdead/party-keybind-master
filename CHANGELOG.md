@@ -11,6 +11,9 @@
   (shown for Healer/Full, on by default). Own list, matched by name.
 - Target macros: CREATE TARGET MACROS makes "PKM 1"-"PKM 5" (/click PKM1-5) in one click (account
   macros, or per-character if full); then drag the 1-5 tiles from settings onto your bar.
+- HoT icons: "yours" now comes from the game's own HELPFUL|PLAYER|RAID filter, so they show even when
+  the client hides who cast a buff; self-only buffs (racials) no longer take icon slots.
+- /pkm probe auras: shows each buff and why the box shows or skips it.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
