@@ -95,10 +95,6 @@ for i = 1, 5 do
     end
   end)
   slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  slot:RegisterForDrag("LeftButton") -- dragging a row moves the box while it's unlocked
-  slot:SetScript("OnDragStart", function() PKM_BoxMove(true) end)
-  slot:SetScript("OnDragStop", function() PKM_BoxMove(false) end)
-  slot:HookScript("OnMouseUp", function() PKM_BoxMove(false) end)
   row.threat = slot:CreateTexture(nil, "ARTWORK")
   row.threat:SetSize(4, 16)
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
@@ -1232,6 +1228,7 @@ for _, e in ipairs(KEY) do
 end
 
 local unlocked = false
+local SetUnlocked
 UpdateUI = function()
   if not PKM_DB then return end
   for _, s in ipairs(sections) do
@@ -1471,6 +1468,7 @@ events:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_REGEN_DISABLED" then
     -- fires just before lockdown: drop test mode so real targeting works
     if waiting then StopWaiting() end
+    if unlocked then SetUnlocked(false) end -- the drag overlay would block row clicks in a fight
     testing = false
   end
   ApplyLayout()
@@ -1502,19 +1500,35 @@ mover:SetScript("OnUpdate", function()
   if not IsMouseButtonDown("LeftButton") or InCombatLockdown() then PKM_BoxMove(false) end
 end)
 
-local function SetUnlocked(on)
+-- While unlocked, one plain overlay covers the whole box and takes every click, so it
+-- doesn't matter what's underneath (rows, icons, gaps). Moving starts on mouse-down.
+local handle = CreateFrame("Frame", nil, box)
+handle:SetAllPoints()
+handle:SetFrameLevel(box:GetFrameLevel() + 50)
+handle:EnableMouse(true)
+handle:Hide()
+local handleTint = handle:CreateTexture(nil, "OVERLAY")
+handleTint:SetAllPoints()
+handleTint:SetColorTexture(0.1, 0.8, 0.1, 0.3)
+local handleText = handle:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+handleText:SetPoint("CENTER")
+handleText:SetText("DRAG TO MOVE\n|cffaaaaaaright-click: done|r")
+handle:SetScript("OnMouseDown", function(_, button)
+  if button == "LeftButton" then PKM_BoxMove(true) end
+end)
+handle:SetScript("OnMouseUp", function(_, button)
+  if button == "RightButton" then SetUnlocked(false) else PKM_BoxMove(false) end
+end)
+
+function SetUnlocked(on)
+  if on and InCombatLockdown() then return end
   if not on then PKM_BoxMove(false) end
   unlocked = on
-  if not InCombatLockdown() then box:EnableMouse(on) end
-  bg:SetColorTexture(0, on and 0.35 or 0, 0, 0.7) -- green tint = movable
+  handle:SetShown(on)
   if ui:IsShown() then UpdateUI() end
 end
 box:SetMovable(true)
 box:SetClampedToScreen(true)
-box:RegisterForDrag("LeftButton")
-box:SetScript("OnDragStart", function() PKM_BoxMove(true) end)
-box:SetScript("OnDragStop", function() PKM_BoxMove(false) end)
-box:SetScript("OnMouseUp", function() PKM_BoxMove(false) end)
 moveBtn:SetScript("OnClick", function() SetUnlocked(not unlocked) end)
 SetUnlocked(false)
 
