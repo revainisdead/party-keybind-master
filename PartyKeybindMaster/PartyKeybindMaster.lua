@@ -227,7 +227,7 @@ bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
 
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
 --   show:   box / pointer / both       detail: clean / healer / full
---   pointerStyle: arrow (default) / outline
+--   pointerMark: box (default, green outline) / arrow
 local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
 local function IndicatorsOn() return Detail() ~= "clean" end
 local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
@@ -236,7 +236,7 @@ local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 local function ShowBox() return not PKM_DB or PKM_DB.show ~= "pointer" end
 local function PointerStyle()
-  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle == "outline" and "outline" or "arrow" end
+  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
   return "off"
 end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -767,11 +767,11 @@ edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(
 edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
 edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(2)
 edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(2)
--- Arrow right of the Grid2 frames, level with the group, pointing left at it (Blizzard's green
+-- Arrow (ARROW style): small, just right of the group, pointing left at it (Blizzard's green
 -- down-arrow, turned). Placed in UpdateMarker.
 local arrow = marker:CreateTexture(nil, "OVERLAY")
 arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Green")
-arrow:SetSize(26, 26)
+arrow:SetSize(14, 14) -- small: it sits in the gap next to the group
 
 local function SameUnit(a, b)
   if a == b then return true end
@@ -789,12 +789,10 @@ local function UpdateMarker()
   else
     for i = 1, 5 do units[#units + 1] = buttons[i]:GetAttribute("unit") end
   end
-  local l, r, t, b, allR
+  local l, r, t, b
   local ps = UIParent:GetEffectiveScale()
   for frame, fu in pairs(frames) do
     if fu and frame:IsVisible() and frame:GetLeft() then
-      local right = frame:GetRight() * frame:GetEffectiveScale() / ps
-      allR = allR and math.max(allR, right) or right
       for _, u in ipairs(units) do
         if SameUnit(fu, u) then
           local k = frame:GetEffectiveScale() / ps
@@ -812,11 +810,11 @@ local function UpdateMarker()
   marker:ClearAllPoints()
   marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 3, b - 3)
   marker:SetSize(r - l + 6, t - b + 6)
-  for _, e in ipairs(edges) do e:SetShown(mode == "outline") end
-  -- arrow: right of ALL the Grid2 frames (so never on a neighbour), level with this group
+  for _, e in ipairs(edges) do e:SetShown(mode == "box") end
+  -- arrow: small, in the gap just right of this group, pointing left at it
   arrow:ClearAllPoints()
   arrow:SetRotation(-math.pi / 2)
-  arrow:SetPoint("LEFT", marker, "RIGHT", (allR or r) - r - 2, 0)
+  arrow:SetPoint("LEFT", marker, "RIGHT", -3, 0) -- touching the group's right edge
   arrow:SetShown(mode == "arrow")
   marker:Show()
 end
@@ -1131,8 +1129,8 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
 end
 local ART = {
   box     = function(f) MiniBox(f, 19, 30) end,
-  pointer = function(f) RaidGrid(f, 10, 5, "arrow") end,
-  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 30, 3, "arrow") end,
+  pointer = function(f) RaidGrid(f, 13, 5, "box") end,
+  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 30, 4, "box") end,
   clean   = function(f) Row(f, false, 0) end,
   healer  = function(f) Row(f, true, 2) end,
   full    = function(f) Row(f, true, 4) end,
@@ -1306,9 +1304,9 @@ fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Ch
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
-  { value = "arrow", label = "ARROW", tip = "Green arrow to the right of your raid frames, level with the group." },
-  { value = "outline", label = "OUTLINE", tip = "Green outline around the group." },
-}, "pointerStyle")
+  { value = "box", art = "outline", label = "BOX", tip = "Green box around the group." },
+  { value = "arrow", label = "ARROW", tip = "Small green arrow just right of the group, pointing at it." },
+}, "pointerMark")
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
@@ -1930,7 +1928,8 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.scale = PKM_DB.scale or 1
   PKM_DB.show = PKM_DB.show or "box"
   PKM_DB.detail = PKM_DB.detail or "healer"
-  PKM_DB.pointerStyle = PKM_DB.pointerStyle == "outline" and "outline" or "arrow"
+  PKM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
+  PKM_DB.pointerMark = PKM_DB.pointerMark == "arrow" and "arrow" or "box"
   if PKM_DB.priorityBuffs == nil then PKM_DB.priorityBuffs = true end
   if not PKM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
