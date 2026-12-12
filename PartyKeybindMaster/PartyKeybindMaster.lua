@@ -128,6 +128,11 @@ for i = 1, 5 do
     t.gold:SetPoint("BOTTOMRIGHT", t, 1, -1)
     t.gold:SetColorTexture(1, 0.82, 0, 1)
     t.gold:Hide()
+    -- seconds left, drawn on the icon; yellow then red as it runs out (refresh soon!)
+    t.timer = bar:CreateFontString(nil, "OVERLAY")
+    t.timer:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+    t.timer:SetPoint("CENTER", t, "CENTER", 1, 0)
+    t.timer:SetDrawLayer("OVERLAY", 7)
     row.hots[k] = t
   end
   -- selected = green outline drawn on top of everything in the row
@@ -201,18 +206,62 @@ local PRIORITY_IDS = {
   33206, -- Pain Suppression (TBC+)
   31224, -- Cloak of Shadows (TBC+)
 }
-local priorityNames
-local function IsPriority(name)
-  if not priorityNames then
-    priorityNames = {}
-    local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
-    for _, id in ipairs(PRIORITY_IDS) do
-      local ok, n = pcall(getName, id)
-      if ok and n then priorityNames[n] = true end
+-- HoTs and shields from every healing class. In Full detail, other players' short buffs
+-- only show if they're on this list (so Bloodlust, Power Infusion etc. don't eat icon slots).
+-- Your own buffs don't need the list: the game's PLAYER|RAID filter already picks them.
+local HOT_IDS = {
+  -- Druid
+  774,    -- Rejuvenation
+  8936,   -- Regrowth
+  33763,  -- Lifebloom
+  48438,  -- Wild Growth
+  102351, -- Cenarion Ward
+  155777, -- Rejuvenation (Germination)
+  -- Priest
+  139,    -- Renew
+  17,     -- Power Word: Shield
+  41635,  -- Prayer of Mending
+  47753,  -- Divine Aegis
+  77489,  -- Echo of Light
+  194384, -- Atonement
+  -- Shaman
+  61295,  -- Riptide
+  974,    -- Earth Shield
+  51945,  -- Earthliving
+  -- Paladin
+  53601,  -- Sacred Shield
+  53563,  -- Beacon of Light
+  114163, -- Eternal Flame
+  86273,  -- Illuminated Healing
+  -- Monk
+  119611, -- Renewing Mist
+  124682, -- Enveloping Mist
+  115175, -- Soothing Mist
+  -- Evoker
+  364343, -- Echo
+  366155, -- Reversion
+  355941, -- Dream Breath
+}
+
+-- Spell IDs -> set of spell names, built on first use. Names cover every rank and
+-- every client language; IDs this client doesn't have are skipped.
+local function NameSet(ids)
+  local set
+  return function(name)
+    if not set then
+      set = {}
+      local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+      for _, id in ipairs(ids) do
+        local ok, n = pcall(getName, id)
+        if ok and n then set[n] = true end
+      end
     end
+    if name == nil or not Plain(name) then return nil end -- unknown (hidden name)
+    return set[name] == true
   end
-  return name ~= nil and Plain(name) and priorityNames[name] == true
 end
+local inPriority, inHots = NameSet(PRIORITY_IDS), NameSet(HOT_IDS)
+local function IsPriority(name) return inPriority(name) == true end
 
 -- Buff i on unit (with an aura filter) -> found, name, icon, source, duration, auraInstanceID
 local function BuffAt(unit, i, filter)
@@ -220,11 +269,11 @@ local function BuffAt(unit, i, filter)
   if getAura then
     local a = getAura(unit, i, filter)
     if not a then return end
-    return true, a.name, a.icon, a.sourceUnit, a.duration, a.auraInstanceID
+    return true, a.name, a.icon, a.sourceUnit, a.duration, a.auraInstanceID, a.expirationTime
   end
-  local n, ic, _, _, d, _, src = UnitBuff(unit, i, filter)
+  local n, ic, _, _, d, exp, src = UnitBuff(unit, i, filter)
   if not n then return end
-  return true, n, ic, src, d, nil
+  return true, n, ic, src, d, nil, exp
 end
 
 local function IsShort(dur) -- HoTs and shields are short; 30-minute raid buffs are not
@@ -241,29 +290,33 @@ end
 -- log(pass, index, name, source, dur, verdict) is only used by /pkm probe auras.
 local function Scan(unit, log)
   local pri, mine, others, kinds = {}, {}, {}, {}
+  local function Add(list, icon, exp) list[#list + 1] = { icon, exp } end
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
   local seen = {}
   local function Note(...) if log then log(...) end end
   for i = 1, 40 do
-    local found, name, icon, source, dur, id = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
+    local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
     if not found then break end
     if id ~= nil and Plain(id) then seen[id] = true end
     if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
-    elseif IsPri(name) then pri[#pri + 1] = icon; Note("mine", i, name, source, dur, "SHOWN as priority")
-    elseif IsShort(dur) then mine[#mine + 1] = icon; Note("mine", i, name, source, dur, "SHOWN as yours")
+    elseif IsPri(name) then Add(pri, icon, exp); Note("mine", i, name, source, dur, "SHOWN as priority")
+    elseif IsShort(dur) then Add(mine, icon, exp); Note("mine", i, name, source, dur, "SHOWN as yours")
     else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
   end
   for i = 1, 40 do
-    local found, name, icon, source, dur, id = BuffAt(unit, i, "HELPFUL")
+    local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL")
     if not found then break end
     local castByMe = Check(function() return source == "player" end, false)
-    if (id ~= nil and Plain(id) and seen[id]) or castByMe then
-      Note("all", i, name, source, dur, castByMe and not seen[id] and "skipped: yours, self-only" or "already counted above")
+    local dup = id ~= nil and Plain(id) and seen[id]
+    local hot = Check(function() return inHots(name) end, nil) -- true / false / nil = name hidden
+    if dup or castByMe then
+      Note("all", i, name, source, dur, dup and "already counted above" or "skipped: yours, self-only")
     elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
-    elseif IsPri(name) then pri[#pri + 1] = icon; Note("all", i, name, source, dur, "SHOWN as priority")
+    elseif IsPri(name) then Add(pri, icon, exp); Note("all", i, name, source, dur, "SHOWN as priority")
     elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
-    elseif IsShort(dur) then others[#others + 1] = icon; Note("all", i, name, source, dur, "SHOWN as someone else's")
+    elseif hot == false then Note("all", i, name, source, dur, "skipped: not a HoT or shield")
+    elseif IsShort(dur) then Add(others, icon, exp); Note("all", i, name, source, dur, "SHOWN as someone else's")
     else Note("all", i, name, source, dur, "skipped: longer than 60s") end
   end
   for i = 1, 40 do
@@ -280,9 +333,11 @@ local function Scan(unit, log)
     if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
   end
   local npri = #pri
-  for _, ic in ipairs(mine) do pri[#pri + 1] = ic end
-  for _, ic in ipairs(others) do pri[#pri + 1] = ic end
-  return pri, kinds, npri
+  for _, e in ipairs(mine) do pri[#pri + 1] = e end
+  for _, e in ipairs(others) do pri[#pri + 1] = e end
+  local icons, exps = {}, {}
+  for k, e in ipairs(pri) do icons[k], exps[k] = e[1], e[2] end
+  return icons, kinds, npri, exps
 end
 
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
@@ -363,7 +418,7 @@ local function Draw()
   for i, row in ipairs(rows) do
     local unit = buttons[i]:GetAttribute("unit")
     local fake = testing and names[g] and names[g][i]
-    local name, class, hp, max, selected, hots, kinds, threat, npri
+    local name, class, hp, max, selected, hots, kinds, threat, npri, exps
     if fake then
       name, class, hp, max = fake[1], fake[2], fake[3], 100
       threat = fake[6]
@@ -374,6 +429,8 @@ local function Draw()
       for _, h in ipairs(fake[4] or {}) do
         if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
       end
+      exps = {}
+      for k in ipairs(hots) do exps[k] = -(5 + (i * 3 + k * 4) % 13) end -- negative = looping test timer
       kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
       if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
       selected = picked == i
@@ -384,8 +441,8 @@ local function Draw()
       selected = UnitIsUnit(unit, "target")
       if not Plain(selected) then selected = false end
       if ind or mode ~= "off" then
-        local ok, h, k, np = pcall(Scan, unit)
-        if ok then hots, kinds, npri = h, k, np end
+        local ok, h, k, np, ex = pcall(Scan, unit)
+        if ok then hots, kinds, npri, exps = h, k, np, ex end
       end
       local th = ind and UnitThreatSituation and UnitThreatSituation(unit)
       if th and Plain(th) then threat = th end
@@ -409,9 +466,11 @@ local function Draw()
       if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
         tex:Show()
         tex.gold:SetShown(k <= (npri or 0))
+        tex.exp = exps and exps[k]
       else
         tex:Hide()
         tex.gold:Hide()
+        tex.exp = nil
       end
     end
   end
@@ -425,6 +484,34 @@ cycle:HookScript("OnAttributeChanged", function(_, name)
   if name == "group" then picked = nil; PKM_Show() end
 end)
 
+-- Countdown numbers on HoT icons. exp > 0: the aura's expiration time.
+-- exp < 0: TEST mode, a looping fake timer of -exp seconds. Hidden values: no number.
+function PKM_Timers()
+  local now = GetTime()
+  for _, row in ipairs(rows) do
+    for _, tex in ipairs(row.hots) do
+      local left
+      if tex.exp and tex:IsShown() then
+        local exp = tex.exp
+        left = Check(function()
+          if exp < 0 then return -exp - (now % -exp) end
+          if exp == 0 then return nil end -- no expiry
+          return exp - now
+        end, nil)
+      end
+      if left and left > 0 then
+        tex.timer:SetText(left < 10 and math.ceil(left) or math.floor(left + 0.5))
+        if left <= 3 then tex.timer:SetTextColor(1, 0.3, 0.3)
+        elseif left <= 6 then tex.timer:SetTextColor(1, 0.9, 0.2)
+        else tex.timer:SetTextColor(1, 1, 1) end
+        tex.timer:Show()
+      else
+        tex.timer:Hide()
+      end
+    end
+  end
+end
+
 local watch = CreateFrame("Frame")
 for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE" }) do
   pcall(watch.RegisterEvent, watch, ev)
@@ -436,6 +523,7 @@ watch:SetScript("OnUpdate", function(_, elapsed)
   if acc < 0.2 then return end
   acc = 0
   if dirty then dirty = false; PKM_Show() else UpdateMarker() end
+  PKM_Timers()
 end)
 
 local function RefreshInner()
@@ -693,7 +781,7 @@ local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowBox)
 Choices(detail, {
   { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
   { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
-  { value = "full", label = "FULL", tip = "Like Healer, but shows up to 5 HoTs and shields from anyone." },
+  { value = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers (Renew, Riptide, Lifebloom...). Up to 5." },
 }, "detail")
 -- Sub-toggle, only when the box shows icons: big defensives first, gold frame
 local priBtn = Tile(detail, UI_W - 24, 30, "", nil,

@@ -13,6 +13,9 @@
   macros, or per-character if full); then drag the 1-5 tiles from settings onto your bar.
 - HoT icons: "yours" now comes from the game's own HELPFUL|PLAYER|RAID filter, so they show even when
   the client hides who cast a buff; self-only buffs (racials) no longer take icon slots.
+- HoT/shield list for every healing class (druid, priest, shaman, paladin, monk, evoker): Full detail
+  shows other healers' HoTs and shields only, not random short buffs.
+- Countdown seconds on every HoT icon; turns yellow at 6s and red at 3s. Test raid icons tick too.
 - /pkm probe auras: shows each buff and why the box shows or skips it.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
