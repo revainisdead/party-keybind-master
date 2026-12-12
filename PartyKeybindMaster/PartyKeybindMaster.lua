@@ -157,7 +157,6 @@ for i = 1, 5 do
   for k = 1, MAX_ICON do
     local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(ICON, ICON)
-    t:SetPoint("RIGHT", bar, "RIGHT", -2 - (k - 1) * ICON_STEP, 0)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
     t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
@@ -201,6 +200,24 @@ local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle or "box" end
   return "off"
 end
+-- HoT icons start right after the name's last letter (not pinned to the bar's end)
+local function PlaceIcons(row)
+  local maxw = row.nameMax or 60
+  local ok, sw = pcall(function()
+    local v = row.name:GetStringWidth()
+    if issecretvalue and issecretvalue(v) then return maxw end
+    return math.min(v, maxw)
+  end)
+  local x = 3 + (ok and sw or maxw) + 3
+  if row.iconClip then
+    row.iconClip:ClearAllPoints()
+    row.iconClip:SetPoint("LEFT", row.bar, "LEFT", x, 0)
+  end
+  for k, t in ipairs(row.hots) do
+    t:ClearAllPoints()
+    t:SetPoint("LEFT", row.bar, "LEFT", x + (k - 1) * ICON_STEP, 0)
+  end
+end
 local function ApplyLayout()
   local on = IndicatorsOn()
   for _, row in ipairs(rows) do
@@ -210,7 +227,10 @@ local function ApplyLayout()
     row.bar:SetPoint("LEFT", row.slot, "LEFT", on and 8 or 2, 0)
     row.name:ClearAllPoints()
     row.name:SetPoint("LEFT", row.bar, "LEFT", 3, 0)
-    row.name:SetWidth(w - 6 - (HotsMode() == "off" and 0 or HotsMax() * ICON_STEP))
+    -- longest the name may get; longer names end in "..." (the game truncates a fixed-width string)
+    row.nameMax = w - 8 - (HotsMode() == "off" and 0 or HotsMax() * ICON_STEP)
+    row.name:SetWidth(row.nameMax)
+    PlaceIcons(row)
   end
   if not InCombatLockdown() then box:SetScale(PKM_DB and PKM_DB.scale or 1) end -- box holds secure rows
 end
@@ -536,11 +556,10 @@ local function BuildContainers()
     row.iconC, row.dotC = nil, nil
     row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
     row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
-    row.iconClip:ClearAllPoints()
-    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -2, 0)
     row.iconClip:SetSize(maxn * ICON_STEP, ICON)
+    PlaceIcons(row)
     if mode ~= "off" then
-      local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
+      local c = NewContainer(row.iconClip, "TOPLEFT", 1)
       -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
       -- know Classic HoTs, so the icons vanished as soon as combat started.
       if hl then
@@ -716,7 +735,9 @@ local function Draw()
       row.bar:SetValue(hp)
       row.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
       row.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+      if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
       row.name:SetText(name)
+      PlaceIcons(row)
       row.threat:SetColorTexture(unpack(THREAT[threat or 0] or OFF))
       row.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
     end
