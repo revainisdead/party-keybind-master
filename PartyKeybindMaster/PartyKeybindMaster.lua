@@ -227,7 +227,7 @@ bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
 
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
 --   show:   box / pointer / both       detail: clean / healer / full
---   pointerStyle: box (outline) / arrow
+--   pointerStyle: arrow (default) / outline
 local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
 local function IndicatorsOn() return Detail() ~= "clean" end
 local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
@@ -236,7 +236,7 @@ local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 local function ShowBox() return not PKM_DB or PKM_DB.show ~= "pointer" end
 local function PointerStyle()
-  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle or "box" end
+  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return PKM_DB.pointerStyle == "outline" and "outline" or "arrow" end
   return "off"
 end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -767,11 +767,12 @@ edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(
 edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
 edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(2)
 edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(2)
-local arrow = marker:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-arrow:SetText(">")
-arrow:SetTextColor(0, 1, 0)
-arrow:SetScale(1.8)
-arrow:SetPoint("RIGHT", marker, "LEFT", -2, 0)
+-- Arrow left of the group, pointing at it (Blizzard's green down-arrow, turned to point right)
+local arrow = marker:CreateTexture(nil, "OVERLAY")
+arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Green")
+arrow:SetRotation(math.pi / 2)
+arrow:SetSize(26, 26)
+arrow:SetPoint("RIGHT", marker, "LEFT", 2, 0)
 
 local function SameUnit(a, b)
   if a == b then return true end
@@ -810,7 +811,7 @@ local function UpdateMarker()
   marker:ClearAllPoints()
   marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 3, b - 3)
   marker:SetSize(r - l + 6, t - b + 6)
-  for _, e in ipairs(edges) do e:SetShown(mode == "box") end
+  for _, e in ipairs(edges) do e:SetShown(mode == "outline") end
   arrow:SetShown(mode == "arrow")
   marker:Show()
 end
@@ -1125,8 +1126,8 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
 end
 local ART = {
   box     = function(f) MiniBox(f, 19, 30) end,
-  pointer = function(f) RaidGrid(f, 13, 5, "box") end,
-  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 30, 4, "box") end,
+  pointer = function(f) RaidGrid(f, 20, 5, "arrow") end,
+  both    = function(f) MiniBox(f, 0, 22); RaidGrid(f, 36, 3, "arrow") end,
   clean   = function(f) Row(f, false, 0) end,
   healer  = function(f) Row(f, true, 2) end,
   full    = function(f) Row(f, true, 4) end,
@@ -1300,8 +1301,8 @@ fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); PKM_Ch
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" end)
 Choices(pointer, {
-  { value = "box", art = "outline", label = "OUTLINE", tip = "Green outline around the group." },
   { value = "arrow", label = "ARROW", tip = "Green arrow beside the group." },
+  { value = "outline", label = "OUTLINE", tip = "Green outline around the group." },
 }, "pointerStyle")
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
@@ -1924,7 +1925,7 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.scale = PKM_DB.scale or 1
   PKM_DB.show = PKM_DB.show or "box"
   PKM_DB.detail = PKM_DB.detail or "healer"
-  PKM_DB.pointerStyle = PKM_DB.pointerStyle or "box"
+  PKM_DB.pointerStyle = PKM_DB.pointerStyle == "outline" and "outline" or "arrow"
   if PKM_DB.priorityBuffs == nil then PKM_DB.priorityBuffs = true end
   if not PKM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
