@@ -1681,6 +1681,162 @@ local function Probe(unit)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
+-- /pkm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
+-- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
+local healLog = { casts = 0, clog = 0, clogMine = 0 }
+local healWatch = CreateFrame("Frame")
+pcall(healWatch.RegisterUnitEvent, healWatch, "UNIT_SPELLCAST_SUCCEEDED", "player")
+healLog.clogRegistered = pcall(healWatch.RegisterEvent, healWatch, "COMBAT_LOG_EVENT_UNFILTERED")
+healWatch:SetScript("OnEvent", function(_, event, ...)
+  if event == "UNIT_SPELLCAST_SUCCEEDED" then
+    local _, castGUID, spellID = ...
+    healLog.casts = healLog.casts + 1
+    healLog.castSpell, healLog.castGUID, healLog.castTime = spellID, castGUID, GetTime()
+    healLog.castCombat = InCombatLockdown()
+    healLog.castTarget = UnitGUID and UnitGUID("target")
+  elseif event == "COMBAT_LOG_EVENT_UNFILTERED" and CombatLogGetCurrentEventInfo then
+    healLog.clog = healLog.clog + 1
+    pcall(function()
+      local _, sub, _, srcGUID, _, _, _, _, dstName, _, _, spellId, spellName, _, amount, overheal =
+        CombatLogGetCurrentEventInfo()
+      healLog.lastSub, healLog.lastSrc = sub, srcGUID -- raw, to see if the log hides these
+      if srcGUID ~= UnitGUID("player") then return end
+      healLog.clogMine = healLog.clogMine + 1
+      if sub == "SPELL_PERIODIC_HEAL" or sub == "SPELL_HEAL" then
+        healLog.tick = { sub = sub, id = spellId, name = spellName, amount = amount, over = overheal,
+          dst = dstName, t = GetTime(), combat = InCombatLockdown() }
+      end
+    end)
+  end
+end)
+
+local function ProbeHeals(unit)
+  unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+  local function Say(label, ok, v)
+    local state
+    if not ok then state = "|cffff5555error|r " .. tostring(v):sub(1, 90)
+    elseif v == nil then state = "|cff999999nil|r"
+    elseif issecretvalue and issecretvalue(v) then state = "|cffff5555SECRET|r"
+    else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
+    Out("  " .. label .. ": " .. state)
+  end
+  local function Try(label, f, ...) local ok, v = pcall(f, ...); Say(label, ok, v) end
+  local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
+  Out("|cff88ccffPKM heals probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+    .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
+  Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
+
+  Out(" Your casts (UNIT_SPELLCAST_SUCCEEDED):")
+  Out("  casts seen since login: " .. healLog.casts)
+  if healLog.casts > 0 then
+    Say("last spellID", true, healLog.castSpell)
+    Say("last castGUID", true, healLog.castGUID)
+    Say("target GUID at cast", true, healLog.castTarget)
+    Out("  last cast was " .. (healLog.castCombat and "IN combat" or "out of combat")
+      .. ", " .. math.floor(GetTime() - healLog.castTime) .. "s ago")
+  end
+
+  Out(" Combat log (SPELL_PERIODIC_HEAL):")
+  Has("can listen to the combat log", healLog.clogRegistered)
+  Out("  events seen: " .. healLog.clog .. ", from you: " .. healLog.clogMine)
+  if healLog.clog > 0 then
+    Say("last event type (any source)", true, healLog.lastSub)
+    Say("last event source GUID", true, healLog.lastSrc)
+  end
+  local t = healLog.tick
+  if t then
+    Out("  last heal of yours: " .. tostring(t.sub) .. ", " .. (t.combat and "IN combat" or "out of combat")
+      .. ", " .. math.floor(GetTime() - t.t) .. "s ago")
+    Say("spellId", true, t.id); Say("spell name", true, t.name); Say("amount", true, t.amount)
+    Say("overheal", true, t.over); Say("target name", true, t.dst)
+  else
+    Out("  |cff999999no heal of yours logged yet|r")
+  end
+
+  Out(" Your healing power and spells:")
+  Has("GetSpellBonusHealing", GetSpellBonusHealing)
+  if GetSpellBonusHealing then Try("GetSpellBonusHealing()", GetSpellBonusHealing) end
+  local known = {}
+  local isKnown = IsPlayerSpell or IsSpellKnown
+  if isKnown then
+    for _, id in ipairs(HOT_IDS) do
+      local ok, k = pcall(isKnown, id)
+      if ok and k then known[#known + 1] = id end
+    end
+  end
+  local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
+  local knownNames = {}
+  for _, id in ipairs(known) do knownNames[#knownNames + 1] = tostring(getName(id)) .. " " .. id end
+  Out("  HoT ranks you know: " .. (#knownNames > 0 and table.concat(knownNames, ", ") or "none found"))
+  local top = known[#known]
+  if top then
+    local desc = C_Spell and C_Spell.GetSpellDescription or GetSpellDescription
+    if desc then Try("description of " .. top, function() return (desc(top)):sub(1, 120) end) end
+  end
+
+  Out(" HoT aura on " .. unit .. " (your own):")
+  local byName = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
+  Has("C_UnitAuras.GetAuraDataBySpellName", byName)
+  local seenName = {}
+  for _, id in ipairs(known) do
+    local n = getName(id)
+    if n and not seenName[n] and byName then
+      seenName[n] = true
+      local ok, a = pcall(byName, unit, n, "HELPFUL|PLAYER")
+      if not ok then Say(n .. " by name", false, a)
+      elseif a then
+        Out("  " .. n .. ": found")
+        Try("   duration", function() return a.duration end)
+        Try("   expirationTime", function() return a.expirationTime end)
+        Try("   points[1] (tick amount?)", function() return a.points and a.points[1] end)
+        Try("   points[2]", function() return a.points and a.points[2] end)
+        Try("   timeMod", function() return a.timeMod end)
+      end
+    end
+  end
+  local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  if get then
+    local ok, a = pcall(get, unit, 1, "HELPFUL|PLAYER")
+    if not ok then Say("first own buff by index", false, a)
+    elseif a then
+      Try("first own buff: name", function() return a.name end)
+      Try("first own buff: points[1]", function() return a.points and a.points[1] end)
+    else Out("  first own buff by index: |cff999999none|r") end
+  end
+
+  Out(" Built-in heal prediction:")
+  Has("UnitGetIncomingHeals", UnitGetIncomingHeals)
+  if UnitGetIncomingHeals then
+    Try("UnitGetIncomingHeals(unit)", UnitGetIncomingHeals, unit)
+    Try("UnitGetIncomingHeals(unit, player)", UnitGetIncomingHeals, unit, "player")
+  end
+  Has("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs)
+  if UnitGetTotalAbsorbs then Try("UnitGetTotalAbsorbs", UnitGetTotalAbsorbs, unit) end
+  Has("CreateUnitHealPredictionCalculator", CreateUnitHealPredictionCalculator)
+  Has("UnitGetDetailedHealPrediction", UnitGetDetailedHealPrediction)
+  if CreateUnitHealPredictionCalculator then
+    local ok, calc = pcall(CreateUnitHealPredictionCalculator)
+    if ok and calc then
+      if UnitGetDetailedHealPrediction then
+        Try("UnitGetDetailedHealPrediction(unit, player, calc)", function()
+          UnitGetDetailedHealPrediction(unit, "player", calc); return "called"
+        end)
+      end
+      local mt = getmetatable(calc)
+      local idx = mt and type(mt.__index) == "table" and mt.__index or (type(calc) == "table" and calc) or {}
+      local methods = {}
+      for k, v in pairs(idx) do if type(v) == "function" then methods[#methods + 1] = k end end
+      table.sort(methods)
+      Out("  calculator methods: " .. (#methods > 0 and table.concat(methods, ", ") or "(none listed)"))
+      for _, m in ipairs(methods) do
+        if m:match("^Get") then Try("  calc:" .. m .. "()", function() return calc[m](calc) end) end
+      end
+    else
+      Say("CreateUnitHealPredictionCalculator()", false, calc)
+    end
+  end
+end
+
 -- /pkm probe auras [unit]: runs the real buff scan and prints what it did with each buff
 local function ProbeAuras(unit)
   unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
@@ -1709,6 +1865,7 @@ end
 SlashCmdList.PKM = function(msg)
   msg = (msg or ""):lower()
   local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+  if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
   if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
   if cmd == "probe" then return Copyable(Probe, arg) end
   if cmd ~= "" then -- unknown word: say so instead of silently opening the window
@@ -1716,6 +1873,7 @@ SlashCmdList.PKM = function(msg)
     print("  /pkm  - open / close settings")
     print("  /pkm probe [unit]  - check which values this client hides from addons")
     print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
+    print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
     return
   end
   if not PKM_DB then return end
