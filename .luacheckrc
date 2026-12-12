@@ -3,7 +3,7 @@ max_line_length = false
 ignore = { "542" } -- empty if branch: used on purpose for readable "do nothing in this case"
 
 -- Our own globals
-globals = { "PKM_DB", "PKM_TestGroups", "PKM_Show", "PKM_Changed", "PKM_BoxMove", "PKM_Timers", "SLASH_PKM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" }
+globals = { "PKM_DB", "PKM_TestGroups", "PKM_Show", "PKM_Changed", "PKM_BoxMove", "PKM_Timers", "PKM_Rebuild", "PKM_BindRow", "SLASH_PKM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" }
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
@@ -13,5 +13,5 @@ read_globals = {
   "SecureHandlerSetFrameRef", "SetOverrideBindingClick", "UIParent", "UnitBuff", "UnitClass",
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
   "UnitThreatSituation", "GetMacroIndexByName", "GetNumMacros", "CreateMacro", "PickupMacro",
-  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "C_CurveUtil", "C_AddOns", "GetAddOnMetadata", "IsMouseButtonDown", "GetTime", "STANDARD_TEXT_FONT", "ChatFontNormal", "UnitCanAttack", "wipe", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
+  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "C_CurveUtil", "C_AddOns", "GetAddOnMetadata", "IsMouseButtonDown", "GetTime", "STANDARD_TEXT_FONT", "ChatFontNormal", "UnitCanAttack", "wipe", "C_Secrets", "Enum", "CreateColor", "AnchorUtil", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
 }

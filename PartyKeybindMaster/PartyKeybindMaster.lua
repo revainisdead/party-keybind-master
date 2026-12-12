@@ -377,6 +377,174 @@ local function DotKind(kinds)
   end
 end
 
+-- ===== Blizzard aura containers =====
+-- On this client the game can hide aura data from addons in combat. Instead of reading
+-- auras, we hand the game a unit + filters and it draws the icons, countdown text and
+-- dispel color itself, secret or not (same approach as Grid2). The filters do the work:
+--   BIG_DEFENSIVE / EXTERNAL_DEFENSIVE  big defensives (gold frame)
+--   PLAYER + RAID_IN_COMBAT             your HoTs/shields relevant in combat
+--   !PLAYER + RAID_IN_COMBAT            other players' (Full detail)
+--   HARMFUL + includeDispelTypes        the dispel dot, for the kinds you care about
+-- TEST mode and clients without containers use the manual drawing below instead.
+local USE_CONTAINERS = C_Secrets ~= nil and pcall(function()
+  local f = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+  f:SetUnit("none")
+  f:Hide()
+end)
+
+local timerOptions
+local function TimerOptions() -- countdown text: white, yellow at 6s, red at 3s
+  if not timerOptions then
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Step)
+    curve:AddPoint(0, CreateColor(1, 0.3, 0.3, 1))
+    curve:AddPoint(3, CreateColor(1, 0.9, 0.2, 1))
+    curve:AddPoint(6, CreateColor(1, 1, 1, 1))
+    timerOptions = { textColor = { curve = curve, property = Enum.DurationTextBindingProperty.RemainingDuration } }
+  end
+  return timerOptions
+end
+
+local GROUP_LAYOUT = { elementSpacing = 1, lineSpacing = 1, gapX = 0, gapY = 0, forceNewRow = false }
+
+local function InitIcon(b, gold)
+  b:SetSize(12, 12)
+  b:SetAlpha(1)
+  b:EnableMouse(false) -- let mouseover reach the row underneath
+  b.goldTex = b.goldTex or b:CreateTexture(nil, "BACKGROUND")
+  b.goldTex:SetAllPoints()
+  b.goldTex:SetColorTexture(1, 0.82, 0, 1)
+  b.goldTex:SetShown(gold)
+  b.icon = b.icon or b:CreateTexture(nil, "ARTWORK")
+  b.icon:ClearAllPoints()
+  local inset = gold and 1 or 0
+  b.icon:SetPoint("TOPLEFT", inset, -inset)
+  b.icon:SetPoint("BOTTOMRIGHT", -inset, inset)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b:SetIcon(b.icon)
+  if not b.timer then
+    b.timer = b:CreateFontString(nil, "OVERLAY")
+    b.timer:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+    b.timer:SetPoint("CENTER", 1, 0)
+    b.timer:SetMaxLines(1)
+  end
+  b:SetDurationText(b.timer, TimerOptions())
+end
+
+local function InitDot(b, colorMap)
+  b:SetSize(8, 8)
+  b:EnableMouse(false)
+  b.dot = b.dot or b:CreateTexture(nil, "ARTWORK")
+  b.dot:SetAllPoints()
+  b.dot:SetColorTexture(1, 1, 1, 1)
+  pcall(b.dot.SetMask, b.dot, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+  b:ClearIcon()
+  b:ClearDispelTypeTextures()
+  b:AddDispelTypeTexture(b.dot, {
+    showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
+    style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+    customDispelColorMap = colorMap,
+  })
+end
+
+local function NewContainer(parent, anchor, hdir)
+  local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+  c:SetAllPoints(parent)
+  c:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
+  c:SetFlowLayoutMaximumLineSize(parent:GetWidth())
+  c:SetFlowLayoutAnchorPoint(anchor)
+  c:SetFlowLayoutGrowthDirection(hdir, -1)
+  c:SetFlowLayoutPadding(0, 0, 0, 0)
+  return c
+end
+local function Group(c, key, filter, max, candidates, init)
+  c:AddAuraGroup(key, filter, { maxFrameCount = max, sortMethod = 0, sortDirection = 0,
+    candidateFilters = candidates, initializeFrame = init })
+  c:SetAuraGroupLayout(key, GROUP_LAYOUT)
+end
+local function DropContainer(c)
+  if not c then return end
+  c:SetEnabled(false)
+  c:SetShown(false)
+  c:SetUnit("none")
+  c:SetParent(nil)
+end
+
+-- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
+local function BuildContainers()
+  if not USE_CONTAINERS then return end
+  local maxn, mode = HotsMax(), HotsMode()
+  local hl = PKM_DB and PKM_DB.priorityBuffs
+  local care = PKM_DB and PKM_DB.dispel or {}
+  local colorMap = {}
+  for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
+  for i, row in ipairs(rows) do
+    DropContainer(row.iconC); DropContainer(row.dotC)
+    row.iconC, row.dotC = nil, nil
+    row.iconClip = row.iconClip or CreateFrame("Frame", nil, row.bar)
+    row.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
+    row.iconClip:ClearAllPoints()
+    row.iconClip:SetPoint("RIGHT", row.bar, "RIGHT", -2, 0)
+    row.iconClip:SetSize(maxn * 13, 12)
+    if mode ~= "off" then
+      local c = NewContainer(row.iconClip, "TOPRIGHT", -1)
+      local notPri = ""
+      if hl then
+        Group(c, "1big", "HELPFUL|BIG_DEFENSIVE", 1, nil, function(b) InitIcon(b, true) end)
+        Group(c, "2ext", "HELPFUL|EXTERNAL_DEFENSIVE", 1, nil, function(b) InitIcon(b, true) end)
+        notPri = "|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE"
+      end
+      Group(c, "3mine", "HELPFUL|PLAYER|RAID_IN_COMBAT" .. notPri, maxn, nil, function(b) InitIcon(b, false) end)
+      if mode == "all" then
+        Group(c, "4others", "HELPFUL|!PLAYER|RAID_IN_COMBAT" .. notPri, maxn, nil, function(b) InitIcon(b, false) end)
+      end
+      row.iconC = c
+    end
+    if IndicatorsOn() and next(care) then
+      row.dotClip = row.dotClip or CreateFrame("Frame", nil, row.slot)
+      row.dotClip:SetAllPoints(row.dispel)
+      row.dotClip:SetFrameLevel(row.bar:GetFrameLevel() + 2)
+      local c = NewContainer(row.dotClip, "TOPLEFT", 1)
+      local types = {}
+      for k in pairs(care) do types[k] = true end
+      Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
+      row.dotC = c
+    end
+    PKM_BindRow(i)
+  end
+end
+
+-- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
+function PKM_Rebuild()
+  local ok, e = pcall(BuildContainers)
+  if not ok then
+    Report("aura containers failed, using fallback icons: " .. tostring(e))
+    USE_CONTAINERS = false
+    for _, row in ipairs(rows) do
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC)
+      row.iconC, row.dotC = nil, nil
+    end
+  end
+end
+
+-- Point a row's containers at its unit (or nothing, in TEST mode / empty slot)
+function PKM_BindRow(i)
+  local row = rows[i]
+  if not row or not USE_CONTAINERS then return end
+  local unit = row.slot:GetAttribute("unit")
+  if testing or not unit then unit = "none" end
+  for _, c in ipairs({ row.iconC, row.dotC }) do
+    if c then
+      if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end
+      c:SetShown(unit ~= "none")
+      c:SetEnabled(unit ~= "none")
+    end
+  end
+end
+for i, row in ipairs(rows) do
+  row.slot:HookScript("OnAttributeChanged", function(_, name) if name == "unit" then PKM_BindRow(i) end end)
+end
+
 -- Green box / arrow around the selected group's Grid2 frames
 local marker = CreateFrame("Frame", nil, UIParent)
 marker:SetFrameStrata("HIGH")
@@ -468,7 +636,7 @@ local function Draw()
       hp, max = UnitHealth(unit), UnitHealthMax(unit)
       selected = UnitIsUnit(unit, "target")
       if not Plain(selected) then selected = false end
-      if ind or mode ~= "off" then
+      if (ind or mode ~= "off") and not USE_CONTAINERS then
         local ok, h, k, np, ex = pcall(Scan, unit)
         if ok then hots, kinds, npri, exps = h, k, np, ex end
       end
@@ -590,6 +758,7 @@ local function RefreshInner()
     rows[i].slot:SetAttribute("unit", units[cur][i])
   end
   cycle:SetAttribute("group", cur)
+  for i = 1, 5 do PKM_BindRow(i) end -- TEST on/off doesn't always change the unit attribute
   PKM_Show()
   ClearOverrideBindings(cycle)
   SetOverrideBindingClick(cycle, true, PKM_DB.up, "PKMNext", "LeftButton")
@@ -1078,7 +1247,7 @@ UpdateUI = function()
   legend:SetShown(ShowBox() and IndicatorsOn())
   Layout()
 end
-function PKM_Changed() ApplyLayout(); UpdateUI(); PKM_Show() end
+function PKM_Changed() ApplyLayout(); PKM_Rebuild(); UpdateUI(); PKM_Show() end
 
 local function StopWaiting()
   waiting = nil
@@ -1211,6 +1380,7 @@ local function Probe(unit)
   Has("UnitHealthPercent", UnitHealthPercent)
   Has("UnitHealthMissing", UnitHealthMissing)
   Has("C_CurveUtil (color by secret value)", C_CurveUtil)
+  Has("Blizzard aura containers (box uses them)", USE_CONTAINERS)
   if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
 end
 
@@ -1275,6 +1445,7 @@ events:SetScript("OnEvent", function(_, event)
     for _, k in ipairs(DISPEL_ORDER) do PKM_DB.dispel[k] = mine == nil or mine[k] == true end
   end
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
+  if event == "PLAYER_LOGIN" then PKM_Rebuild() end
   if event == "PLAYER_REGEN_DISABLED" then
     -- fires just before lockdown: drop test mode so real targeting works
     if waiting then StopWaiting() end

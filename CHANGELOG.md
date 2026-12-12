@@ -19,6 +19,10 @@
 - Earth Shield shows even though it lasts minutes; long timers read as "9m".
 - /pkm probe and /pkm probe auras open a copy window (Ctrl+C), since chat can't be copied.
 - Described as a WoW Forever addon (TOC notes, README).
+- Icons, countdowns and the dispel dot are drawn by Blizzard aura containers (like Grid2), so they
+  keep working in combat when the client hides aura data. Game filters pick the buffs:
+  BIG/EXTERNAL_DEFENSIVE (gold), PLAYER+RAID_IN_COMBAT (yours), !PLAYER (Full). TEST mode and
+  clients without containers keep the manual drawing.
 - /pkm probe auras: shows each buff and why the box shows or skips it.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
