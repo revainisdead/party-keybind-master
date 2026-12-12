@@ -293,6 +293,12 @@ end
 --     other players. HoTs and shields yes; racials and other self-only buffs no.
 --  2) "HELPFUL": everything, for priority buffs from anyone and (Full detail) others' HoTs.
 -- log(pass, index, name, source, dur, verdict) is only used by /pkm probe auras.
+-- In combat the game can refuse to hand secret auras to addons (it raises an error).
+-- Each pass runs on its own, so a refused pass doesn't take the others down, and a
+-- refused pass isn't retried until combat ends (no error spam, no wasted work).
+local blockedPass = {}
+local function ResetBlockedPasses() wipe(blockedPass) end
+
 local function Scan(unit, log)
   local pri, mine, others, kinds = {}, {}, {}, {}
   local function Add(list, icon, exp) list[#list + 1] = { icon, exp } end
@@ -300,43 +306,60 @@ local function Scan(unit, log)
   local wantOthers = HotsMode() == "all"
   local seen = {}
   local function Note(...) if log then log(...) end end
-  for i = 1, 40 do
-    local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
-    if not found then break end
-    if id ~= nil and Plain(id) then seen[id] = true end
-    if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
-    elseif IsPri(name) then Add(pri, icon, exp); Note("mine", i, name, source, dur, "SHOWN as priority")
-    elseif ShortOrExempt(name, dur) then Add(mine, icon, exp); Note("mine", i, name, source, dur, "SHOWN as yours")
-    else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
-  end
-  for i = 1, 40 do
-    local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL")
-    if not found then break end
-    local castByMe = Check(function() return source == "player" end, false)
-    local dup = id ~= nil and Plain(id) and seen[id]
-    local hot = Check(function() return inHots(name) end, nil) -- true / false / nil = name hidden
-    if dup or castByMe then
-      Note("all", i, name, source, dur, dup and "already counted above" or "skipped: yours, self-only")
-    elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
-    elseif IsPri(name) then Add(pri, icon, exp); Note("all", i, name, source, dur, "SHOWN as priority")
-    elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
-    elseif hot == false then Note("all", i, name, source, dur, "skipped: not a HoT or shield")
-    elseif ShortOrExempt(name, dur) then Add(others, icon, exp); Note("all", i, name, source, dur, "SHOWN as someone else's")
-    else Note("all", i, name, source, dur, "skipped: longer than 60s") end
-  end
-  for i = 1, 40 do
-    local kind
-    if getAura then
-      local a = getAura(unit, i, "HARMFUL")
-      if not a then break end
-      kind = a.dispelName
-    else
-      local n, _, _, k = UnitDebuff(unit, i)
-      if not n then break end
-      kind = k
+  local side = Check(function() return UnitCanAttack("player", unit) and "enemy" or "friend" end, "friend")
+  local function Pass(name, f)
+    local key = name .. ":" .. side
+    if blockedPass[key] then return Note(name, 0, nil, nil, nil, "blocked by the game in combat; retried after combat") end
+    local ok, e = pcall(f)
+    if not ok then
+      if InCombatLockdown() and not log then blockedPass[key] = true end -- probes never block the box
+      Note(name, 0, nil, nil, nil, "blocked: " .. tostring(e))
     end
-    if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
   end
+  Pass("mine", function()
+    for i = 1, 40 do
+      local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL|PLAYER|RAID")
+      if not found then break end
+      if id ~= nil and Plain(id) then seen[id] = true end
+      if icon == nil then Note("mine", i, name, source, dur, "skipped: no icon")
+      elseif IsPri(name) then Add(pri, icon, exp); Note("mine", i, name, source, dur, "SHOWN as priority")
+      elseif ShortOrExempt(name, dur) then Add(mine, icon, exp); Note("mine", i, name, source, dur, "SHOWN as yours")
+      else Note("mine", i, name, source, dur, "skipped: longer than 60s") end
+    end
+  end)
+  Pass("all", function()
+    for i = 1, 40 do
+      local found, name, icon, source, dur, id, exp = BuffAt(unit, i, "HELPFUL")
+      if not found then break end
+      local castByMe = Check(function() return source == "player" end, false)
+      local dup = id ~= nil and Plain(id) and seen[id]
+      local hot = Check(function() return inHots(name) end, nil) -- true / false / nil = name hidden
+      if dup or castByMe then
+        Note("all", i, name, source, dur, dup and "already counted above" or "skipped: yours, self-only")
+      elseif icon == nil then Note("all", i, name, source, dur, "skipped: no icon")
+      elseif IsPri(name) then Add(pri, icon, exp); Note("all", i, name, source, dur, "SHOWN as priority")
+      elseif not wantOthers then Note("all", i, name, source, dur, "skipped: not yours (Full detail shows others)")
+      elseif hot == false then Note("all", i, name, source, dur, "skipped: not a HoT or shield")
+      elseif ShortOrExempt(name, dur) then Add(others, icon, exp); Note("all", i, name, source, dur, "SHOWN as someone else's")
+      else Note("all", i, name, source, dur, "skipped: longer than 60s") end
+    end
+  end)
+  Pass("debuffs", function()
+    for i = 1, 40 do
+      local kind
+      if getAura then
+        local a = getAura(unit, i, "HARMFUL")
+        if not a then break end
+        kind = a.dispelName
+      else
+        local n, _, _, k = UnitDebuff(unit, i)
+        if not n then break end
+        kind = k
+      end
+      if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
+      Note("debuffs", i, nil, nil, nil, "dispel type " .. ((kind == nil and "none") or (Plain(kind) and kind) or "SECRET"))
+    end
+  end)
   local npri = #pri
   for _, e in ipairs(mine) do pri[#pri + 1] = e end
   for _, e in ipairs(others) do pri[#pri + 1] = e end
@@ -1205,8 +1228,9 @@ local function ProbeAuras(unit)
   local ok, e = pcall(Scan, unit, function(pass, i, name, source, dur, verdict)
     if not printed[pass] then
       printed[pass] = true
-      Out(pass == "mine" and " Yours (game-filtered):" or " All buffs:")
+      Out(({ mine = " Yours (game-filtered):", all = " All buffs:", debuffs = " Debuffs:" })[pass] or pass)
     end
+    if i == 0 then return Out("  |cffff5555" .. verdict .. "|r") end
     local color = verdict:find("^SHOWN") and "|cff55ff55" or "|cff999999"
     Out(("  #%d %s  src=%s dur=%s -> %s%s|r"):format(i, Show(name), Show(source), Show(dur), color, verdict))
   end)
@@ -1250,6 +1274,7 @@ events:SetScript("OnEvent", function(_, event)
     PKM_DB.dispel = {}
     for _, k in ipairs(DISPEL_ORDER) do PKM_DB.dispel[k] = mine == nil or mine[k] == true end
   end
+  if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_REGEN_DISABLED" then
     -- fires just before lockdown: drop test mode so real targeting works
     if waiting then StopWaiting() end
