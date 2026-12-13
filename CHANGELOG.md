@@ -1,7 +1,8 @@
 # Changelog
 
 ## [Unreleased]
-- HEAL FORECAST is one light green: your HoTs and incoming heals together ("are they safe?").
+- HEAL FORECAST is one see-through mint-green section (your HoTs + incoming heals, "are they safe?"), drawn
+  as a single shaded layer so there is no seam; mint keeps it apart from hunter green.
 - Own-HoT forecast fixes: reads Forever tooltips worded "830 damage over 15 sec"; tracks members by their
   group unit instead of GUID (GUIDs can be hidden); Probe Heals now shows what's tracked and each tooltip match.
 - CC TIMER setting (Detail section, under HoT TIMERS): CLOCK SWIPE over the crowd-control strip (default),

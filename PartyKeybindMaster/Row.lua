@@ -86,21 +86,27 @@ function Row.New(slot)
   -- Heal forecast, after current health, one green for everything ("are they safe?"): first YOUR
   -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
   local hf = CreateFrame("StatusBar", nil, fcClip)
-  -- flat and fully solid: light green (0.7, 1, 0.7) at 40% over the dark back, pre-mixed. The
-  -- shaded status-bar texture is partly see-through, so the two parts showed a line where they met.
+  -- The two bars only MEASURE (invisible); one shaded see-through layer (fcShade) is drawn over
+  -- both together, so there's never a seam between the HoT part and the incoming part.
   hf:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-  hf:SetStatusBarColor(0.35, 0.47, 0.35, 1)
+  hf:SetStatusBarColor(0, 0, 0, 0)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   hf:Hide()
   row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
   fc:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-  fc:SetStatusBarColor(0.35, 0.47, 0.35, 1) -- same as the HoT part: one 'healing coming' section
+  fc:SetStatusBarColor(0, 0, 0, 0)
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()
   row.forecast = fc
+  -- the visible "healing coming" section: mint green (apart from hunter green), shaded like the health bar
+  local shade = fcClip:CreateTexture(nil, "ARTWORK")
+  shade:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+  shade:SetVertexColor(0.55, 1, 0.8, 0.55)
+  shade:Hide()
+  row.fcShade = shade
   row.dispel = slot:CreateTexture(nil, "ARTWORK") -- dispel square, after the bar on the dark background
   row.dispel:SetSize(8, 8)
   row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
@@ -297,9 +303,21 @@ function Row:UpdateForecast()
   if self.fcFrom ~= from then
     self.fcFrom = from
     self.forecast:ClearAllPoints()
-    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT", -1, 0) -- 1px overlap: no gap line (solid, so no dark seam)
-    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT", -1, 0)
+    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
+    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
   end
+  -- one shade from the end of the health to the end of the last shown part
+  local last = (self.forecast:IsShown() and self.forecast) or (on and self.hotFc) or nil
+  local to = last and last:GetStatusBarTexture()
+  if self.fcTo ~= to then
+    self.fcTo = to
+    self.fcShade:ClearAllPoints()
+    if to then
+      self.fcShade:SetPoint("TOPLEFT", self.bar:GetStatusBarTexture(), "TOPRIGHT")
+      self.fcShade:SetPoint("BOTTOMRIGHT", to, "BOTTOMRIGHT")
+    end
+  end
+  self.fcShade:SetShown(to ~= nil)
 end
 
 -- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.
@@ -341,7 +359,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   end
   local shown = name ~= nil
   self.bar:SetShown(shown)
-  if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
   self.threat:SetShown(shown and ind)
   self.dispel:SetShown(shown and ind)
   self.ring:SetShown(shown and selected and true or false)
