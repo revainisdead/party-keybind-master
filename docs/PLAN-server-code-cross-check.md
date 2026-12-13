@@ -1,6 +1,7 @@
 # Plan: Server code cross-check (buyer codes for packs)
 
-**Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. Internal only: nothing about
+**Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. **Chosen direction: a checksum on
+the pack, bound to the buyer's identity** (sections below). Internal only: nothing about
 paid packs or codes goes in the README, CurseForge text, changelog or in game. Background: the pack
 ideas in [PLAN-post-launch.md](PLAN-post-launch.md) (look packs, Designer import, the RestedXP model).
 
@@ -52,6 +53,47 @@ spending effort on stopping the few who'll always find a way.
 - **On the pack data: yes, that works.** The pack string carries a checksum or signature over its contents
   (and the buyer code). The addon checks it before importing: an edited or made-up pack is refused. Nothing
   hidden, no website call. This is the "light in-game check" above.
+
+## Packs bound to the buyer (chosen direction, Dec 13)
+
+Like RestedXP: the addon is free with no account; **buying needs an account** on our site. That account
+links to who the player is in the game, and each pack is signed for that identity.
+
+**Which identity the addon can see (no website call):**
+
+| In-game identity | API | Covers | Notes |
+|---|---|---|---|
+| **BattleTag** (Name#1234) | `BNGetInfo()` (2nd value) | every character on the account | **Best fit.** Rarely changes (paid name change) |
+| Character + realm | `UnitName("player")`, `GetRealmName()` | one character | Too narrow: alts would be refused |
+
+To check first: that `BNGetInfo()` gives a readable BattleTag on WoW Forever (add it to Debug > ALL).
+
+**Flow:**
+1. Buy on the site, logged in. The account stores the buyer's BattleTag (typed in once, or read from a
+   one-time code the addon shows: `/ptm id` prints the BattleTag so it can be copied exactly).
+2. Download: the server builds the pack string with `{ pack data, BattleTag hash, buyer code, date }` and
+   **signs** it with our private key.
+3. Designer > Import: the addon
+   - checks the signature with the public key built into the addon: edited or made-up pack -> refused
+     ("This pack is damaged or not genuine");
+   - hashes the player's own BattleTag and compares it with the pack's: someone else's pack -> refused
+     ("This pack belongs to another account");
+   - imports into PTM_DB. Checked again at login, so a copied SavedVariables file doesn't carry it over.
+4. Leaks point back to the buyer code inside the pack (block further downloads for that code).
+
+**Why a signature, not a plain checksum:** a plain checksum can be recomputed by anyone who reads our Lua,
+so a made-up pack would pass. A signature can only be made with the private key, which never leaves the
+server. The addon only holds the public key (fine to be public). Cost: a small, readable signature verifier
+in Lua (Ed25519 in pure Lua exists, one check per import/login is fast enough).
+
+**Privacy:** the server stores only a hash of the BattleTag, never shows it; the addon never sends anything
+anywhere (it can't).
+
+**What it doesn't stop (accepted):** someone editing our Lua to skip the checks. That's the motivated 1%;
+see "Why a lock that can be picked is still worth having".
+
+**Edge cases:** BattleTag change (re-download from the account page), playing on a second account (allow a
+few BattleTags per purchase), BattleTag unreadable on this client (fall back to a per-buyer code typed once).
 
 ## Open questions (when this wakes up)
 
