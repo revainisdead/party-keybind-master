@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Settings: Size and Width are step sliders now (click a stop, drag along the line, or - / +), in a SIZE
+  section. MOVE sits right of TEST at the top: the two most used buttons, side by side (grayed out when
+  none of this addon's frames are on screen).
 - Settings: new DESIGNER section (left column, above TARGET ARROW) opens the Designer and names the current
   marker style; it replaces the Designer button in the title bar. It also fills the left column's slack,
   so both columns end level with no gap. POINTER STYLE moved to the right column.

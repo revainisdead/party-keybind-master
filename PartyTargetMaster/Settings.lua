@@ -278,7 +278,8 @@ end
 -- Stays on until you click it off or enter combat.
 local testSec = Section("test", "TEST", 84, function() return true end)
 testSec.outer:SetWidth(UI_W * 2 - 36) -- TEST spans the whole window, above both columns
-local testBtn = Tile(testSec, UI_W * 2 - 36, 60, "", nil,
+local MOVE_W = 150 -- MOVE sits right of TEST: the two most used buttons, side by side
+local testBtn = Tile(testSec, UI_W * 2 - 36 - MOVE_W - 8, 60, "", nil,
   "Sample raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
 testBtn:SetPoint("TOPLEFT", 0, -22)
 testBtn.art:ClearAllPoints()
@@ -660,27 +661,80 @@ do
 end
 
 -- Box: size and position, both change the box live
-local boxSec = Section("box", "SIZE & PLACE", 88, ShowRows)
-local minus = Tile(boxSec, 30, 26, "-", nil, "Smaller")
-minus:SetPoint("TOPLEFT", 0, -24)
-local sizeText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-sizeText:SetPoint("LEFT", minus, "RIGHT", 0, 0)
-sizeText:SetWidth(56)
-local plus = Tile(boxSec, 30, 26, "+", nil, "Bigger")
-plus:SetPoint("LEFT", minus, "RIGHT", 56, 0)
-local moveBtn = Tile(boxSec, 130, 26, "", nil, "Unlock the box and drag it anywhere. Click again to lock. (Also: right-click the minimap icon.)")
-moveBtn:SetPoint("TOPRIGHT", 0, -24)
+local boxSec = Section("box", "SIZE", 82, ShowRows)
+-- Step sliders: "Size  [-] o--o--O--o--o [+]  100%". Click a stop, drag along the line, or use - / +.
+local function StepSlider(parent, y, name, n, tip)
+  local sl = { n = n }
+  sl.title = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  sl.title:SetPoint("TOPLEFT", 0, y - 7)
+  sl.title:SetWidth(36)
+  sl.title:SetJustifyH("LEFT")
+  sl.title:SetText(name)
+  sl.minus = Tile(parent, 22, 22, "-", nil, tip)
+  sl.minus:SetPoint("TOPLEFT", 38, y)
+  local TRACK = 118
+  sl.track = CreateFrame("Button", nil, parent)
+  sl.track:SetSize(TRACK, 22)
+  sl.track:SetPoint("LEFT", sl.minus, "RIGHT", 6, 0)
+  local line = sl.track:CreateTexture(nil, "ARTWORK")
+  line:SetPoint("LEFT", 5, 0)
+  line:SetPoint("RIGHT", -5, 0)
+  line:SetHeight(2)
+  line:SetColorTexture(0.45, 0.45, 0.45, 1)
+  sl.stops = {}
+  for i = 1, n do
+    local d = sl.track:CreateTexture(nil, "OVERLAY")
+    d:SetSize(6, 6)
+    d:SetPoint("CENTER", sl.track, "LEFT", 5 + (i - 1) * (TRACK - 10) / math.max(1, n - 1), 0)
+    sl.stops[i] = d
+  end
+  sl.knob = sl.track:CreateTexture(nil, "OVERLAY", nil, 2)
+  sl.knob:SetSize(10, 14)
+  sl.plus = Tile(parent, 22, 22, "+", nil, tip)
+  sl.plus:SetPoint("LEFT", sl.track, "RIGHT", 6, 0)
+  sl.value = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sl.value:SetPoint("LEFT", sl.plus, "RIGHT", 6, 0)
+  -- the stop under the mouse (1..n)
+  local function At()
+    local x = GetCursorPosition() / sl.track:GetEffectiveScale() - sl.track:GetLeft() - 5
+    return math.max(1, math.min(n, math.floor(x / ((TRACK - 10) / math.max(1, n - 1)) + 1.5)))
+  end
+  sl.track:SetScript("OnMouseDown", function(self)
+    local last
+    self:SetScript("OnUpdate", function()
+      local i = At()
+      if i ~= last then last = i; if sl.OnPick then sl.OnPick(i) end end
+    end)
+  end)
+  sl.track:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+  sl.track:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+  sl.track:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(name)
+    GameTooltip:AddLine(tip, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  sl.track:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- cur = 1..n, c = section color
+  function sl.Paint(cur, c, text)
+    for i, d in ipairs(sl.stops) do
+      if i <= cur then d:SetColorTexture(c[1], c[2], c[3], 1) else d:SetColorTexture(0.5, 0.5, 0.5, 1) end
+    end
+    sl.knob:ClearAllPoints()
+    sl.knob:SetPoint("CENTER", sl.stops[cur], "CENTER")
+    sl.knob:SetColorTexture(c[1], c[2], c[3], 1)
+    sl.value:SetText(text)
+    Paint(sl.minus, c, false)
+    Paint(sl.plus, c, false)
+  end
+  return sl
+end
+local moveBtn = Tile(testSec, MOVE_W, 60, "", nil, "Unlock the frames and drag them anywhere. Click again to lock. (Also: right-click the minimap icon.)")
+moveBtn:SetPoint("TOPRIGHT", 0, -22)
+moveBtn.label:SetFontObject("GameFontNormalLarge")
+local sizeSl = StepSlider(boxSec, -24, "Size", 5, "How big the frames are.")
 -- Width: stretches the box, mostly the health bar, so longer names fit
-local wMinus = Tile(boxSec, 30, 26, "-", nil, "Narrower")
-wMinus:SetPoint("TOPLEFT", 0, -58)
-local widthText = boxSec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-widthText:SetPoint("LEFT", wMinus, "RIGHT", 0, 0)
-widthText:SetWidth(56)
-local wPlus = Tile(boxSec, 30, 26, "+", nil, "Wider: longer names, longer health bars")
-wPlus:SetPoint("LEFT", wMinus, "RIGHT", 56, 0)
-local widthHint = boxSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
-widthHint:SetText("width: wider = longer names")
+local widthSl = StepSlider(boxSec, -54, "Width", #WIDTHS, "Narrowest = GRID cells; wider = longer names and health bars.")
 
 -- Like settings together: the big idea and its keys first, then try it, how it looks, what it shows
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
@@ -908,13 +962,12 @@ UpdateUI = function()
   for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
-  sizeText:SetText(math.floor((PTM_DB.scale or 1) * 100 + 0.5) .. "%")
-  Paint(minus, COLORS.box, false)
-  Paint(plus, COLORS.box, false)
-  Paint(wMinus, COLORS.box, false)
-  Paint(wPlus, COLORS.box, false)
-  widthText:SetText(ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
+  sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor((PTM_DB.scale or 1) * 100 + 0.5) .. "%")
+  widthSl.Paint(ns.WidthIndex(), COLORS.box, ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
+  local canMove = ShowRows()
   Paint(moveBtn, COLORS.box, S.unlocked)
+  moveBtn:EnableMouse(canMove) -- nothing of ours on screen to move (GRID2 mode): grayed out
+  moveBtn:SetAlpha(canMove and 1 or 0.4)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and AnyDetail())
   for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
@@ -953,24 +1006,24 @@ end)
 ui:EnableKeyboard(false)
 
 local SIZES = { 0.8, 1, 1.25, 1.5, 2 }
-local function Step(d)
-  local cur = PTM_DB.scale or 1
+function ns.SizeIndex()
   local idx = 2
-  for i, v in ipairs(SIZES) do if v == cur then idx = i end end
-  PTM_DB.scale = SIZES[math.max(1, math.min(#SIZES, idx + d))]
-  ns.Changed()
+  for i, v in ipairs(SIZES) do if v == (PTM_DB.scale or 1) then idx = i end end
+  return idx
 end
-local function WidthStep(d)
-  local idx = 1
-  local cur = PTM_DB.width or 0
-  for i, v in ipairs(WIDTHS) do if v == cur then idx = i end end
-  PTM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
-  ns.Changed()
+function ns.WidthIndex()
+  local idx = 2
+  for i, v in ipairs(WIDTHS) do if v == (PTM_DB.width or 0) then idx = i end end
+  return idx
 end
-wMinus:SetScript("OnClick", function() WidthStep(-1) end)
-wPlus:SetScript("OnClick", function() WidthStep(1) end)
-minus:SetScript("OnClick", function() Step(-1) end)
-plus:SetScript("OnClick", function() Step(1) end)
+local function SetSize(i) PTM_DB.scale = SIZES[math.max(1, math.min(#SIZES, i))]; ns.Changed() end
+local function SetWidth(i) PTM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, i))]; ns.Changed() end
+sizeSl.OnPick = SetSize
+widthSl.OnPick = SetWidth
+sizeSl.minus:SetScript("OnClick", function() SetSize(ns.SizeIndex() - 1) end)
+sizeSl.plus:SetScript("OnClick", function() SetSize(ns.SizeIndex() + 1) end)
+widthSl.minus:SetScript("OnClick", function() SetWidth(ns.WidthIndex() - 1) end)
+widthSl.plus:SetScript("OnClick", function() SetWidth(ns.WidthIndex() + 1) end)
 
 ui:SetScript("OnShow", function() ns.StampText(); UpdateUI() end)
 ui:SetScript("OnHide", function() if S.waiting then StopWaiting() end end)
