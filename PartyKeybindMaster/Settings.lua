@@ -708,12 +708,6 @@ for _, e in ipairs(KEY) do
       local hl = b:CreateTexture(nil, "HIGHLIGHT")
       hl:SetAllPoints()
       hl:SetColorTexture(1, 1, 1, 0.08)
-      -- thin border marking the swatch as editable: on the legend UNDER the swatch (on the button it
-      -- drew on top and washed every color out)
-      local ring = legend:CreateTexture(nil, "BORDER")
-      ring:SetPoint("TOPLEFT", sw, "TOPLEFT", -1, 1)
-      ring:SetPoint("BOTTOMRIGHT", sw, "BOTTOMRIGHT", 1, -1)
-      ring:SetColorTexture(1, 1, 1, 0.6)
       b:SetScript("OnClick", function()
         if palette:IsShown() and palette.slot == e.slot then return palette:Hide() end
         palette.slot = e.slot
