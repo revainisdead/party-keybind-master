@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- The "?" by SWITCH GROUP KEYS also covers pets (/click PTM6 .. PTM10 = pets in the order they show) and
+  says why the game's own "target party member" keys don't work across a raid.
 - Fixed: RAID mode could show only group 1 (TEST or a raid that grew): the other groups were laid out
   after drawing, so a stale group count left them off to the side. Now the layout comes first, and one
   failing cell can't stop the rest.

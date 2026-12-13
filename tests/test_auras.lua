@@ -57,3 +57,41 @@ H.test("short buffs (HoTs, shields) count; long raid buffs don't; hidden duratio
   H.eq(ns.ShortOrExempt("x", 0), false)
   H.eq(ns.ShortOrExempt("x", setmetatable({}, { __lt = function() error("secret") end, __le = function() error("secret") end })), true)
 end)
+
+H.group("auras: each row only its own member")
+-- The game's aura lists (HoTs, dispel dot, crowd control, tank cooldowns) show EVERY unit's auras (enemies
+-- too) unless tied to one unit the game can see. Row:Bind must tie each list to its own member only.
+local function FakeContainer()
+  local c = { unit = "none", enabled = nil }
+  function c:GetUnit() return self.unit end
+  function c:SetUnit(u) self.unit = u end
+  function c:SetEnabled(v) self.enabled = v end
+  function c:SetShown(v) self.shown = v end
+  function c:UpdateAllAuras() end
+  return c
+end
+local function BoundRow(visible, unit, testing)
+  local ns = H.Load({}, { UnitIsVisible = function() return visible end })
+  ns.S.USE_CONTAINERS, ns.S.testing = true, testing or false
+  local row = setmetatable({ slot = { GetAttribute = function() return unit end } }, { __index = ns.Row })
+  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do row[k] = FakeContainer() end
+  row:Bind()
+  return row
+end
+H.test("a member the game can see: every list follows that member only", function()
+  local row = BoundRow(true, "raid7")
+  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do
+    H.eq(row[k].unit, "raid7", k); H.eq(row[k].enabled, true, k)
+  end
+end)
+H.test("a member out of sight: every list off and on no unit (never everyone's auras)", function()
+  local row = BoundRow(false, "raid7")
+  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do
+    H.eq(row[k].unit, "none", k); H.eq(row[k].enabled, false, k); H.eq(row[k].shown, false, k)
+  end
+end)
+H.test("empty slot or TEST mode: lists off", function()
+  for _, row in ipairs({ BoundRow(true, nil), BoundRow(true, "raid7", true) }) do
+    H.eq(row.ccC.unit, "none"); H.eq(row.ccC.enabled, false)
+  end
+end)

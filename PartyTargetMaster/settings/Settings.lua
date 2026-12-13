@@ -570,6 +570,11 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
     lines[#lines + 1] = { i .. "   or   Alt-" .. i, "/click PTM" .. i .. "     party " .. i }
   end
   lines[#lines + 1] = "Your 1-5 keys if they're free; Alt-1 to Alt-5 if your spells sit on 1-5."
+  lines[#lines + 1] = "Use these, not the game's \"target party member\" keys: those only know your own party."
+  lines[#lines + 1] = " "
+  lines[#lines + 1] = { head = "Pets (shown under the group)" }
+  lines[#lines + 1] = { "e.g. Shift-1 .. Shift-5", "/click PTM6 .. PTM10     pet 1 .. 5" }
+  lines[#lines + 1] = "Pets are counted top to bottom as they show under the group: PTM6 is the first pet shown."
   lines[#lines + 1] = " "
   lines[#lines + 1] = { head = "3. Or no keys at all" }
   lines[#lines + 1] = "Click a row, or use @mouseover macros or Clique on the rows."

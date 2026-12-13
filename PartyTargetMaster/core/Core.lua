@@ -78,6 +78,13 @@ local CLASS_DISPELS = {
   SHAMAN = { Disease = true, Poison = true },
   WARLOCK = { Magic = true },
 }
+-- First time on a class: the dispel kinds it can remove (everything if it can't remove any)
+local function ClassStartDispels(class, order)
+  local mine = CLASS_DISPELS[class]
+  local t = {}
+  for _, k in ipairs(order) do t[k] = (mine == nil or mine[k] == true) or nil end
+  return t
+end
 local MAX_ICON = 5
 local ICON, ICON_STEP, TIMER_SIZE = 9, 10, 7 -- HoT icon size, spacing, countdown font (small: the bar stays visible)
 local DOT_ROOM = 12 -- space after the bar for the dispel square, on the dark background
@@ -263,7 +270,7 @@ ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BU
 ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS
 ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_ORDER
 ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
-ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
+ns.ClassStartDispels, ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = ClassStartDispels, CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
 ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode

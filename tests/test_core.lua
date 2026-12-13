@@ -196,3 +196,22 @@ H.test("saved as the top-right corner in screen units, placed back the same", fu
   H.eq(at[1], "TOPRIGHT"); H.eq(at[2], "BOTTOMLEFT"); H.eq(at[3], 100); H.eq(at[4], 50)
 end)
 H.test("SIZE starts at 150%", function() H.eq(H.Load(nil).DEFAULTS.scale, 1.5) end)
+
+H.group("core: every class")
+H.test("first dispel kinds per class (what each class can remove; everything if none)", function()
+  local ns = H.Load(nil)
+  local ALL = { Curse = true, Magic = true, Disease = true, Poison = true }
+  local want = {
+    DRUID = { Curse = true, Poison = true },
+    PRIEST = { Magic = true, Disease = true },
+    PALADIN = { Magic = true, Disease = true, Poison = true },
+    SHAMAN = { Disease = true, Poison = true },
+    MAGE = { Curse = true },
+    WARLOCK = { Magic = true },
+    WARRIOR = ALL, ROGUE = ALL, HUNTER = ALL,
+  }
+  for class, kinds in pairs(want) do
+    local t = ns.ClassStartDispels(class, ns.DISPEL_ORDER)
+    for _, k in ipairs(ns.DISPEL_ORDER) do H.eq(t[k], kinds[k], class .. " " .. k) end
+  end
+end)

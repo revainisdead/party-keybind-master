@@ -1,7 +1,7 @@
 -- Party Target Master: Events (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local DEFAULTS, GAME_TESTED, GameLabel, box, DISPEL_ORDER, CLASS_DISPELS = ns.DEFAULTS, ns.GAME_TESTED, ns.GameLabel, ns.box, ns.DISPEL_ORDER, ns.CLASS_DISPELS
+local DEFAULTS, GAME_TESTED, GameLabel, box, DISPEL_ORDER = ns.DEFAULTS, ns.GAME_TESTED, ns.GameLabel, ns.box, ns.DISPEL_ORDER
 local ApplyLayout, ResetBlockedPasses, Refresh, ui, UpdateUI, SetUnlocked = ns.ApplyLayout, ns.ResetBlockedPasses, ns.Refresh, ns.ui, ns.UpdateUI, ns.SetUnlocked
 local StopWaiting = ns.StopWaiting
 
@@ -121,10 +121,7 @@ events:SetScript("OnEvent", function(_, event)
   local class = select(2, UnitClass("player")) or "?"
   if type(PTM_DB.dispelByClass) ~= "table" then PTM_DB.dispelByClass = {} end
   if type(PTM_DB.dispelByClass[class]) ~= "table" then
-    local mine = CLASS_DISPELS[class]
-    local t = {}
-    for _, k in ipairs(DISPEL_ORDER) do t[k] = (mine == nil or mine[k] == true) or nil end
-    PTM_DB.dispelByClass[class] = t
+    PTM_DB.dispelByClass[class] = ns.ClassStartDispels(class, DISPEL_ORDER)
   end
   PTM_DB.dispel = PTM_DB.dispelByClass[class] -- the same table: edits save under this class
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
