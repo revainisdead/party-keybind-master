@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Missing health is darker (near-black, solid) with a thin gray rim around each bar: more contrast, and it no
+  longer blends into the window background.
 - Raid-frame cues, our own flavor (plan: docs/PLAN-raid-cues.md):
   - Your target gets a green arrow left of its row, pointing at it, instead of the green outline.
   - Inner boxes inside the health bar: dispel color (purple Curse, blue Magic, brown Disease, green Poison)
