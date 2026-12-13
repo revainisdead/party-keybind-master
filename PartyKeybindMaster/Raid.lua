@@ -21,6 +21,7 @@ do
   raid:SetClampedToScreen(true)
   raid:Hide()
   local raidBg = raid:CreateTexture(nil, "BACKGROUND")
+  ns.raidBg = raidBg -- the move handle covers this (the groups in use), not the whole 8-group frame
   raidBg:SetColorTexture(0, 0, 0, 0.7)
   local raidTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   raidTitle:SetPoint("BOTTOMLEFT", raidBg, "TOPLEFT", 2, 1)
@@ -124,6 +125,7 @@ do
     end
     if InCombatLockdown() then return end
     raid:SetScale(PKM_DB and PKM_DB.scale or 1)
+    ns.PlacePos(raid, PKM_DB and PKM_DB.raidPos)
     local vert = RaidVertical()
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
@@ -169,11 +171,6 @@ do
       h:SetAttribute("startingIndex", 1)
     end
     raid:SetShown(was)
-    local pos = PKM_DB and PKM_DB.raidPos
-    if pos then
-      raid:ClearAllPoints()
-      raid:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    end
     ns.LayoutRaid()
   end
 
@@ -223,6 +220,10 @@ do
     raidBg:ClearAllPoints()
     raidBg:SetPoint("TOPLEFT", raid, "TOPLEFT", left, 0)
     raidBg:SetSize(math.max(r1, rL) + 4 - left, -math.min(b1, bL) + 4)
+    -- the empty slots (groups not in use) may go off screen; only the groups must stay on it
+    if not InCombatLockdown() then
+      pcall(raid.SetClampRectInsets, raid, left, 0, 0, math.max(0, raid:GetHeight() - raidBg:GetHeight()))
+    end
     local l, r, t, b = GroupRect(g)
     raidMark:ClearAllPoints()
     raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)

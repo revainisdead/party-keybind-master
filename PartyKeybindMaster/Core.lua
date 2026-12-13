@@ -157,6 +157,24 @@ local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "
 -- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its right end
 local function CcTimerStyle() return PKM_DB and PKM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
 local CC_NUM_W = 11 -- width of that number box
+-- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
+-- SIZE, BOX WIDTH or GRID grows the frame away from that corner instead of moving it around.
+-- (Raid groups run right to left, so group 1 sits in that corner.) Out of combat only.
+local function SavePos(frame)
+  local s = frame:GetEffectiveScale()
+  return { "TOPRIGHT", "BOTTOMLEFT", frame:GetRight() * s, frame:GetTop() * s, "screen" }
+end
+local function PlacePos(frame, pos)
+  if not pos then return end
+  frame:ClearAllPoints()
+  if pos[5] == "screen" then
+    local s = frame:GetEffectiveScale()
+    frame:SetPoint(pos[1], UIParent, pos[2], pos[3] / s, pos[4] / s)
+  else
+    frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) -- older saves
+  end
+end
+ns.SavePos, ns.PlacePos = SavePos, PlacePos
 local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).

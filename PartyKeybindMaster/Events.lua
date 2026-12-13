@@ -87,10 +87,6 @@ icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
 local restore = CreateFrame("Frame")
 restore:RegisterEvent("PLAYER_LOGIN")
 restore:SetScript("OnEvent", function()
-  local pos = PKM_DB and PKM_DB.pos
-  if pos then
-    box:ClearAllPoints()
-    box:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-  end
+  ns.PlacePos(box, PKM_DB and PKM_DB.pos)
 end)
 

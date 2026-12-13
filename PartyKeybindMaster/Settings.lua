@@ -615,8 +615,8 @@ widthHint:SetText("width: wider = longer names")
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
 -- right = what the rows show
 local COLUMNS = {
-  { "intro", "keys", "show", "box", "raid" },
-  { "pointer", "detail", "timing", "dispel" },
+  { "intro", "keys", "show", "box", "raid", "pointer" },
+  { "detail", "timing", "dispel" },
 }
 local function Layout()
   local byKey = {}
@@ -900,8 +900,9 @@ function ns.BoxMove(start, target) -- target: the box (default) or the raid fram
     moving = false
     mover:Hide()
     moveTarget:StopMovingOrSizing()
-    local point, _, rel, x, y = moveTarget:GetPoint()
-    if moveTarget == box then PKM_DB.pos = { point, rel, x, y } else PKM_DB.raidPos = { point, rel, x, y } end
+    local pos = ns.SavePos(moveTarget)
+    if moveTarget == box then PKM_DB.pos = pos else PKM_DB.raidPos = pos end
+    ns.PlacePos(moveTarget, pos)
   end
 end
 mover:SetScript("OnUpdate", function()
@@ -931,7 +932,7 @@ local function MakeHandle(parent, area, target)
   return handle
 end
 local handle = MakeHandle(box, bg, box)
-local raidHandle = MakeHandle(raid, raid, raid)
+local raidHandle = MakeHandle(raid, ns.raidBg, raid) -- only the groups in use, not the empty slots
 
 function SetUnlocked(on)
   if on and InCombatLockdown() then return end

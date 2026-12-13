@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Box and raid frames keep their top-right corner when you change SIZE, BOX WIDTH or GRID, so they grow in
+  place instead of jumping around (raid group 1 sits in that corner). Re-save your spot once with MOVE.
+- Fixed: the raid MOVE overlay covered all 8 group slots (huge green area) and the empty slots kept the frame
+  from going near the screen edge. It now covers only the groups in use, and empty slots may go off screen.
+- POINTER STYLE moved to the left settings column.
 - Settings: TEST is one wide button across the top; below it, HOW IT WORKS starts the left column and the
   settings fill the right.
 - Settings window has two columns (each as wide as before): left = how it works and how it looks, right =

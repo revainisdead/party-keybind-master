@@ -18,6 +18,7 @@ local function ApplyLayout()
   if not InCombatLockdown() then
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
     Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
+    Do("box spot", ns.PlacePos, box, PKM_DB and PKM_DB.pos) -- keeps its top-right corner across size changes
     for i, row in ipairs(rows) do
       Do("row size", row.slot.SetSize, row.slot, cw, ch)
       Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
