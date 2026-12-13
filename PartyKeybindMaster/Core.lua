@@ -209,6 +209,32 @@ local function Check(f, default)
   return default
 end
 
+-- Target marker styles (the DESIGNER picks one). A style draws the "this is your target" marker
+-- from simple shapes; see Row:ShapeTarget for the drawing kit (d) and Styles/*.lua for samples.
+--   { key, name, desc, place = "left" | "around", pulse = 0.35 (dim to, nil = steady), nudge = 4,
+--     build = function(d) ... end }
+local TARGET_STYLES, STYLE_BY_KEY = {}, {}
+local function RegisterTargetStyle(st)
+  if type(st) ~= "table" or not st.key or STYLE_BY_KEY[st.key] or type(st.build) ~= "function" then return end
+  TARGET_STYLES[#TARGET_STYLES + 1] = st
+  STYLE_BY_KEY[st.key] = st
+end
+local function TargetStyle() return STYLE_BY_KEY[PKM_DB and PKM_DB.targetStyle or "arrow"] or TARGET_STYLES[1] end
+-- built in: the big arrow (shaft + head, dark outline), pulsing and nudging toward the row
+RegisterTargetStyle({ key = "arrow", name = "Arrow", desc = "Big arrow left of the row, pulsing and nudging toward it.",
+  place = "left", pulse = 0.35, nudge = 4,
+  build = function(d)
+    local H = d.H
+    local head, shaftL = math.floor(H * 0.7 + 0.5), math.floor(H * 0.8 + 0.5)
+    local shaftH = math.max(4, math.floor(H * 0.45 + 0.5))
+    d:Size(shaftL + head + 2, H + 2)
+    d:Rect(0, 0, shaftL + 3, shaftH + 2, d.DARK, "ARTWORK")
+    d:Tri(shaftL, head + 1, H + 2, d.DARK, "ARTWORK")
+    d:Rect(1, 0, shaftL + 1, shaftH, d.color)
+    d:Tri(shaftL + 1, head, H, d.color)
+  end })
+ns.TARGET_STYLES, ns.RegisterTargetStyle, ns.TargetStyle = TARGET_STYLES, RegisterTargetStyle, TargetStyle
+
 -- exports
 ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BUILD
 ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS

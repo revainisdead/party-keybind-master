@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Designer: a new small window (button in the settings title bar) to pick how things look. First up, the
+  TARGET MARKER style, with a live preview: Arrow (default), Chevrons, Triangle, Dot, Side bar, Brackets,
+  Glow, Two-tone arrow. New files: Designer.lua, Styles/Sample.lua (restart the game once, not just /reload).
 - RAID groups back in normal order (1, 2, 3... left to right), pushed against the right edge: the top-right
   spot holds the last group in use; when a new group joins it takes that spot and the others shift one left.
   (Replaces the right-to-left order.) Shifts happen out of combat.

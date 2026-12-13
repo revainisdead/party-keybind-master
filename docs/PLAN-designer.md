@@ -1,0 +1,54 @@
+# Plan: Designer (looks you pick) and style sets
+
+**Status: first piece built (Dec 13 2026): Designer window with the target marker style.
+The rest is a plan.** Internal: "style sets" as future content is an idea only (see
+PLAN-post-launch.md); public text (README, CurseForge, changelog, in game) talks about
+"styles" and the Designer, not packs.
+
+## The idea
+
+Everyone has a preference for how "this is my target" (and other cues) should look: an arrow,
+a dot, brackets, a glow... Colors are already customizable (COLOR KEY). The Designer adds
+**shapes and motion**, picked from a list, with a live preview. Later, new styles can arrive as
+small data files (a "style set"), free, the same way content was planned in PLAN-post-launch.md.
+
+## Built now
+
+- **Designer** button in the settings title bar (left of Debug) opens a separate small window.
+- **TARGET MARKER** dropdown: every registered style, with a one-line description and a live
+  preview row (the same Row class as the real frames, drawn as selected).
+- Picking a style redraws every row's marker right away (layout only, no aura rebuild).
+  Saved as `PKM_DB.targetStyle`; unknown keys fall back to the built-in Arrow.
+- **Styles are data.** `ns.RegisterTargetStyle({ key, name, desc, place, pulse, nudge, build })`.
+  `build(d)` draws with a tiny kit (Row:ShapeTarget): `d:Rect`, `d:Tri`, `d:Fade`, `d:At`, `d:Tex`,
+  `d.H` (row height), `d.color` (the color key's target color), `d.DARK`.
+  `place = "left"` sits left of the row (pointing at it); `"around"` wraps the row.
+- **Sample set** `PartyKeybindMaster/Styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
+  Brackets, Glow, Two-tone arrow. Built-in: Arrow (default).
+- A style that errors is reported once (PKM error line) and the row simply shows no marker.
+
+## Next steps
+
+1. **More cues in the Designer**, same pattern (a registry + a kit + a dropdown + preview):
+   - group pointer (the gold box / arrow), so the target/pointer arrow conflict can be solved by
+     picking different shapes;
+   - dispel look (dot, inner box, corner squares on/off);
+   - low health (glow, pulse speed, border);
+   - crowd control (strip, square, corner).
+2. **Motion controls** per style, kept small: pulse on/off, nudge on/off (two switches).
+3. **Preview with the real settings**: show 2-3 fake rows (a cursed one, a low one, the target).
+4. **Style sets as files**: one Lua file per set in `Styles/` (each registers its styles). The
+   Designer lists them grouped by set ("Sample", "Clean", "Bold"...), with credits.
+   - In the addon: sets ship with releases (the TOC lists them; a new file needs a game restart).
+   - Optional separate addon "Party Keybind Master: Styles" that registers more styles when loaded
+     (`ns` isn't shared across addons, so it would call a global `PKM_RegisterStyle`).
+5. **Import / share**: a style as a short text string (key + parameters for a parametric style,
+   not code) that players can paste in the Designer. Code-free on purpose: pasted Lua is unsafe.
+   This needs "parametric" styles first (shape + sizes + colors as data instead of a build function).
+
+## Open questions
+
+- Which cues matter most after the target marker? (Proposed: group pointer, then dispel.)
+- Parametric styles (shareable strings) vs build functions (more freedom, files only)?
+- Separate styles addon, or everything ships inside the main addon?
+- Per-mode styles (box vs raid vs GRID), or one style everywhere?

@@ -10,6 +10,6 @@ if [[ "${1:-}" == "--rebuild" ]] || ! docker image inspect "$IMAGE" >/dev/null 2
 fi
 docker run --rm -v "$ROOT:/src:ro" -w /src "$IMAGE" sh -c '
   set -e
-  for f in PartyKeybindMaster/*.lua; do luac5.1 -p "$f" && echo "syntax ok  $f"; done
+  for f in $(find PartyKeybindMaster -name "*.lua" | sort); do luac5.1 -p "$f" && echo "syntax ok  $f"; done
   luacheck --no-color -q PartyKeybindMaster
 '

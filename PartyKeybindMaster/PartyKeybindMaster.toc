@@ -7,6 +7,7 @@
 ## SavedVariables: PKM_DB
 TestData.lua
 Core.lua
+Styles\Sample.lua
 Spells.lua
 Auras.lua
 Secure.lua
@@ -17,4 +18,5 @@ Raid.lua
 Main.lua
 Settings.lua
 Probe.lua
+Designer.lua
 Events.lua

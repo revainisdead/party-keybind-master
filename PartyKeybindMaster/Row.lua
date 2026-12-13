@@ -202,19 +202,18 @@ function Row.New(slot)
   hpText:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
   hpText:Hide()
   row.hpText = hpText
-  -- selected = a big green arrow left of the row, pointing at it: as tall as the row, pulsing
-  -- (bright to dim) and nudging toward the row, so your target is obvious mid-fight.
-  -- Shape built in ShapeArrow (Layout), from slices: crisp at any size, any color.
+  -- selected = the target marker (DESIGNER style; default a big pulsing arrow left of the row).
+  -- Drawn in ShapeTarget (Layout) from simple shapes: crisp at any size, any color.
   local ring = CreateFrame("Frame", nil, slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
-  ring:SetPoint("RIGHT", slot, "LEFT", -1, 0)
-  ring.fill, ring.edge = {}, {}
+  ring.pool = {}
   local alive = ring:CreateAnimationGroup()
   alive:SetLooping("BOUNCE")
-  local dim = alive:CreateAnimation("Alpha")
-  dim:SetFromAlpha(1); dim:SetToAlpha(0.35); dim:SetDuration(0.45); dim:SetSmoothing("IN_OUT")
-  local nudge = alive:CreateAnimation("Translation")
-  nudge:SetOffset(4, 0); nudge:SetDuration(0.45); nudge:SetSmoothing("IN_OUT")
+  ring.dim = alive:CreateAnimation("Alpha")
+  ring.dim:SetFromAlpha(1); ring.dim:SetToAlpha(0.35); ring.dim:SetDuration(0.45); ring.dim:SetSmoothing("IN_OUT")
+  ring.nudge = alive:CreateAnimation("Translation")
+  ring.nudge:SetOffset(4, 0); ring.nudge:SetDuration(0.45); ring.nudge:SetSmoothing("IN_OUT")
+  ring.alive = alive
   ring:SetScript("OnShow", function() alive:Play() end)
   ring:Hide()
   row.ring = ring
@@ -255,29 +254,73 @@ function Row.New(slot)
   row.low, row.lowGlow = low, glow
   return row
 end
--- The target arrow: a shaft and a head (1px steps), with a 1px dark outline. H = its height.
-function Row:ShapeArrow(H, color)
-  local ring = self.ring
-  local head = math.floor(H * 0.7 + 0.5)
-  local shaftL, shaftH = math.floor(H * 0.8 + 0.5), math.max(4, math.floor(H * 0.45 + 0.5))
-  ring:SetSize(shaftL + head + 2, H + 2)
-  local rects = { { 1, shaftL + 1, shaftH } } -- x, width, height (centered vertically)
-  for i = 0, head - 1 do rects[#rects + 1] = { 1 + shaftL + i, i < head - 1 and 2 or 1, math.max(1, math.floor(H * (1 - i / head) + 0.5)) } end
-  local function Put(list, k, layer, sub, x, w, h, c)
-    local t = list[k]
-    if not t then t = ring:CreateTexture(nil, layer, nil, sub); list[k] = t end
-    t:ClearAllPoints()
-    t:SetPoint("LEFT", ring, "LEFT", x, 0)
+-- The target marker, drawn by the chosen style (Core: RegisterTargetStyle, Styles/*.lua) with this kit:
+--   d.H (row height), d.color (color key target color), d.DARK (outline black)
+--   d:Size(w, h)                    marker size ("left" styles; it sits just left of the row)
+--   d:Rect(x, y, w, h, c, layer)    filled box, x from the left, y up from the middle
+--   d:Tri(x, len, h, c, layer)      solid triangle pointing right (toward the row)
+--   d:Tex(path, x, y, w, h, c)      a game texture, tinted
+--   d:Fade(x, y, w, h, c, a1, a2, dir)  soft gradient box (dir "HORIZONTAL"/"VERTICAL", a1 -> a2)
+--   d:At(point, x, y, w, h, c, layer)   box anchored at a corner/side ("around" styles: TOPLEFT...)
+function Row:ShapeTarget(H, color)
+  local ring, st = self.ring, ns.TargetStyle()
+  local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. (self.slot:GetWidth() or 0)
+  if ring.sig == sig then return end
+  ring.sig = sig
+  for _, t in ipairs(ring.pool) do t:Hide() end
+  ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
+  local function New(layer)
+    local t = ring:CreateTexture(nil, layer or "OVERLAY")
+    t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
+    ring.pool[#ring.pool + 1] = t
+    return t
+  end
+  local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
+  function d.Size(_, w, h) ring:SetSize(w, h) end
+  function d.At(_, point, x, y, w, h, c, layer)
+    local t = New(layer)
+    t:SetPoint(point, ring, point, x, y)
     t:SetSize(w, h)
     t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
-    t:Show()
+    return t
   end
-  local dark = { 0, 0, 0, 0.9 }
-  for k, r in ipairs(rects) do
-    Put(ring.edge, k, "ARTWORK", 0, r[1] - 1, r[2] + 2, r[3] + 2, dark)
-    Put(ring.fill, k, "OVERLAY", 0, r[1], r[2], r[3], color)
+  function d.Rect(_, x, y, w, h, c, layer) return d:At("LEFT", x, y, w, h, c, layer) end
+  function d.Tri(_, x, len, h, c, layer)
+    for i = 0, len - 1 do -- 1px steps, overlapping by one so no gaps at odd scales
+      d:Rect(x + i, 0, i < len - 1 and 2 or 1, math.max(1, math.floor(h * (1 - i / len) + 0.5)), c, layer)
+    end
   end
-  for k = #rects + 1, #ring.fill do ring.fill[k]:Hide(); ring.edge[k]:Hide() end
+  function d.Tex(_, path, x, y, w, h, c)
+    local t = New()
+    t:SetTexture(path)
+    t:SetPoint("LEFT", ring, "LEFT", x, y)
+    t:SetSize(w, h)
+    t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+    return t
+  end
+  function d.Fade(_, x, y, w, h, c, a1, a2, dir)
+    local t = New()
+    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t:SetPoint("LEFT", ring, "LEFT", x, y)
+    t:SetSize(w, h)
+    t:SetGradient(dir or "HORIZONTAL", CreateColor(c[1], c[2], c[3], a1), CreateColor(c[1], c[2], c[3], a2))
+    return t
+  end
+  ring:ClearAllPoints()
+  if st.place == "around" then
+    local pad = st.pad or 2
+    ring:SetPoint("TOPLEFT", self.slot, "TOPLEFT", -pad, pad)
+    ring:SetPoint("BOTTOMRIGHT", self.slot, "BOTTOMRIGHT", pad, -pad)
+    d.W, d.Hh = (self.slot:GetWidth() or 0) + 2 * pad, H + 2 * pad
+  else
+    ring:SetPoint("RIGHT", self.slot, "LEFT", -1, 0)
+  end
+  local ok, e = pcall(st.build, d)
+  if not ok then Report("target style " .. tostring(st.key) .. ": " .. tostring(e)) end
+  ring.alive:Stop()
+  ring.dim:SetToAlpha(st.pulse or 1)
+  ring.nudge:SetOffset(st.nudge or 0, 0)
+  if ring:IsShown() then ring.alive:Play() end
 end
 
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -364,7 +407,7 @@ function Row:Layout()
     end
     self.bar:SetSize(w, h)
     local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
-    self:ShapeArrow(math.min(CellH(), 28), tc)
+    self:ShapeTarget(math.min(CellH(), 28), tc)
     self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
     self.low:SetWidth(w * LOW_STRETCH)
     self.lowGlow:SetWidth(w)
