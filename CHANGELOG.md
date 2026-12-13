@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 - SWITCH GROUP KEYS has a "?" next to its heading: hover it for ideas on binding the group keys and the
-  target macros: a key / macro / member table (1 or Alt-1 = /click PTM1 = member 1 ...), or no keys at all.
+  target macros: a key / macro / member table (1 or Alt-1 = /click PTM1 = party 1 ...), or no keys at all.
 - New one-line description (addon list, README): "Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover."
 - Designer: "Side bar" is now just the bar; "Side bar (glow)" has its soft fade (the old Side bar look)
   instead of the generic glow.
@@ -58,7 +58,7 @@
 - Renamed: **Party Target Master** (PTM). Target macros are now `/click PTM1` ... `/click PTM5`, settings `/ptm`.
   Saved settings start fresh (pre-release). Old `/click PKM` macros need recreating (HOW IT WORKS > SET UP
   TARGET MACROS > CREATE ALL 5 MACROS).
-- New original icon: an old wise master with a green target medallion (source in docs/art/icon.svg), in the addon list and on the minimap button.
+- New original icon: an old wise master with a green target medallion (source in art/icon.svg), in the addon list and on the minimap button.
 - Minimap button sits on top of the map's edge and can be dragged around it (position remembered).
 - Designer: a new small window (button in the settings title bar) to pick how things look. First up, the
   TARGET MARKER style, with a live preview: Arrow (default), Chevrons, Triangle, Dot, Side bar, Brackets,

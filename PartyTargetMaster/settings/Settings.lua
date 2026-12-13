@@ -567,7 +567,7 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
     { "|cff999999Key|r", "|cff999999Macro            Targets|r" },
   }
   for i = 1, 5 do
-    lines[#lines + 1] = { i .. "   or   Alt-" .. i, "/click PTM" .. i .. "     member " .. i }
+    lines[#lines + 1] = { i .. "   or   Alt-" .. i, "/click PTM" .. i .. "     party " .. i }
   end
   lines[#lines + 1] = "Your 1-5 keys if they're free; Alt-1 to Alt-5 if your spells sit on 1-5."
   lines[#lines + 1] = " "

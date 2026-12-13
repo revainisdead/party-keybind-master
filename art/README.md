@@ -7,16 +7,21 @@
 - Build the game file (`PartyTargetMaster/Media/icon.tga`, 64x64, 32-bit, uncompressed):
 
 ```bash
-docker run --rm -v "$PWD/docs/art":/w -w /w alpine:latest sh -c \
+docker run --rm -v "$PWD/art":/w -w /w alpine:latest sh -c \
   "apk add --no-cache -q rsvg-convert imagemagick && rsvg-convert -w 256 -h 256 icon.svg -o icon-256.png \
    && magick icon-256.png -resize 64x64 -compress None icon.tga"
-mv docs/art/icon.tga PartyTargetMaster/Media/icon.tga
+mv art/icon.tga PartyTargetMaster/Media/icon.tga
 ```
 
 Minimap version (round, no frame, transparent corners) `PartyTargetMaster/Media/icon-round.tga`:
 
 ```bash
-docker run --rm -v "$PWD/docs/art":/w -w /w alpine:latest sh -c "apk add --no-cache -q imagemagick && \
+docker run --rm -v "$PWD/art":/w -w /w alpine:latest sh -c "apk add --no-cache -q imagemagick && \
   magick icon-256.png -crop 212x212+22+18 +repage -resize 64x64 \( -size 64x64 xc:none -fill white \
   -draw 'circle 31.5,31.5 31.5,0.5' \) -compose CopyOpacity -composite -compress None icon-round.tga"
 ```
+
+## Screenshots
+
+`screenshots/`: in-game captures for the CurseForge page and the README.
+- `target-macros-bar.png`: the five target macros (PTM 1-5) on an action bar, keys 1-5.
