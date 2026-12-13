@@ -7,7 +7,10 @@ local DEFAULTS = { up = "`", down = "SHIFT-`" }
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr
+local errors = {} -- the last few errors this session, for Debug ALL
 local function Report(e) -- show a copyable error in chat instead of silently breaking
+  errors[#errors + 1] = tostring(e)
+  if #errors > 10 then table.remove(errors, 1) end
   if e ~= lastErr then
     lastErr = e
     print("|cffff5555PTM error:|r " .. tostring(e))
@@ -88,13 +91,14 @@ local function ThreatPctColor(p)
 end
 local OFF = { 0.15, 0.15, 0.15 }
 local TARGET_COLOR = { 0, 1, 0 } -- outline on your target
-local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast (mint)
+local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast: heals being cast (mint)
+local HOT_FC_COLOR = { 0.4, 0.75, 1 } -- heal forecast: your HoTs still to tick (sky blue: not as sure as a cast)
 local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
 local PET_COLOR = { 0.3, 0.8, 0.3 } -- pets' health bars (raid-style frames: green)
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
 -- so everything that draws with them picks the new color up; PTM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
-  target = TARGET_COLOR, forecast = FORECAST_COLOR, danger = DANGER_COLOR, pet = PET_COLOR,
+  target = TARGET_COLOR, forecast = FORECAST_COLOR, hotForecast = HOT_FC_COLOR, danger = DANGER_COLOR, pet = PET_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
   curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
 }
@@ -236,6 +240,7 @@ end
 
 
 -- exports
+ns.errors = errors
 ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BUILD
 ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS
 ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_ORDER

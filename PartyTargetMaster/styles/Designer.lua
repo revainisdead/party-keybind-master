@@ -3,7 +3,7 @@
 -- picked from a list, with a live preview row. See docs/PLAN-designer.md for where this goes.
 local _, ns = ...
 
-local W, H = 300, 196
+local W, H = 300, 270
 local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
 win:SetSize(W, H)
 win:SetPoint("CENTER", 0, 120)
@@ -56,7 +56,7 @@ local function NoMouse(f)
   for _, c in ipairs({ f:GetChildren() }) do NoMouse(c) end
 end
 NoMouse(prevSlot)
-local FAKE = { "Preview", "DRUID", 70, nil, nil, nil, nil, nil, nil }
+local FAKE = { "Preview", "DRUID", 50, nil, nil, nil, nil, nil, nil } -- under 60%: a heal is being cast on it
 local function DrawPreview()
   prevSlot:SetSize(ns.CellW(), ns.CellH())
   prevSlot:ClearAllPoints() -- room for the marker on its side (TARGET ARROW)
@@ -65,12 +65,70 @@ local function DrawPreview()
   pcall(function()
     preview:Layout()
     preview:Draw(nil, FAKE, true, 1)
+    preview.fakeHot = 18 -- and your HoTs: both heal forecast parts show
+    preview:UpdateForecast()
   end)
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 note:SetPoint("BOTTOMLEFT", 14, 12)
-note:SetText("Color: the target color in the COLOR KEY.")
+note:SetText("Colors: click them in the COLOR KEY.")
+
+-- HEAL FORECAST: a style for each part of the healing after the health (ns.styles.heals)
+local healHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+healHead:SetPoint("BOTTOMLEFT", 14, 84)
+healHead:SetText("HEAL FORECAST")
+local healTiles = {}
+local function HealLine(part, label, y)
+  local fs = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  fs:SetPoint("BOTTOMLEFT", 14, y + 5)
+  fs:SetText(label)
+  local n = #ns.styles.heals
+  local x0, gap = 96, 4
+  local w = math.floor((W - 14 - x0 - gap * (n - 1)) / n)
+  for i, st in ipairs(ns.styles.heals) do
+    local b = CreateFrame("Button", nil, win)
+    b:SetSize(w, 20)
+    b:SetPoint("BOTTOMLEFT", x0 + (i - 1) * (w + gap), y)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    b.bg:SetColorTexture(0.12, 0.12, 0.12, 1)
+    b.swatch = b:CreateTexture(nil, "ARTWORK") -- a picture of the style, in that part's color
+    b.swatch:SetPoint("TOPLEFT", 2, -2)
+    b.swatch:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.edge = b:CreateTexture(nil, "OVERLAY")
+    b.edge:SetPoint("BOTTOMLEFT", 0, 0)
+    b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
+    b.edge:SetHeight(2)
+    b.edge:SetColorTexture(0.3, 1, 0.3, 1)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.12)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(st.name)
+      GameTooltip:AddLine(st.desc or "", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function()
+      PTM_DB[part .. "Style"] = st.key
+      ns.ApplyLayout() -- restyles every row's heal forecast
+      win.Update()
+    end)
+    b.part, b.key, b.st = part, st.key, st
+    healTiles[#healTiles + 1] = b
+  end
+end
+HealLine("hot", "Your HoTs", 56)
+HealLine("cast", "Heals being cast", 32)
+local function UpdateHeals()
+  for _, b in ipairs(healTiles) do
+    local c = b.part == "hot" and ns.COLOR_SLOTS.hotForecast or ns.FORECAST_COLOR
+    ns.styles.PaintHeal(b.swatch, b.part, c, b.st) -- each tile: a picture of its own style
+    b.edge:SetShown(ns.styles.Heal(b.part).key == b.key)
+  end
+end
 
 local buttons = {}
 local function Update()
@@ -78,8 +136,10 @@ local function Update()
   pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.styles.list .. " styles)|r")
   desc:SetText(st.desc or "")
   for _, b in ipairs(buttons) do b.check:SetShown(b.key == st.key) end
+  UpdateHeals()
   DrawPreview()
 end
+win.Update = Update
 local function Build()
   for i, st in ipairs(ns.styles.list) do
     local b = buttons[i] or CreateFrame("Button", nil, list)

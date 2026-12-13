@@ -467,12 +467,43 @@ do
     end
   end
 
+  -- Groups + pets: what the box / raid frames hold right now (TEST groups, group keys, pet rows), and errors
+  local function ProbeGroups()
+    Out("|cffff9933PTM DEBUG|r |cff88ccffGroups + pets|r")
+    local cycle = ns.cycle
+    Out(("  mode=%s testing=%s raid=%s petsOn=%s inCombat=%s"):format(tostring(PTM_DB.show), tostring(ns.S.testing),
+      tostring(IsInRaid()), tostring(ns.PetsOn()), tostring(InCombatLockdown())))
+    Out(("  shown group=%s  keys up=%s down=%s"):format(tostring(cycle:GetAttribute("group")), tostring(PTM_DB.up), tostring(PTM_DB.down)))
+    local line = {}
+    for g = 1, 8 do
+      local n = 0; for _ in pairs(ns.names[g] or {}) do n = n + 1 end
+      line[#line + 1] = ("g%d:%d%s"):format(g, n, cycle:GetAttribute("has" .. g) and "+" or "")
+    end
+    Out("  members per group (+ = the key stops there): " .. table.concat(line, " "))
+    local shownCells = 0
+    for _, row in ipairs(ns.previewCells or {}) do if row.slot:IsShown() then shownCells = shownCells + 1 end end
+    Out(("  raid: frame shown=%s, TEST cells shown=%d, groups in use=%s"):format(tostring(ns.raid and ns.raid:IsShown()),
+      shownCells, tostring(ns.S.raidN)))
+    for i, row in ipairs(ns.petRows or {}) do
+      local sl = row.slot
+      local ok, txt = pcall(function()
+        local _, _, _, x, y = sl:GetPoint(1)
+        return ("unit=%s shown=%s visible=%s at %s,%s bar=%s"):format(tostring(sl:GetAttribute("unit")), tostring(sl:IsShown()),
+          tostring(sl:IsVisible()), tostring(x), tostring(y), tostring(row.bar:IsShown()))
+      end)
+      Out("  pet row " .. i .. ": " .. (ok and txt or ("error " .. tostring(txt))))
+    end
+    Out("  pets packed: " .. tostring(cycle:GetAttribute("npets")) .. ", row height: " .. tostring(cycle:GetAttribute("rowH")))
+    Out("  errors this session: " .. (#ns.errors == 0 and "none" or ""))
+    for _, e in ipairs(ns.errors) do Out("    " .. e) end
+  end
+
   -- ALL: every probe in one copy window, with markers between them
   local function ProbeAll()
     quiet = true
     local parts = {
       { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
-      { "BLIZZARD FRAMES", ProbeBlizz },
+      { "GROUPS + PETS", ProbeGroups }, { "BLIZZARD FRAMES", ProbeBlizz },
       { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth },
     }
     for k, p in ipairs(parts) do

@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Heal forecast: your HoTs and heals being cast now have their own colors (HoTs sky blue, casts mint),
+  since HoTs still to tick don't make anyone safe. Designer > HEAL FORECAST picks a style for each:
+  Solid, Diagonal stripes or Diamond checker (HoTs default to stripes). Both colors are in the COLOR KEY.
+- DEBUG ALL: new GROUPS + PETS section (groups the key stops at, pet rows, and errors this session).
 - OPTIONS: new "Tank CDs" tile (tanks / all / off, default tanks): a gold-framed icon by the health
   number while a tank's big cooldown is up (Shield Wall, Last Stand, Divine Shield, Divine Protection,
   Barkskin, Frenzied Regeneration, Lifegiving Gem). TEST shows it on the sample tanks.

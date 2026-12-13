@@ -38,3 +38,41 @@ styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow left of the r
     d:Rect(1, 0, shaftL + 1, shaftH, d.color)
     d:Tri(shaftL + 1, head, H, d.color)
   end })
+
+-- ===== Heal styles: how the heal forecast after the health looks (Designer > HEALS) =====
+-- Two parts, each with its own style and color: YOUR HOTS (healing still to tick: may not save
+-- them if they get hit hard, so by default striped) and HEALS BEING CAST (solid).
+--   ns.styles.RegisterHeal(st)  add a heal style: { key, name, desc, file, tile = true, alpha }
+--   ns.styles.heals             every heal style, in Designer order
+--   ns.styles.Heal(part)        the picked style for "hot" / "cast" (PTM_DB.hotStyle / castStyle)
+--   ns.styles.PaintHeal(tex, part, color, st)  draws a texture in that part's style (or in style st)
+local heals, healByKey = {}, {}
+styles.heals = heals
+function styles.RegisterHeal(st)
+  if type(st) ~= "table" or not st.key or healByKey[st.key] or not st.file then return end
+  heals[#heals + 1] = st
+  healByKey[st.key] = st
+end
+local HEAL_DEFAULT = { hot = "stripes", cast = "solid" }
+function styles.Heal(part)
+  local key = PTM_DB and PTM_DB[part .. "Style"]
+  return healByKey[key] or healByKey[HEAL_DEFAULT[part]] or heals[1]
+end
+function styles.PaintHeal(tex, part, c, st)
+  st = st or styles.Heal(part)
+  if st.tile then
+    tex:SetTexture(st.file, "REPEAT", "REPEAT")
+  else
+    tex:SetTexture(st.file)
+  end
+  tex:SetHorizTile(st.tile and true or false)
+  tex:SetVertTile(st.tile and true or false)
+  tex:SetVertexColor(c[1], c[2], c[3], st.alpha or 0.55)
+end
+local MEDIA = "Interface\\AddOns\\PartyTargetMaster\\Media\\"
+styles.RegisterHeal({ key = "solid", name = "Solid", desc = "One shaded see-through color, like the health bar.",
+  file = "Interface\\TargetingFrame\\UI-StatusBar", alpha = 0.55 })
+styles.RegisterHeal({ key = "stripes", name = "Diagonal stripes", desc = "Diagonal bands in two shades of the color: healing that isn't there yet.",
+  file = MEDIA .. "stripes", tile = true, alpha = 0.75 })
+styles.RegisterHeal({ key = "diamonds", name = "Diamond checker", desc = "A chessboard turned on its corner, in two shades of the color.",
+  file = MEDIA .. "diamonds", tile = true, alpha = 0.75 })

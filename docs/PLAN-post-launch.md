@@ -99,6 +99,8 @@ Art is what makes it personal, so **look packs** are a second kind of content: t
   setting: branch `stash/designer-part-colors` (commit d076e29). It adds `d:Part(key, label, default)` to
   the style kit, click-to-recolor on the Designer preview, a PARTS row and per-style saved colors. Bring it
   back with `git cherry-pick d076e29` (resolve conflicts in Row.lua / Designer.lua if those moved on).
+- Heal forecast styles are look-pack content too: `ns.styles.RegisterHeal({ key, name, desc, file, tile, alpha })`
+  (a tiling texture tinted with the part's color; built in: Solid, Diagonal stripes, Diamond checker).
 - A look pack = one Lua file: `ns.styles.Register` calls + preset part colors (`colors = { shaft = ..., head = ... }`).
 
 **Where packs live / how they're served.** A WoW addon can't download anything at runtime (no HTTP in the

@@ -143,11 +143,10 @@ function Row.New(slot)
   name:SetShadowOffset(1, -1)
   name:SetShadowColor(0, 0, 0, 1)
   row.bar, row.name = bar, name
-  -- Heal forecast, after current health, one green for everything ("are they safe?"): first YOUR
-  -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
+  -- Heal forecast, after current health: first YOUR HoTs' remaining healing (our own math), then the
+  -- game's incoming heals (may be hidden, the bar draws it). Each part has its own color and Designer style.
   local hf = CreateFrame("StatusBar", nil, fcClip)
-  -- The two bars only MEASURE (invisible); one shaded see-through layer (fcShade) is drawn over
-  -- both together, so there's never a seam between the HoT part and the incoming part.
+  -- The two bars only MEASURE (invisible); a see-through layer over each draws it (hotShade, castShade).
   hf:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
   hf:SetStatusBarColor(0, 0, 0, 0)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
@@ -161,12 +160,11 @@ function Row.New(slot)
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()
   row.forecast = fc
-  -- the visible "healing coming" section: mint green (apart from hunter green), shaded like the health bar
-  local shade = fcClip:CreateTexture(nil, "ARTWORK")
-  shade:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  shade:SetVertexColor(0.55, 1, 0.8, 0.55) -- recolored in Layout (color key)
-  shade:Hide()
-  row.fcShade = shade
+  -- the visible parts: styled and colored in Layout (Designer > HEALS, color key)
+  row.hotShade = fcClip:CreateTexture(nil, "ARTWORK")
+  row.hotShade:Hide()
+  row.castShade = fcClip:CreateTexture(nil, "ARTWORK")
+  row.castShade:Hide()
   row.dispel = slot:CreateTexture(nil, "ARTWORK") -- dispel square, after the bar on the dark background
   row.dispel:SetSize(8, 8)
   row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0) -- (re-placed by Layout; GRID puts it in the corner)
@@ -439,9 +437,10 @@ function Row:Layout()
       self.ccFrame:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 0, 0)
     end
     self.bar:SetSize(w, h)
-    local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
+    local tc = ns.TARGET_COLOR -- colors from the color key
     self:ShapeTarget(math.min(CellH(), 28), tc)
-    self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
+    ns.styles.PaintHeal(self.hotShade, "hot", ns.COLOR_SLOTS.hotForecast)
+    ns.styles.PaintHeal(self.castShade, "cast", ns.FORECAST_COLOR)
     self.low:SetWidth(w * LOW_STRETCH)
     self.lowGlow:SetWidth(w)
     local dc = ns.DANGER_COLOR
@@ -669,18 +668,28 @@ function Row:UpdateForecast()
     self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
     self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
   end
-  -- one shade from the end of the health to the end of the last shown part
-  local last = (self.forecast:IsShown() and self.forecast) or (on and self.hotFc) or nil
-  local to = last and last:GetStatusBarTexture()
-  if self.fcTo ~= to then
-    self.fcTo = to
-    self.fcShade:ClearAllPoints()
-    if to then
-      self.fcShade:SetPoint("TOPLEFT", self.bar:GetStatusBarTexture(), "TOPRIGHT")
-      self.fcShade:SetPoint("BOTTOMRIGHT", to, "BOTTOMRIGHT")
+  -- the HoT part: from the end of the health to the end of your HoTs
+  local hotTo = on and self.hotFc:GetStatusBarTexture() or nil
+  if self.hotTo ~= hotTo then
+    self.hotTo = hotTo
+    self.hotShade:ClearAllPoints()
+    if hotTo then
+      self.hotShade:SetPoint("TOPLEFT", self.bar:GetStatusBarTexture(), "TOPRIGHT")
+      self.hotShade:SetPoint("BOTTOMRIGHT", hotTo, "BOTTOMRIGHT")
     end
   end
-  self.fcShade:SetShown(to ~= nil)
+  self.hotShade:SetShown(hotTo ~= nil)
+  -- the cast part: from there to the end of the incoming heals
+  local castTo = self.forecast:IsShown() and self.forecast:GetStatusBarTexture() or nil
+  if self.castTo ~= castTo or self.castFrom ~= from then
+    self.castTo, self.castFrom = castTo, from
+    self.castShade:ClearAllPoints()
+    if castTo then
+      self.castShade:SetPoint("TOPLEFT", from, "TOPRIGHT")
+      self.castShade:SetPoint("BOTTOMRIGHT", castTo, "BOTTOMRIGHT")
+    end
+  end
+  self.castShade:SetShown(castTo ~= nil)
 end
 
 -- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.
@@ -745,7 +754,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
-  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
