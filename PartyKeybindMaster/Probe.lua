@@ -389,7 +389,7 @@ do
     head:SetText("|cffff9933DEBUG|r  testing tools")
     local sub = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     sub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
-    sub:SetText("output: copy it into bug reports")
+    sub:SetText("copy into bug reports")
     for k, it in ipairs(items) do
       local b = CreateFrame("Button", nil, menu)
       b:SetSize(144, 20)
