@@ -581,16 +581,24 @@ function Row:Draw(unit, fake, pickSel, seed)
     -- test icons: "path" or { "path", true } for a priority buff
     hots, npri = {}, 0
     local hl = BigDefOn()
+    -- HoTs: MINE shows only the ones your class casts (big defensives first, from anyone, still show)
+    local owner, me = PKM_TestGroups.hotClass or {}, select(2, UnitClass("player"))
+    local nMine = 0
     for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
     for _, h in ipairs(fake[4] or {}) do
-      if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
+      if not (hl and type(h) == "table") then
+        local path = type(h) == "table" and h[1] or h
+        local mine = owner[path] == me
+        if mine then nMine = nMine + 1 end
+        if mode ~= "mine" or mine then hots[#hots + 1] = path end
+      end
     end
     exps = {}
     for k in ipairs(hots) do exps[k] = -(5 + (seed * 3 + k * 4) % 13) end -- negative = looping test timer
     kinds = type(fake[5]) == "string" and { [fake[5]] = true } or {}
     if type(fake[5]) == "table" then for _, k in ipairs(fake[5]) do kinds[k] = true end end
     selected = pickSel
-    self.fakeHot = fake[4] and #fake[4] > 0 and math.min(100 - hp, 9 * #fake[4]) or nil -- fake HoT forecast
+    self.fakeHot = nMine > 0 and math.min(100 - hp, 9 * nMine) or nil -- fake forecast: YOUR HoTs only
     incoming = hp < 60 and 10 or nil -- fake incoming cast
     if fake[7] then cc = { fake[7], -(8 + seed % 5) } end -- looping test crowd control
     role, fakeMana = fake[8], fake[9] or 70
