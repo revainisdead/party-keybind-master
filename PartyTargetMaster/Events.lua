@@ -84,12 +84,10 @@ plate:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
 plate:SetSize(20, 20)
 plate:SetPoint("TOPLEFT", 7, -5)
 local pic = icon:CreateTexture(nil, "ARTWORK")
-pic:SetTexture("Interface\\AddOns\\PartyTargetMaster\\Media\\icon") -- original art: the wise master
--- fill the round hole: crop off the square gold frame, round mask, a bit bigger than a plain spell icon
-pic:SetTexCoord(0.1, 0.9, 0.08, 0.88)
-pic:SetSize(21, 21)
+-- the wise master, pre-cut round in the image itself (no frame, transparent corners), filling the ring's hole
+pic:SetTexture("Interface\\AddOns\\PartyTargetMaster\\Media\\icon-round")
+pic:SetSize(20, 20)
 pic:SetPoint("TOPLEFT", 6, -5)
-pcall(pic.SetMask, pic, "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
 icon:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 local mmRing = icon:CreateTexture(nil, "OVERLAY")
 mmRing:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
