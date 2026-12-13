@@ -3,6 +3,9 @@
 ## [Unreleased]
 - New TARGET ARROW section (left column): the green target arrow sits LEFT or RIGHT of the row (default
   right). Every Designer style follows the side, mirrored. The settings columns now end level at the bottom.
+- Designer: recolor each piece of the target marker. Click a part on the preview (it flashes under the mouse)
+  or its swatch in the new PARTS row: shaft, head, outline, chevron 1-3, corners... Default puts a part back
+  to the COLOR KEY's target color; Reset clears the whole style. Saved per style.
 - Designer window sits above the settings window and can be dragged from anywhere.
 - Fixed: debuffs, crowd control and HoTs of one unit (even enemies, e.g. a warrior's Charge stun) showed on
   every row. The game's icon lists collect every unit's auras until they're tied to a unit; they now start

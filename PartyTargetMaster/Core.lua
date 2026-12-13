@@ -233,10 +233,11 @@ RegisterTargetStyle({ key = "arrow", name = "Arrow", desc = "Big arrow left of t
     local head, shaftL = math.floor(H * 0.7 + 0.5), math.floor(H * 0.8 + 0.5)
     local shaftH = math.max(4, math.floor(H * 0.45 + 0.5))
     d:Size(shaftL + head + 2, H + 2)
-    d:Rect(0, 0, shaftL + 3, shaftH + 2, d.DARK, "ARTWORK")
-    d:Tri(shaftL, head + 1, H + 2, d.DARK, "ARTWORK")
-    d:Rect(1, 0, shaftL + 1, shaftH, d.color)
-    d:Tri(shaftL + 1, head, H, d.color)
+    local dark = d:Part("outline", "Outline", d.DARK)
+    d:Rect(0, 0, shaftL + 3, shaftH + 2, dark, "ARTWORK")
+    d:Tri(shaftL, head + 1, H + 2, dark, "ARTWORK")
+    d:Rect(1, 0, shaftL + 1, shaftH, d:Part("shaft", "Shaft", d.color))
+    d:Tri(shaftL + 1, head, H, d:Part("head", "Head", d.color))
   end })
 ns.TARGET_STYLES, ns.RegisterTargetStyle, ns.TargetStyle = TARGET_STYLES, RegisterTargetStyle, TargetStyle
 

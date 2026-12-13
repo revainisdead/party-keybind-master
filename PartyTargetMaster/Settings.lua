@@ -727,6 +727,7 @@ local PALETTE = {
   { 0.2, 0.8, 1 }, { 0.2, 0.5, 1 }, { 0.2, 0.3, 1 }, { 0.6, 0.4, 1 }, { 0.7, 0.3, 1 }, { 1, 0.4, 0.8 },
   { 1, 0.2, 0.6 }, { 0.8, 0.45, 0.1 }, { 0.6, 0.4, 0.2 }, { 1, 1, 1 }, { 0.5, 0.5, 0.5 }, { 0.25, 0.25, 0.25 },
 }
+ns.PALETTE = PALETTE -- the Designer's part colors use the same swatches
 local palette = CreateFrame("Frame", nil, legend)
 palette:SetFrameStrata("FULLSCREEN_DIALOG")
 palette:SetSize(6 * 20 + 10, 4 * 20 + 28)
