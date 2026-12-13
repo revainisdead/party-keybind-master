@@ -37,13 +37,13 @@ end)
 
 H.group("layout: target marker styles")
 H.test("Arrow is built in and the default; unknown style falls back", function()
-  H.eq(H.Load(nil).TargetStyle().key, "arrow")
-  H.eq(H.Load({ targetStyle = "nope" }).TargetStyle().key, "arrow")
-  H.eq(H.Load({ targetStyle = "chevrons" }).TargetStyle().key, "chevrons")
+  H.eq(H.Load(nil).styles.Current().key, "arrow")
+  H.eq(H.Load({ targetStyle = "nope" }).styles.Current().key, "arrow")
+  H.eq(H.Load({ targetStyle = "chevrons" }).styles.Current().key, "chevrons")
 end)
 H.test("every side style has a (glow) twin right under it; around-styles don't", function()
   local ns = H.Load(nil)
-  local list, keys = ns.TARGET_STYLES, {}
+  local list, keys = ns.styles.list, {}
   for i, st in ipairs(list) do
     H.ok(not keys[st.key], "unique key " .. st.key); keys[st.key] = true
     H.ok(type(st.build) == "function" and st.name, st.key .. " has a name and build")

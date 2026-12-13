@@ -1,4 +1,4 @@
--- Party Target Master: Auras (part of the addon; files share the "ns" table)
+-- Party Target Master: auras app / Auras (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local DISPEL, DISPEL_ORDER, ICON, TIMER_SIZE, THREAT, ThreatPctColor = ns.DISPEL, ns.DISPEL_ORDER, ns.ICON, ns.TIMER_SIZE, ns.THREAT, ns.ThreatPctColor

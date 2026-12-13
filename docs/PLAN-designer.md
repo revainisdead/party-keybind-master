@@ -19,11 +19,11 @@ small data files (a "style set"), free, the same way content was planned in PLAN
   preview row (the same Row class as the real frames, drawn as selected).
 - Picking a style redraws every row's marker right away (layout only, no aura rebuild).
   Saved as `PTM_DB.targetStyle`; unknown keys fall back to the built-in Arrow.
-- **Styles are data.** `ns.RegisterTargetStyle({ key, name, desc, place, pulse, nudge, build })`.
+- **Styles are data.** `ns.styles.Register({ key, name, desc, place, pulse, nudge, build })`.
   `build(d)` draws with a tiny kit (Row:ShapeTarget): `d:Rect`, `d:Tri`, `d:Fade`, `d:At`, `d:Tex`,
   `d.H` (row height), `d.color` (the color key's target color), `d.DARK`.
   `place = "left"` sits left of the row (pointing at it); `"around"` wraps the row.
-- **Sample set** `PartyTargetMaster/Styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
+- **Sample set** `PartyTargetMaster/styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
   Brackets, Glow, Two-tone arrow. Built-in: Arrow (default).
 - A style that errors is reported once (PTM error line) and the row simply shows no marker.
 
@@ -37,7 +37,7 @@ small data files (a "style set"), free, the same way content was planned in PLAN
    - crowd control (strip, square, corner).
 2. **Motion controls** per style, kept small: pulse on/off, nudge on/off (two switches).
 3. **Preview with the real settings**: show 2-3 fake rows (a cursed one, a low one, the target).
-4. **Style sets as files**: one Lua file per set in `Styles/` (each registers its styles). The
+4. **Style sets as files**: one Lua file per set in `styles/` (each registers its styles). The
    Designer lists them grouped by set ("Sample", "Clean", "Bold"...), with credits.
    - In the addon: sets ship with releases (the TOC lists them; a new file needs a game restart).
    - Optional separate addon "Party Target Master: Styles" that registers more styles when loaded

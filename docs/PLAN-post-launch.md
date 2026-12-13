@@ -99,7 +99,7 @@ Art is what makes it personal, so **look packs** are a second kind of content: t
   setting: branch `stash/designer-part-colors` (commit d076e29). It adds `d:Part(key, label, default)` to
   the style kit, click-to-recolor on the Designer preview, a PARTS row and per-style saved colors. Bring it
   back with `git cherry-pick d076e29` (resolve conflicts in Row.lua / Designer.lua if those moved on).
-- A look pack = one Lua file: `RegisterTargetStyle` calls + preset part colors (`colors = { shaft = ..., head = ... }`).
+- A look pack = one Lua file: `ns.styles.Register` calls + preset part colors (`colors = { shaft = ..., head = ... }`).
 
 **Where packs live / how they're served.** A WoW addon can't download anything at runtime (no HTTP in the
 game's Lua), so there's no server or CDN of our own, and none is needed:

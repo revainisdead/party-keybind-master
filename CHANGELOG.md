@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Dev: the addon's files are organized in app folders (core, styles, auras, frames, settings, debug), and
+  the target marker styles have their own namespace (`ns.styles`). Restart the game once (moved files).
 - Fixed: the Designer listed every "(glow)" style twice.
 - Dev: unit tests for the plain code (settings, presets, colors, dispel kinds, spell lists, HoT tooltip
   reading, raid layout math, styles): `make test`, and `make dev` runs them before deploying.

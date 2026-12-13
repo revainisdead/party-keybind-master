@@ -1,45 +1,7 @@
--- Party Target Master: Designer (part of the addon; files share the "ns" table)
--- A small window for how things look. First piece: the target marker style (Styles/*.lua),
+-- Party Target Master: styles app / Designer window (part of the addon; files share the "ns" table)
+-- A small window for how things look. First piece: the target marker style (styles/*.lua),
 -- picked from a list, with a live preview row. See docs/PLAN-designer.md for where this goes.
 local _, ns = ...
-
--- "(glow)" twins: every style that sits beside the row gets a copy with a soft glow behind it,
--- listed right under the original (Arrow, Arrow (glow), Chevrons, Chevrons (glow)...).
--- The glow: a few faint ovals in the target color, stacked and growing, added on top of the colors behind.
-do
-  local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask" -- a white disc (used as a picture, not a mask)
-  local function Glow(d, w, h)
-    local c = d.color
-    for i = 4, 1, -1 do
-      local t = d:At("CENTER", 0, 0, w + i * 6, h + i * 4, { c[1], c[2], c[3], 0.09 }, "BACKGROUND")
-      if pcall(t.SetTexture, t, ROUND) then t:SetVertexColor(c[1], c[2], c[3], 0.09) end
-      pcall(t.SetBlendMode, t, "ADD")
-    end
-  end
-  local list, byKey, originals = {}, {}, {}
-  for i, st in ipairs(ns.TARGET_STYLES) do byKey[st.key] = true; originals[i] = st end
-  for _, st in ipairs(originals) do -- a copy: registering twins below appends to TARGET_STYLES
-    list[#list + 1] = st
-    local key = st.key .. "_glow"
-    if st.place ~= "around" and not st.glowOf and not byKey[key] then
-      local base = st
-      local twin = { key = key, glowOf = base.key, name = base.name .. " (glow)",
-        desc = (base.desc or "") .. " With a soft glow behind it.",
-        place = base.place, pad = base.pad, pulse = base.pulse, nudge = base.nudge,
-        build = function(d)
-          local w, h
-          local size = d.Size
-          function d.Size(_, sw, sh) w, h = sw, sh; size(_, sw, sh) end
-          base.build(d)
-          if w and h then Glow(d, w, h) end
-        end }
-      ns.RegisterTargetStyle(twin) -- adds it to the end and to the key lookup...
-      list[#list + 1] = twin -- ...and here it goes right under its original
-    end
-  end
-  for i = #ns.TARGET_STYLES, 1, -1 do ns.TARGET_STYLES[i] = nil end
-  for i, st in ipairs(list) do ns.TARGET_STYLES[i] = st end
-end
 
 local W, H = 300, 196
 local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
@@ -98,7 +60,7 @@ local FAKE = { "Preview", "DRUID", 70, nil, nil, nil, nil, nil, nil }
 local function DrawPreview()
   prevSlot:SetSize(ns.CellW(), ns.CellH())
   prevSlot:ClearAllPoints() -- room for the marker on its side (TARGET ARROW)
-  if ns.TargetSide() == "right" then prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 20, -118)
+  if ns.styles.Side() == "right" then prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 20, -118)
   else prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118) end
   pcall(function()
     preview:Layout()
@@ -112,14 +74,14 @@ note:SetText("Color: the target color in the COLOR KEY.")
 
 local buttons = {}
 local function Update()
-  local st = ns.TargetStyle()
-  pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.TARGET_STYLES .. " styles)|r")
+  local st = ns.styles.Current()
+  pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.styles.list .. " styles)|r")
   desc:SetText(st.desc or "")
   for _, b in ipairs(buttons) do b.check:SetShown(b.key == st.key) end
   DrawPreview()
 end
 local function Build()
-  for i, st in ipairs(ns.TARGET_STYLES) do
+  for i, st in ipairs(ns.styles.list) do
     local b = buttons[i] or CreateFrame("Button", nil, list)
     buttons[i] = b
     b:SetSize(W - 32, 18)
@@ -144,7 +106,7 @@ local function Build()
       if ns.UpdateUI then ns.UpdateUI() end -- the DESIGNER tile names the style
     end)
   end
-  list:SetHeight(#ns.TARGET_STYLES * 18 + 4)
+  list:SetHeight(#ns.styles.list * 18 + 4)
 end
 pick:SetScript("OnClick", function() list:SetShown(not list:IsShown()) end)
 win:SetScript("OnShow", function() Build(); Update() end)
@@ -154,4 +116,4 @@ win:SetScript("OnHide", function() list:Hide() end)
 win:HookScript("OnShow", function() if ns.UpdateUI then ns.UpdateUI() end end)
 win:HookScript("OnHide", function() if ns.UpdateUI then ns.UpdateUI() end end)
 
-ns.designer = win
+ns.styles.window = win

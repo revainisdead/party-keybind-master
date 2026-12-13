@@ -13,5 +13,5 @@ rsync -a --delete --exclude='*:Zone.Identifier' "$SRC/" "$DEST/"
 cd "$SRC/.."
 BUILD="dev $(git rev-parse --short HEAD 2>/dev/null || echo nogit)$(git diff --quiet 2>/dev/null || echo +)  $(date '+%m-%d %H:%M')"
 # Lua is re-read on /reload (the TOC may only be read at game start), so stamp the Lua file
-sed -i "s/@dev-build@/$BUILD/" "$DEST"/*.lua
+find "$DEST" -name "*.lua" -exec sed -i "s/@dev-build@/$BUILD/" {} +
 echo "Deployed $BUILD to $DEST — /reload in game."

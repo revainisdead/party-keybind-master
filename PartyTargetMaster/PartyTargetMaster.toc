@@ -5,18 +5,21 @@
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon
 ## SavedVariables: PTM_DB
-TestData.lua
-Core.lua
-Styles\Sample.lua
-Spells.lua
-Auras.lua
-Secure.lua
-Row.lua
-Box.lua
-Marker.lua
-Raid.lua
-Main.lua
-Settings.lua
-Probe.lua
-Designer.lua
+# Apps (folders): each owns one job; see CLAUDE.md "Code doctrine". Load order matters (top to bottom).
+core\TestData.lua
+core\Core.lua
+styles\Styles.lua
+styles\Sample.lua
+styles\Glow.lua
+auras\Spells.lua
+auras\Auras.lua
+frames\Secure.lua
+frames\Row.lua
+frames\Box.lua
+frames\Marker.lua
+frames\Raid.lua
+frames\Main.lua
+settings\Settings.lua
+debug\Probe.lua
+styles\Designer.lua
 Events.lua

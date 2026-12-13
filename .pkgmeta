@@ -16,5 +16,7 @@ ignore:
   - docs
   - scripts
   - docker
+  - tests
+  - CLAUDE.md
   - Makefile
   - .luacheckrc

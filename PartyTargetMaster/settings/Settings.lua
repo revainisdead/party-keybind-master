@@ -1,4 +1,4 @@
--- Party Target Master: Settings (part of the addon; files share the "ns" table)
+-- Party Target Master: settings app / Settings (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.GAME, ns.GAME_BUILD, ns.GAME_TESTED, ns.GameLabel, ns.WIDTHS
@@ -431,7 +431,7 @@ designerBtn.label:SetFontObject("GameFontNormal")
 designerBtn.label:SetText("OPEN DESIGNER")
 designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
-designerBtn:SetScript("OnClick", function() if ns.designer then ns.designer:SetShown(not ns.designer:IsShown()) end end)
+designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w then w:SetShown(not w:IsShown()) end end)
 
 -- Target arrow: which side of the row the green target marker sits on (its shape: the Designer)
 local targetSec = Section("target", "TARGET ARROW", 84, function() return ShowRows() or RaidOn() end)
@@ -917,8 +917,8 @@ legend:SetHeight(-ly + 10) -- fits the key
 S.unlocked = false
 local SetUnlocked
 UpdateUI = function()
-  Paint(designerBtn, COLORS.designer, ns.designer and ns.designer:IsShown())
-  designerBtn.sub:SetText("Target marker: " .. ((ns.TargetStyle and ns.TargetStyle() or {}).name or "Arrow"))
+  Paint(designerBtn, COLORS.designer, ns.styles.window and ns.styles.window:IsShown())
+  designerBtn.sub:SetText("Target marker: " .. (ns.styles.Current() or {}).name or "Arrow")
   if not PTM_DB then return end
   for _, s in ipairs(sections) do
     if s.tiles then

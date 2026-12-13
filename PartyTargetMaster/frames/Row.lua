@@ -1,4 +1,4 @@
--- Party Target Master: Row (part of the addon; files share the "ns" table)
+-- Party Target Master: frames app / Row (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, Extra, NAME_W, DISPEL, MAX_ICON = ns.Report, ns.Extra, ns.NAME_W, ns.DISPEL, ns.MAX_ICON
@@ -262,7 +262,7 @@ function Row.New(slot)
   row.low, row.lowGlow = low, glow
   return row
 end
--- The target marker, drawn by the chosen style (Core: RegisterTargetStyle, Styles/*.lua) with this kit:
+-- The target marker, drawn by the chosen style (styles app: ns.styles.Register, styles/*.lua) with this kit:
 --   d.H (row height), d.color (color key target color), d.DARK (outline black)
 --   d:Size(w, h)                    marker size ("left" styles; it sits just left of the row)
 --   d:Rect(x, y, w, h, c, layer)    filled box, x from the left, y up from the middle
@@ -271,9 +271,9 @@ end
 --   d:Fade(x, y, w, h, c, a1, a2, dir)  soft gradient box (dir "HORIZONTAL"/"VERTICAL", a1 -> a2)
 --   d:At(point, x, y, w, h, c, layer)   box anchored at a corner/side ("around" styles: TOPLEFT...)
 function Row:ShapeTarget(H, color)
-  local ring, st = self.ring, ns.TargetStyle()
+  local ring, st = self.ring, ns.styles.Current()
   -- side: the marker sits left or right of the row (TARGET ARROW). "right" mirrors the style's drawing.
-  local m = st.place ~= "around" and ns.TargetSide() == "right"
+  local m = st.place ~= "around" and ns.styles.Side() == "right"
   local sx = m and -1 or 1
   local FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
     BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" }

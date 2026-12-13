@@ -1,4 +1,4 @@
--- Party Target Master: Secure (part of the addon; files share the "ns" table)
+-- Party Target Master: frames app / Secure (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 

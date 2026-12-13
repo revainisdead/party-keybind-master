@@ -1,4 +1,4 @@
--- Party Target Master: Marker (part of the addon; files share the "ns" table)
+-- Party Target Master: frames app / Marker (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local buttons, PointerStyle = ns.buttons, ns.PointerStyle

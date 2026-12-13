@@ -1,4 +1,4 @@
--- Party Target Master: Probe (part of the addon; files share the "ns" table)
+-- Party Target Master: debug app / Probe (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local GAME_BUILD, GameLabel, Extra, box, rows = ns.GAME_BUILD, ns.GameLabel, ns.Extra, ns.box, ns.rows

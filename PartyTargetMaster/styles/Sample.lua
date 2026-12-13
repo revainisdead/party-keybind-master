@@ -1,10 +1,10 @@
--- Party Target Master: sample target marker styles (pick one in the DESIGNER).
+-- Party Target Master: styles app / sample target marker styles (pick one in the DESIGNER).
 -- A style is a small table: a name, where it sits ("left" of the row, or "around" it), how it
 -- pulses / nudges, and a build function that draws it from simple shapes with the kit in
 -- Row:ShapeTarget (d:Rect, d:Tri, d:Fade, d:At, d:Tex; d.H = row height, d.color = target color).
--- Adding a style = one more RegisterTargetStyle call (in this file or a new one in this folder).
+-- Adding a style = one more ns.styles.Register call (in this file or a new one in this folder).
 local _, ns = ...
-local Register = ns.RegisterTargetStyle
+local Register = ns.styles.Register
 
 -- Three small triangles, fading in toward the row: ">>>"
 Register({ key = "chevrons", name = "Chevrons", desc = "Three triangles, brightest next to the row, nudging in.",

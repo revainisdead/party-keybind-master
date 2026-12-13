@@ -1,0 +1,95 @@
+# Party Target Master (PTM)
+
+WoW Forever addon: one key cycles raid groups, target macros 1-5 (`/click PTM1`..`PTM5`) target that
+group's members; our own party box / raid frames show what a healer needs. Addon folder:
+`PartyTargetMaster/`. Settings: `/ptm`. Saved variables: `PTM_DB`.
+
+## Commands
+
+- `make dev`: lint (luacheck, Docker) + unit tests, then deploy into the local WoW (`_forever_`). `/reload` in game.
+- `make test`: unit tests only. `make check`: lint only.
+- Run shell pipelines with `set -o pipefail`. Use absolute paths (the working dir moves).
+- A new or moved file in the TOC needs a full game restart, not just `/reload`.
+
+## Workflow rules
+
+- Commit and push after each change; commit messages end with the Co-Authored-By line.
+- Pre-release: no migrations of saved settings (old keys are just dropped/reset).
+- `CHANGELOG.md` gets a line for every user-visible change (under `[Unreleased]`).
+
+## Code doctrine
+
+### 1. Apps: one folder per job
+
+Like Django apps: each folder under `PartyTargetMaster/` owns one responsibility, and code goes in
+the app that owns that job. No grand scheme, just clear homes, so the addon can keep growing.
+
+| App | Owns |
+|---|---|
+| `core/` | settings accessors, presets, colors, shared state (`ns.S`), saved positions |
+| `styles/` | how the target marker looks: registry, style files, glow twins, the Designer window |
+| `auras/` | spell lists, buff/debuff reading, dispel kinds, the game's aura containers, HoT amounts |
+| `frames/` | what's on screen: secure buttons, rows, box, raid frames, pointer marker, main draw loop |
+| `settings/` | the settings window (`/ptm`) |
+| `debug/` | the Debug menu and probes |
+| `Events.lua` (root) | startup wiring: saved-variable defaults, events, minimap button, hiding the game's frames |
+
+- **New code goes in the app that owns the job.** A new job gets a new folder, not a bigger file.
+- Each file starts with `-- Party Target Master: <app> app / <what this file does>`.
+- The TOC lists files by app; load order matters (an app may use only what loaded before it at
+  load time; at run time everything is there).
+
+### 2. Namespaces: each app's API on its own table
+
+All files share the addon table `ns`. To keep it from becoming one big bag of names:
+
+- **An app exposes its public API on its own table**: `ns.<app>` (lowercase), created by the app's
+  first file. Example (done): the styles app, `ns.styles.Register / .list / .Current() / .Side() / .window`.
+- Other apps call **only** that public table, never another app's locals or internals.
+- The older flat names (`ns.HotsMode`, `ns.rows`, ...) are legacy. When you touch one, move it to its
+  app's table (and update callers and tests) if it's cheap; don't add new flat names.
+- Plain data or logic that has no game calls should be a function on the app table, so it can be
+  unit tested.
+
+### 3. Tests: they pin behavior so refactors can't change the addon
+
+- `tests/` runs plain-code unit tests in Lua 5.1 (Docker). `tests/harness.lua` loads **every TOC
+  file in order** with the game's API mocked, so a broken TOC path or load order fails too.
+- Tests check our logic only (settings meaning, presets, colors, lists, parsing, layout math),
+  never the game's UI.
+- Before a refactor: make sure what you move is covered, then refactor until `make test` is green
+  again with the **same assertions** (only names/paths in tests may change with an API move).
+- New plain logic gets a test in the matching `tests/test_<app>.lua`.
+
+### 4. Game rules that shape the code
+
+- Health, auras and more can be **secret values**: never compare or do math on them; hand them
+  to the game (status bars, aura containers, curves). Wrap risky reads in `pcall` / `Check`.
+- Aura containers follow a unit only while `UnitIsVisible` (else they show everyone's auras).
+- Secure frames (targeting, group headers) change only out of combat.
+- Addon code stays readable (Blizzard policy): no obfuscation.
+
+## UI doctrine
+
+Full rules: `docs/DESIGN.md`. The ones that matter most:
+
+1. **Keep the UI the same. Disable, don't remove.** Elements never appear or disappear based on
+   a condition: when something doesn't apply, it stays in place, **grayed out and unclickable**,
+   showing its off state (e.g. DISPELS YOU CARE ABOUT shows NONE, grayed, while the Dispel dot is off).
+   Presets never add or remove UI.
+   - Exception: whole sections tied to the WHAT YOU SEE mode (frame sections hide in GRID2 mode,
+     GROUPS PER ROW only in RAID) and the color key (only when the frames show colors).
+2. **Few modes, every choice visible at once.** Picture tiles, each change shows on screen immediately.
+   No "every setting in the universe".
+3. **Presets drive switches, visibly**; flip one yourself and the preset header says "custom".
+   PRESETS hold on/off switches only; multi-choice settings live in OPTIONS.
+4. Sections are foldable, grouped like with like, each with its own color. The two columns end
+   level (the DESIGNER section fills the slack).
+
+## Public text rules
+
+- Free addon, MIT. Donations: PayPal, on the CurseForge page only, **never in game**.
+- Content / look packs, paid packs and pack licensing are internal plans only (`docs/PLAN-*.md`,
+  `docs/ideas/`): never in the README, CurseForge text, changelog or in game. In game: "Designer", "styles".
+- Don't name other addons used for comparison in docs or public text.
+- `docs/` file names use hyphens.

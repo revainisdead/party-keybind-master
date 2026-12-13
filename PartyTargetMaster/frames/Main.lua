@@ -1,4 +1,4 @@
--- Party Target Master: Main (part of the addon; files share the "ns" table)
+-- Party Target Master: frames app / Main (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, cycle, buttons, box = ns.Report, ns.cycle, ns.buttons, ns.box
