@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- OPTIONS: new "Tank CDs" tile (tanks / all / off, default tanks): a gold-framed icon by the health
+  number while a tank's big cooldown is up (Shield Wall, Last Stand, Divine Shield, Divine Protection,
+  Barkskin, Frenzied Regeneration, Lifegiving Gem). TEST shows it on the sample tanks.
+- COLOR KEY is wider so every line fits, and explains the tank cooldown icon.
+- Fixed: a problem with pets can no longer stop the rest of the refresh (group keys, raid frames).
 - Pets: each member's pet shows under the group in the box, with a green bar, in member order and with no
   gaps (the warlock's pet in spot 2 is spot 6 if it's the only pet). Works in combat (summoned / dying
   pets). New target macros `/click PTM6` .. `/click PTM10` target the pets in that order. New PRESETS

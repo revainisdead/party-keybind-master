@@ -78,8 +78,8 @@ function ns.Rebuild()
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     S.USE_CONTAINERS = false
     for _, row in ipairs(rows) do
-      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC)
-      row.iconC, row.dotC, row.ccC, row.builtSig = nil, nil, nil, nil
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC); pcall(DropContainer, row.cdC)
+      row.iconC, row.dotC, row.ccC, row.cdC, row.builtSig = nil, nil, nil, nil, nil
     end
   end
 end
@@ -91,13 +91,16 @@ local function Draw()
   for i, row in ipairs(rows) do
     row:Draw(buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
   end
-  TestPets()
-  local tp = S.testing and PetsOn() and ((PTM_TestGroups or {}).pets or {})[g] or {}
-  for i, row in ipairs(petRows) do
-    local f = tp[i] and { tp[i][1], "PET", tp[i][2] } or nil
-    local unit = row.slot:GetAttribute("unit")
-    row:Draw(row.slot:IsShown() and unit or nil, row.slot:IsShown() and f or nil, false, 5 + i)
-  end
+  local ok, e = pcall(function() -- guarded: a pet problem must not stop the raid frames drawing
+    TestPets()
+    local tp = S.testing and PetsOn() and ((PTM_TestGroups or {}).pets or {})[g] or {}
+    for i, row in ipairs(petRows) do
+      local f = tp[i] and { tp[i][1], "PET", tp[i][2] } or nil
+      local unit = row.slot:GetAttribute("unit")
+      row:Draw(row.slot:IsShown() and unit or nil, row.slot:IsShown() and f or nil, false, 5 + i)
+    end
+  end)
+  if not ok then Report("pets: " .. tostring(e)) end
   if ns.DrawRaid then ns.DrawRaid() end
   UpdateMarker()
 end
@@ -255,20 +258,27 @@ local function RefreshInner()
   for i = 1, 5 do
     buttons[i]:SetAttribute("unit", units[cur][i])
     rows[i].slot:SetAttribute("unit", units[cur][i])
-    -- pet rows: a real pet shows/hides itself (unit watch); TEST shows sample pets by hand
-    local ps = petRows[i].slot
-    ps:SetAttribute("unit", petsOn and PetUnit(units[cur][i]) or nil)
-    if petsOn then RegisterUnitWatch(ps) else UnregisterUnitWatch(ps); if not S.testing then ps:Hide() end end
   end
   cycle:SetAttribute("group", cur)
-  TestPets()
-  Pack()
-  for i = 1, 5 do ns.BindRowAt(i) end -- TEST on/off doesn't always change the unit attribute
-  for _, row in pairs(cells) do row:Bind() end
-  ns.Show()
+  -- the group keys first: nothing after this may leave you stuck on one group
   ClearOverrideBindings(cycle)
   SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMNext", "LeftButton")
   SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMNext", "RightButton")
+  -- pet rows: a real pet shows/hides itself (unit watch); TEST shows sample pets by hand.
+  -- Guarded: a pet problem reports itself and never stops the rest of the refresh.
+  local ok, e = pcall(function()
+    for i = 1, 5 do
+      local ps = petRows[i].slot
+      ps:SetAttribute("unit", petsOn and PetUnit(units[cur][i]) or nil)
+      if petsOn then RegisterUnitWatch(ps) else UnregisterUnitWatch(ps); if not S.testing then ps:Hide() end end
+    end
+    TestPets()
+    Pack()
+  end)
+  if not ok then Report("pets: " .. tostring(e)) end
+  for i = 1, 5 do ns.BindRowAt(i) end -- TEST on/off doesn't always change the unit attribute
+  for _, row in pairs(cells) do row:Bind() end
+  ns.Show()
 end
 
 local function Refresh()

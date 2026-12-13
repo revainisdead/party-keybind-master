@@ -24,6 +24,16 @@ local PRIORITY_IDS = {
   33206,                -- Pain Suppression
   31224,                -- Cloak of Shadows
 }
+-- Tanks' own big cooldowns (OPTIONS > Tank cooldowns): a gold icon on the row while one is up.
+local TANK_CD_IDS = {
+  871, 15062, 29061,    -- Shield Wall
+  12975, 12976,         -- Last Stand
+  498, 5573, 13007,     -- Divine Protection
+  642, 1020, 13874,     -- Divine Shield
+  22812, 20655,         -- Barkskin
+  22842, 22895, 22896,  -- Frenzied Regeneration
+  23725,                -- Lifegiving Gem
+}
 -- HoTs and shields from every healing class (only these show on the bar).
 local HOT_IDS = {
   -- Druid
@@ -100,6 +110,7 @@ local function IDSet(ids)
   return t
 end
 local PRIORITY_SET, HOT_SET, CC_SET = IDSet(PRIORITY_IDS), IDSet(HOT_IDS), IDSet(CC_IDS)
+local TANK_CD_SET = IDSet(TANK_CD_IDS)
 
 -- Spell IDs -> set of spell names, built on first use. Names cover every rank and
 -- every client language; IDs this client doesn't have are skipped.
@@ -150,3 +161,4 @@ end
 ns.HOT_IDS, ns.PRIORITY_SET, ns.HOT_SET, ns.inHots = HOT_IDS, PRIORITY_SET, HOT_SET, inHots
 ns.BuffAt, ns.ShortOrExempt, ns.IsPri = BuffAt, ShortOrExempt, IsPri
 ns.CC_SET, ns.inCC = CC_SET, inCC
+ns.TANK_CD_SET = TANK_CD_SET

@@ -45,3 +45,8 @@ H.test("reads both tooltip wordings, with thousands commas", function()
   a, s = ns.HotAmount(3); H.eq(a, 1428); H.eq(s, 21)
   H.eq(ns.HotAmount(4), nil)
 end)
+H.test("tank cooldown list: Shield Wall, Last Stand, Divine Shield, Barkskin...", function()
+  local ns = H.Load(nil)
+  for _, id in ipairs({ 871, 12975, 498, 642, 22812, 22842 }) do H.ok(ns.TANK_CD_SET[id], "missing " .. id) end
+  H.eq(ns.TANK_CD_SET[774], nil, "Rejuvenation is not a tank cooldown")
+end)
