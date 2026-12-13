@@ -8,7 +8,10 @@ local W, H = 300, 196
 local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
 win:SetSize(W, H)
 win:SetPoint("CENTER", 0, 120)
-win:SetFrameStrata("DIALOG")
+-- one layer above the settings window (DIALOG), so none of its parts poke through or catch the mouse;
+-- the style list opens above this (FULLSCREEN_DIALOG)
+win:SetFrameStrata("FULLSCREEN")
+win:SetToplevel(true)
 win:SetMovable(true)
 win:EnableMouse(true)
 win:RegisterForDrag("LeftButton")
@@ -48,6 +51,12 @@ desc:SetJustifyH("LEFT")
 local prevSlot = CreateFrame("Frame", nil, win)
 prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118)
 local preview = ns.Row.New(prevSlot)
+-- the preview is a picture: its parts never take the mouse, so dragging there moves the window
+local function NoMouse(f)
+  if f.EnableMouse then f:EnableMouse(false) end
+  for _, c in ipairs({ f:GetChildren() }) do NoMouse(c) end
+end
+NoMouse(prevSlot)
 local FAKE = { "Preview", "DRUID", 70, nil, nil, nil, nil, nil, nil }
 local function DrawPreview()
   prevSlot:SetSize(ns.CellW(), ns.CellH())
