@@ -439,7 +439,18 @@ end
 -- Target macros: one click creates "/click PKM1".."PKM5" macros, then drag them from here to your bar
 local MACRO_ICON = "Spell_Nature_Rejuvenation"
 local function MacroName(i) return "PKM " .. i end
-local function HaveMacro(i) return (GetMacroIndexByName(MacroName(i)) or 0) > 0 end
+-- A macro for member i: ours ("PKM i"), or any macro of yours whose text has /click PKMi (your own
+-- names and extra lines count, e.g. "/click PKM1" then "/cast Rejuvenation"). Returns its index or nil.
+local function FindMacro(i)
+  local own = GetMacroIndexByName(MacroName(i)) or 0
+  if own > 0 then return own end
+  local want = "/click%s+pkm" .. i .. "%f[^%w]"
+  for idx = 1, 150 do
+    local ok, name, _, body = pcall(GetMacroInfo, idx)
+    if ok and name and type(body) == "string" and body:lower():find(want) then return idx end
+  end
+end
+local function HaveMacro(i) return FindMacro(i) ~= nil end
 local function CreateTargetMacros()
   if InCombatLockdown() then return print("PKM: leave combat first.") end
   local need = 0
@@ -519,7 +530,8 @@ do
     t:RegisterForDrag("LeftButton")
     local function Pick()
       if InCombatLockdown() then return print("PKM: leave combat first.") end
-      PickupMacro(MacroName(i))
+      local idx = FindMacro(i)
+      if idx then PickupMacro(idx) end
     end
     t:SetScript("OnDragStart", Pick)
     t:SetScript("OnClick", Pick)
