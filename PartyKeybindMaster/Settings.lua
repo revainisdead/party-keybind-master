@@ -338,7 +338,7 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   return tiles
 end
 detail.switches = BuildSwitches(detail, SWITCHES, -70)
-local timing = Section("timing", "TIMERS", 50, function() return ShowRows() and (HotsMode() ~= "off" or CcOn()) end)
+local timing = Section("timing", "TIMERS", 50, ShowRows)
 timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
@@ -767,10 +767,9 @@ UpdateUI = function()
     if label then t.label:SetText(label) end
   end
   -- Timer tiles always have a value (swipe or numbers), so they are always lit; the label says which.
-  -- A tile whose feature is off (no HoTs / no crowd control) is hidden: nothing to time.
+  -- Both always shown, even if that feature is off in PRESETS: it's your taste, set it any time.
   for _, t in ipairs(timing.switches) do
-    local applies, label = SwitchState(t.sw.key)
-    t:SetShown(applies)
+    local _, label = SwitchState(t.sw.key)
     Paint(t, COLORS.timing, true)
     t.label:SetText(label)
   end
