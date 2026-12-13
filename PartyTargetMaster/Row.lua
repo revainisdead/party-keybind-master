@@ -278,36 +278,18 @@ function Row:ShapeTarget(H, color)
   local FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
     BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" }
   local function Side(point) return m and FLIP[point] or point end
-  -- per-part colors picked in the Designer: PTM_DB.styleColors[style][part] = { r, g, b }
-  local over = PTM_DB and PTM_DB.styleColors and PTM_DB.styleColors[st.key] or {}
-  local osig = {}
-  for k, c in pairs(over) do osig[#osig + 1] = k .. string.format("%.2f%.2f%.2f", c[1], c[2], c[3]) end
-  table.sort(osig)
   local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. (self.slot:GetWidth() or 0) .. tostring(m)
-    .. table.concat(osig)
   if ring.sig == sig then return end
   ring.sig = sig
   for _, t in ipairs(ring.pool) do t:Hide() end
   ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
-  ring.parts = {} -- named pieces, in drawing order: { key, label, tex = {...} } (the Designer recolors them)
-  local cur
   local function New(layer)
     local t = ring:CreateTexture(nil, layer or "OVERLAY")
     t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
     ring.pool[#ring.pool + 1] = t
-    if cur then cur.tex[#cur.tex + 1] = t end
     return t
   end
   local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
-  -- d:Part(key, label, default color): what's drawn next belongs to this part; returns its color
-  -- (the Designer's pick for this style, or the default)
-  function d.Part(_, key, label, default)
-    cur = { key = key, label = label or key, tex = {} }
-    ring.parts[#ring.parts + 1] = cur
-    local o = over[key]
-    if o then return { o[1], o[2], o[3], default and default[4] or 1 } end
-    return default
-  end
   function d.Size(_, w, h) ring:SetSize(w, h) end
   function d.At(_, point, x, y, w, h, c, layer)
     local t = New(layer)
@@ -315,7 +297,6 @@ function Row:ShapeTarget(H, color)
     t:SetPoint(p, ring, p, sx * x, y)
     t:SetSize(w, h)
     t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
-    t.ptmColor = c
     return t
   end
   function d.Rect(_, x, y, w, h, c, layer) return d:At("LEFT", x, y, w, h, c, layer) end
@@ -331,12 +312,10 @@ function Row:ShapeTarget(H, color)
     t:SetPoint(Side("LEFT"), ring, Side("LEFT"), sx * x, y)
     t:SetSize(w, h)
     t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
-    t.ptmColor = c
     return t
   end
   function d.Fade(_, x, y, w, h, c, a1, a2, dir)
     local t = New()
-    t.ptmColor = c
     t:SetTexture("Interface\\Buttons\\WHITE8X8")
     t:SetPoint(Side("LEFT"), ring, Side("LEFT"), sx * x, y)
     t:SetSize(w, h)
