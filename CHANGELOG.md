@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: the Designer listed every "(glow)" style twice.
+- Dev: unit tests for the plain code (settings, presets, colors, dispel kinds, spell lists, HoT tooltip
+  reading, raid layout math, styles): `make test`, and `make dev` runs them before deploying.
 - DISPELS YOU CARE ABOUT no longer disappears with the TANK (or CLEAN) preset: it stays in place, shows
   NONE, and is grayed out while the Dispel dot is off. Your picks come back when the dot is on again.
 - Designer: every target marker style that sits beside the row also comes as a "(glow)" version, listed

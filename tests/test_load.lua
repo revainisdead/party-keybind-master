@@ -1,0 +1,7 @@
+local H = require("harness")
+H.group("load")
+H.test("every TOC file loads, in order", function()
+  local ns = H.Load({})
+  H.ok(#H.files >= 10, "TOC lists the addon's files")
+  H.ok(ns.S ~= nil, "shared state exists")
+end)

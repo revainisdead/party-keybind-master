@@ -1,0 +1,47 @@
+-- Dispel kinds, spell lists and the HoT tooltip reader (Spells, Auras)
+local H = require("harness")
+
+H.group("auras: dispel kind")
+H.test("the first kind you care about, in Curse, Magic, Disease, Poison order", function()
+  local ns = H.Load({ dispel = { Curse = true, Poison = true } })
+  H.eq(ns.DotKind({ Poison = true, Curse = true }), "Curse")
+  H.eq(ns.DotKind({ Poison = true }), "Poison")
+  H.eq(ns.DotKind({ Disease = true }), nil, "a kind you don't care about")
+  H.eq(ns.DotKind(nil), nil)
+end)
+
+H.group("auras: spell lists")
+H.test("HoT and CC lists hold spell IDs", function()
+  local ns = H.Load(nil)
+  H.eq(ns.HOT_SET[774], true, "Rejuvenation rank 1")
+  H.eq(ns.HOT_SET[139], true, "Renew rank 1")
+  H.ok(#ns.HOT_IDS > 10, "every rank listed")
+  local n = 0; for _ in pairs(ns.CC_SET) do n = n + 1 end
+  H.ok(n > 10, "crowd control list")
+end)
+H.test("names come from the game's spell names", function()
+  local names = { [774] = "Rejuvenation", [118] = "Polymorph" }
+  local ns = H.Load(nil, { C_Spell = { GetSpellName = function(id) return names[id] end } })
+  H.eq(ns.inHots("Rejuvenation"), true); H.eq(ns.inHots("Polymorph"), false)
+  H.eq(ns.inHots(nil), nil, "unknown name")
+end)
+H.test("big defensives go first only with the switch on", function()
+  local names = { [1022] = "Blessing of Protection" }
+  local get = { C_Spell = { GetSpellName = function(id) return names[id] end } }
+  H.eq(H.Load({ parts = { bigDef = false } }, get).IsPri("Blessing of Protection"), false)
+end)
+
+H.group("auras: HoT tooltip")
+H.test("reads both tooltip wordings, with thousands commas", function()
+  local desc = {
+    [1] = "Heals the target for 1349 over 12 sec.",
+    [2] = "Heals the target of 830 damage over 15 sec.",
+    [3] = "Heals a friendly target for 1,179 to 1,303 and another 1,428 over 21 sec.",
+    [4] = "Increases armor.",
+  }
+  local ns = H.Load(nil, { C_Spell = { GetSpellDescription = function(id) return desc[id] end } })
+  local a, s = ns.HotAmount(1); H.eq(a, 1349); H.eq(s, 12)
+  a, s = ns.HotAmount(2); H.eq(a, 830); H.eq(s, 15)
+  a, s = ns.HotAmount(3); H.eq(a, 1428); H.eq(s, 21)
+  H.eq(ns.HotAmount(4), nil)
+end)

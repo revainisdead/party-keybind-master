@@ -122,6 +122,8 @@ do
     return 4 + (per - inRow + col) * step, my - row * (5 * (ch + 1) + RAID_GAP)
   end
 
+  ns.RaidCellPos = CellPos -- pure math (also used by the unit tests)
+
   function ns.LayoutRaid()
     local cw = CellW()
     for _, row in ipairs(previewCells) do

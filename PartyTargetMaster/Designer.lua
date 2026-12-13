@@ -16,9 +16,9 @@ do
       pcall(t.SetBlendMode, t, "ADD")
     end
   end
-  local list, byKey = {}, {}
-  for _, st in ipairs(ns.TARGET_STYLES) do byKey[st.key] = true end
-  for _, st in ipairs(ns.TARGET_STYLES) do
+  local list, byKey, originals = {}, {}, {}
+  for i, st in ipairs(ns.TARGET_STYLES) do byKey[st.key] = true; originals[i] = st end
+  for _, st in ipairs(originals) do -- a copy: registering twins below appends to TARGET_STYLES
     list[#list + 1] = st
     local key = st.key .. "_glow"
     if st.place ~= "around" and not st.glowOf and not byKey[key] then
