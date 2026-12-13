@@ -25,6 +25,7 @@ local COLORS = {
   timing  = { 0.85, 0.85, 0.90 }, -- silver: timer style
   raid    = { 1.00, 0.55, 0.30 }, -- orange
   test    = { 1.00, 0.25, 0.25 }, -- red
+  target  = { 0.20, 1.00, 0.30 }, -- green: the target arrow's own color
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PTMWindow", UIParent, "BasicFrameTemplateWithInset")
@@ -127,6 +128,14 @@ local function Row(f, extras, icons) -- one row of the box, zoomed in
     Rect(f, ex - 2 - k * 10, 12, 9, 10, k <= 2 and { 0.3, 0.95, 0.4 } or { 1, 0.9, 0.5 })
   end
 end
+local function TargetArt(f, right) -- a little group, the green arrow on one side pointing at the middle row
+  local x0 = right and 6 or 24
+  for r = 1, 3 do Rect(f, x0, 2 + (r - 1) * 11, 34, 9, CLASSY[r + 1], 0.8) end
+  for i = 0, 9 do -- 1px columns, tallest at the base, tip touching the row
+    local h = math.max(1, math.floor(10 * (i + 1) / 10 + 0.5))
+    Rect(f, right and (x0 + 36 + i) or (x0 - 2 - i - 1), 17 - math.floor(h / 2), 1, h, { 0.2, 1, 0.3 })
+  end
+end
 local ART = {
   box     = function(f) MiniBox(f, 19, 30) end,
   pointer = function(f) RaidGrid(f, 13, 5, "box") end,
@@ -136,6 +145,8 @@ local ART = {
   full    = function(f) Row(f, true, 4) end,
   outline = function(f) RaidGrid(f, 13, 5, "box") end,
   arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
+  sideLeft  = function(f) TargetArt(f, false) end, -- TARGET ARROW
+  sideRight = function(f) TargetArt(f, true) end,
   raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
   vertical = function(f) -- group stacks under each other
     for gi = 1, 2 do for r = 1, 5 do Rect(f, 22, 1 + (gi - 1) * 17 + (r - 1) * 3, 22, 2, CLASSY[(gi + r) % 5 + 1], 0.9) end end
@@ -391,6 +402,13 @@ Choices(pointer, {
   { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
 }, "pointerMark")
 
+-- Target arrow: which side of the row the green target marker sits on (its shape: the Designer)
+local targetSec = Section("target", "TARGET ARROW", 84, function() return ShowRows() or RaidOn() end)
+Choices(targetSec, {
+  { value = "left", art = "sideLeft", label = "LEFT", tip = "The green target arrow sits left of the row, pointing right at it." },
+  { value = "right", art = "sideRight", label = "RIGHT", tip = "The green target arrow sits right of the row, pointing left at it." },
+}, "targetSide")
+
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
 local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and DispelOn() end)
@@ -630,7 +648,7 @@ widthHint:SetText("width: wider = longer names")
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
 -- right = what the rows show
 local COLUMNS = {
-  { "intro", "show", "box", "raid", "pointer" },
+  { "intro", "show", "box", "raid", "pointer", "target" },
   { "keys", "detail", "timing", "dispel" },
 }
 local function Layout()
@@ -642,8 +660,10 @@ local function Layout()
   test.outer:SetHeight(test.openH)
   local top = -30 - test.openH - 8
   local lowest = top
+  local ends = {} -- per column: bottom y and its last open section (stretched so both columns end level)
   for c, order in ipairs(COLUMNS) do
     local y = top
+    local last
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
@@ -655,11 +675,16 @@ local function Layout()
         s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12 + (c - 1) * (UI_W - 12), y)
         s.outer:Show()
         y = y - s.outer:GetHeight() - 8
+        last = not folded and s or nil
       elseif s then
         s.outer:Hide()
       end
     end
     lowest = math.min(lowest, y)
+    ends[c] = { y = y, last = last }
+  end
+  for _, e in ipairs(ends) do
+    if e.last and e.y > lowest then e.last.outer:SetHeight(e.last.outer:GetHeight() + (e.y - lowest)) end
   end
   ui:SetHeight(-lowest + 22) -- room under the taller column for the credit / version stamp line
 end

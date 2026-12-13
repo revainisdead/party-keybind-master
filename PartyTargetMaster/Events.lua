@@ -28,6 +28,7 @@ events:SetScript("OnEvent", function(_, event)
   ns.ApplyColors()
   PTM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
   PTM_DB.pointerMark = PTM_DB.pointerMark == "arrow" and "arrow" or "box"
+  PTM_DB.targetSide = PTM_DB.targetSide == "left" and "left" or "right"
   if not PTM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
     PTM_DB.dispel = {}

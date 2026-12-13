@@ -110,6 +110,7 @@ end
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
 --   show:   box / pointer / both / raid
 --   pointerMark: box (default) / arrow
+--   targetSide: right (default) / left: the green target marker's side of the row
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
 -- flip a part yourself and no preset matches ("custom"). PTM_DB.parts holds the switches.
 -- On/off parts (the PRESETS switches), plus hotsFrom ("mine"/"all", shown in OPTIONS) which FULL vs HEALER sets
@@ -195,6 +196,10 @@ local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
 -- left, this many per row, then the next row (1 = stacked, 8 = one long row)
 local function RaidPerRow() local n = PTM_DB and tonumber(PTM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
+-- TARGET ARROW: which side of the row the target marker sits on (default right)
+local function TargetSide() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
+ns.TargetSide = TargetSide
+
 local function PointerStyle()
   if PTM_DB and (PTM_DB.show == "pointer" or PTM_DB.show == "both") then return MarkStyle() end
   return "off"

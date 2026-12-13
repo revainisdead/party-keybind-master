@@ -60,6 +60,9 @@ NoMouse(prevSlot)
 local FAKE = { "Preview", "DRUID", 70, nil, nil, nil, nil, nil, nil }
 local function DrawPreview()
   prevSlot:SetSize(ns.CellW(), ns.CellH())
+  prevSlot:ClearAllPoints() -- room for the marker on its side (TARGET ARROW)
+  if ns.TargetSide() == "right" then prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 20, -118)
+  else prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118) end
   pcall(function()
     preview:Layout()
     preview:Draw(nil, FAKE, true, 1)

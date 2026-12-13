@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- New TARGET ARROW section (left column): the green target arrow sits LEFT or RIGHT of the row (default
+  right). Every Designer style follows the side, mirrored. The settings columns now end level at the bottom.
+- Designer window sits above the settings window and can be dragged from anywhere.
 - Fixed: debuffs, crowd control and HoTs of one unit (even enemies, e.g. a warrior's Charge stun) showed on
   every row. The game's icon lists collect every unit's auras until they're tied to a unit; they now start
   switched off and are tied to their member properly. New DEBUG item: Containers (which unit each row follows).
