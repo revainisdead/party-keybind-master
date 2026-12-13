@@ -83,18 +83,18 @@ function Row.New(slot)
   name:SetShadowOffset(1, -1)
   name:SetShadowColor(0, 0, 0, 1)
   row.bar, row.name = bar, name
-  -- Heal forecast, after current health: first YOUR HoTs' remaining healing (bright green, our
-  -- own math), then the game's incoming heals (pale green; may be hidden, the bar draws it).
+  -- Heal forecast, after current health, one green for everything ("are they safe?"): first YOUR
+  -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
   local hf = CreateFrame("StatusBar", nil, fcClip)
   hf:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  hf:SetStatusBarColor(0.2, 1, 0.3, 0.75)
+  hf:SetStatusBarColor(0.3, 1, 0.4, 0.6)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   hf:Hide()
   row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
   fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  fc:SetStatusBarColor(0.7, 1, 0.7, 0.4)
+  fc:SetStatusBarColor(0.3, 1, 0.4, 0.6) -- same green as the HoT part: one 'healing coming' section
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()

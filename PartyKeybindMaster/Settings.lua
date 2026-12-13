@@ -317,7 +317,7 @@ ccTimerBtn:SetScript("OnClick", function()
 end)
 -- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
 local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "After the health: bright green = what your HoTs will still heal, pale green = heals being cast on them. Reaches the end = they'll be topped off.")
+  "Green after the health = healing on its way: what your HoTs will still heal plus heals being cast on them. Reaches the end = they're safe, they'll be topped off.")
 fcBtn:SetPoint("TOPLEFT", 0, -190)
 fcBtn.art:ClearAllPoints()
 fcBtn.art:SetPoint("LEFT", 8, 0)
@@ -539,8 +539,8 @@ local KEY = {
   { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
   { c = THREAT.red, t = "Red: 100%+, it's on them" },
   { head = "Green after the health: heal forecast" },
-  { c = { 0.2, 1, 0.3 }, t = "Bright: your HoTs, still to heal" },
-  { c = { 0.7, 1, 0.7 }, t = "Pale: heals being cast on them" },
+  { c = { 0.3, 1, 0.4 }, t = "Your HoTs + heals being cast" },
+  { c = { 0.3, 1, 0.4 }, t = "Reaches the end: they're safe" },
   { head = "Dot: something to dispel" },
   { c = DISPEL.Curse, t = "Purple: Curse" },
   { c = DISPEL.Magic, t = "Blue: Magic" },
