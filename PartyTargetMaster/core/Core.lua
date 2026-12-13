@@ -199,14 +199,27 @@ end
 -- Before a size/scale change: make sure the spot is saved as a screen-unit top-right corner. Older saves
 -- (any anchor, frame units) and never-moved frames are converted from where the frame is right now,
 -- so the change grows from that corner instead of moving the frame (it moved once, or on every SIZE step).
+-- Where the frames start (no saved spot yet): top-right corner a little left of and above the screen's
+-- center, so group 1 sits left of your character. Measured from the author's own setup (1080p).
+local DEFAULT_FROM_CENTER = { -134, 34 } -- screen units from the screen's center
+local function DefaultPos()
+  local s = UIParent:GetEffectiveScale()
+  local cx, cy = UIParent:GetWidth() * s / 2, UIParent:GetHeight() * s / 2
+  return { "TOPRIGHT", "BOTTOMLEFT", cx + DEFAULT_FROM_CENTER[1], cy + DEFAULT_FROM_CENTER[2], "screen" }
+end
 local function EnsurePos(frame, key)
   if not PTM_DB then return end
   local pos = PTM_DB[key]
   if pos and pos[5] == "screen" then return end
+  if not pos then -- first time: the default spot (not wherever the frame happened to be created)
+    PTM_DB[key] = DefaultPos()
+    PlacePos(frame, PTM_DB[key])
+    return
+  end
   if pos then PlacePos(frame, pos) end
   if frame:GetRight() and frame:GetTop() then PTM_DB[key] = SavePos(frame) end
 end
-ns.SavePos, ns.PlacePos, ns.EnsurePos = SavePos, PlacePos, EnsurePos
+ns.SavePos, ns.PlacePos, ns.EnsurePos, ns.DefaultPos = SavePos, PlacePos, EnsurePos, DefaultPos
 -- WHAT YOU SEE: raid (default) / box / pointer (GRID2) / both
 local SHOW_MODES = { raid = true, box = true, pointer = true, both = true }
 local function ShowMode() local v = PTM_DB and PTM_DB.show; return SHOW_MODES[v] and v or "raid" end

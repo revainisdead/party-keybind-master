@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The frames start in a fixed spot (a bit left of and above the screen's center) instead of wherever they were created.
 - New `/ptm reset`: every setting back to the defaults (keys, colors, position), then the UI reloads.
 - BLIZZARD FRAMES: "HIDE PARTY" is now called "RAID ONLY" (keeps only the game's raid frames).
 - WHAT YOU SEE starts on RAID (the addon's own raid frames) for new setups.

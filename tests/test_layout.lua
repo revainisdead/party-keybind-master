@@ -76,3 +76,13 @@ H.test("built-in heal styles: at least two, unique keys, each with a texture", f
   ns.styles.RegisterHeal({ key = "solid", name = "dup", file = "x" })
   H.eq(#ns.styles.heals, 3, "a duplicate key is ignored")
 end)
+
+H.group("layout: default spot")
+H.test("frames start left of and above the screen's center (top-right corner, screen units)", function()
+  local UIP = { GetEffectiveScale = function() return 1 end, GetWidth = function() return 1365 end,
+    GetHeight = function() return 768 end }
+  local ns = H.Load(nil, { UIParent = UIP })
+  local p = ns.DefaultPos()
+  H.eq(p[1], "TOPRIGHT"); H.eq(p[5], "screen")
+  H.eq(p[3], 1365 / 2 - 134); H.eq(p[4], 768 / 2 + 34)
+end)
