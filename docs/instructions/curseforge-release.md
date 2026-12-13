@@ -33,8 +33,8 @@ Plain pushes to `main` never upload anything.
 1. In the author portal: **Create Project** → game **World of Warcraft** → class **Addons**.
 2. Fill in:
    - **Name:** Party Target Master
-   - **Summary:** something like *"Tab through raid groups: one key switches group, 1-5 target its
-     members. Healer raid frames with HoTs, heal forecast, dispels, crowd control. WoW Forever."*
+   - **Summary:** *"Switch raid groups with one key, then target that group's members your way: keybinds,
+     clicks or mouseover. Healer frames included. WoW Forever."*
    - **Description:** can start from `README.md`.
    - **Main category: Raid Frames.** Additional categories: **Unit Frames** and **Healer**.
      CurseForge has no separate "party frames" category. Grid2 uses exactly these three

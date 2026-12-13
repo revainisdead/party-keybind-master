@@ -1,42 +1,34 @@
-## PARTY TARGET MASTER (PTM)
+# Party Target Master
 
-# Goal: Keybind party groups in raid.
+**Switch raid groups with one key, then target that group's members your way: keybinds, clicks or mouseover.**
 
-**A World of Warcraft: Forever addon** (`_forever_` client, Interface 16001). Built and tested
-for Forever only; other WoW versions are not supported.
+A World of Warcraft addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested on
+Forever only; other WoW versions don't load it yet.
 
+## How it works
 
-> "Target group, then target party member."
+- **Group keys** step through raid groups 1-8 (forward and back). The group you're on shows in a small
+  box, or in the addon's own raid frames, or as a marker on Grid2.
+- **Target macros** `/click PTM1` .. `/click PTM5` always target members 1-5 of the group you're on, so
+  party-style binds work in any raid. `/click PTM6` .. `PTM10` target their pets.
+- Or skip the keys: the rows are real unit buttons, so clicking, `@mouseover` macros and Clique work on them.
 
+Ideas for binds: your 1-5 keys for members 1-5, or Alt-1 to Alt-5 (or F1-F5) if 1-5 are taken.
 
-#### Settings
-- Cycle groups, forward and back keybind.
-OR
-- Keybind specific groups to your liking
+## For healers
 
+Health, heal forecast (heals being cast, then your HoTs), HoT and big-defensive icons, a dispel dot for the
+kinds you can cure, crowd control, threat, healer mana, tank cooldowns, and a low-health glow. Pick a preset
+(Clean / Tank / Healer / Full) or the exact parts you want.
 
-Description Helper:
-    "It is recommended to consider binding 1, 2, 3, 4, 5 keys"
-    "to target party member 1 - 5. The idea of this addon is you can
-    "use your left hand to target a party group, then use 1-5 or a
-    "custom keybind to target party members."
+## Settings
 
-    Keybinds to suggest:
-    - 1: 
-        /target party1  (pre-addon macro - only 1 group)
-        /click PTM1     (macro that lets addon do its job)
-
-    In game: /ptm -> "TARGET GROUP MEMBERS 1-5" -> CREATE TARGET MACROS,
-    then drag tiles 1-5 onto your action bar and bind your 1-5 keys to them.
-
-
-Tech Reminder:
-- use "/mnt/c" for C drive on Windows Ubuntu WSL.
-
+`/ptm` opens the settings window. TEST RAID loads sample groups so every change shows right away, even solo.
+The Designer picks how the target marker and the heal forecast look.
 
 ---
 
-## Project
+## Development
 
 | | |
 |---|---|
@@ -62,7 +54,6 @@ Override with `make dev WOW_FLAVOR=_retail_` (or `WOW_ROOT=...`) if needed.
 - [docs/PLAN-cc-alerts.md](docs/PLAN-cc-alerts.md) — next feature: crowd-control alerts on the box
 - [docs/PLAN-curseforge.md](docs/PLAN-curseforge.md) — automated CurseForge releases (repo side ready)
 - [docs/instructions/curseforge-release.md](docs/instructions/curseforge-release.md) — how to publish: account, project, API key, releasing
-- [docs/PLAN-post-launch.md](docs/PLAN-post-launch.md) — after launch: donations (CurseForge page only), download rewards
 - [docs/PLAN-hot-forecast.md](docs/PLAN-hot-forecast.md) — HoT forecast: striped "healing still to come" on the health bar
 - [docs/PLAN-raid-frames.md](docs/PLAN-raid-frames.md) — built-in raid frames (RAID mode), Grid2 optional
 - [docs/PLAN-multi-client.md](docs/PLAN-multi-client.md) — running on Retail, Classic, SoD, ... (detection done; test passes next)

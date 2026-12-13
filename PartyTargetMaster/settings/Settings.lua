@@ -256,6 +256,7 @@ local function Section(key, heading, height, visible)
   local s = CreateFrame("Frame", nil, o) -- body: everything below the heading (callers build into this)
   s:SetAllPoints(o)
   s.color, s.visible, s.key, s.outer, s.openH, s.arrow = c, visible, key, o, height, arrow
+  s.title = h
   s.hint = hb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   s.hint:SetPoint("RIGHT", 0, 0)
   hb:SetScript("OnClick", function()
@@ -265,6 +266,29 @@ local function Section(key, heading, height, visible)
   end)
   sections[#sections + 1] = s
   return s
+end
+-- A "?" in a section's heading: hover it for a few lines of help (title, then lines)
+local function HelpMark(s, head, lines)
+  local q = CreateFrame("Button", nil, s.outer)
+  q:SetSize(16, 16)
+  q:SetPoint("LEFT", s.title, "RIGHT", 6, 0) -- right after the heading
+  q:SetFrameLevel(s.outer:GetFrameLevel() + 5)
+  q.ring = q:CreateTexture(nil, "ARTWORK")
+  q.ring:SetAllPoints()
+  q.ring:SetColorTexture(s.color[1], s.color[2], s.color[3], 0.25)
+  local t = q:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  t:SetPoint("CENTER", 0, 0)
+  t:SetText("?")
+  t:SetTextColor(1, 1, 1)
+  q:SetScript("OnEnter", function(self)
+    self.ring:SetAlpha(2)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(head)
+    for _, l in ipairs(lines) do GameTooltip:AddLine(l, 1, 1, 1, true) end
+    GameTooltip:Show()
+  end)
+  q:SetScript("OnLeave", function(self) self.ring:SetAlpha(1); GameTooltip:Hide() end)
+  return q
 end
 local function Choices(s, list, setting) -- one row of picture tiles, pick one
   local n, gap = #list, 8
@@ -529,6 +553,17 @@ end
 
 -- Keys: look like keycaps, click one then press the new key
 local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end)
+do -- "?" after the heading: ideas for binding the group keys and the target macros
+  local q = HelpMark(keys, "Ideas for your keys", {
+    "Group keys: any two keys your left hand reaches easily (e.g. Tab / Shift-Tab, or Q / E).",
+    " ",
+    "Target macros PTM 1-5: a good idea is your 1-5 keys, so 1-5 target members 1-5 of the shown group.",
+    "Need 1-5 for spells? Alt-1 to Alt-5 (or F1-F5) work just as well.",
+    " ",
+    "No keys needed at all: you can also click the rows, or use @mouseover macros and Clique on them.",
+  })
+  keys.help = q
+end
 -- (shared state: ns.S)
 local keycaps = {}
 for i, which in ipairs({ "up", "down" }) do

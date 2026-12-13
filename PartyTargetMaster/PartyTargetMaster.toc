@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Party Target Master
-## Notes: WoW Forever addon. Cycle raid groups with one key, target members with 1-5. /ptm
+## Notes: Switch raid groups with one key, then target that group's members by key, click or mouseover. /ptm
 ## Author: Zrash Forever
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon
