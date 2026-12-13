@@ -41,6 +41,15 @@ know how, and the ones who could usually don't bother.
 So: website check + stamped packs + a light in-game check. Enough to keep honest people honest, without
 spending effort on stopping the few who'll always find a way.
 
+## Checksums (asked Dec 13)
+
+- **On the addon's own files: not possible in WoW.** Addons can't read files (not even their own), and the
+  game removes `string.dump`, so Lua can't see its own code to checksum it. And the list of checksums would
+  sit in the same files as the check, so whoever edits one edits the other.
+- **On the pack data: yes, that works.** The pack string carries a checksum or signature over its contents
+  (and the buyer code). The addon checks it before importing: an edited or made-up pack is refused. Nothing
+  hidden, no website call. This is the "light in-game check" above.
+
 ## Open questions (when this wakes up)
 
 - Store and website: which shop/payment (PayPal is already the donation choice), where the redeem page lives.
