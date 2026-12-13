@@ -86,6 +86,7 @@ function ns.Timers()
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
     if row.bar:IsShown() then row:UpdateForecast() end
+    pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
     local cc = row.cc -- drawn crowd control: clock swipe (TEST: a loop of -exp seconds)
     if cc:IsShown() and cc.exp then
       local exp, dur = cc.exp, cc.dur

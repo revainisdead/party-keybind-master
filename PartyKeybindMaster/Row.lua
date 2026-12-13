@@ -230,11 +230,7 @@ function Row:Build()
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
       InitCC(b, w, h, coord)
-      if not b.pkmHooked then -- the game shows/hides this icon itself (even in combat): follow it
-        b.pkmHooked = true
-        b:HookScript("OnShow", function() self:UpdateCCSpot() end)
-        b:HookScript("OnHide", function() self:UpdateCCSpot() end)
-      end
+      -- the game shows/hides this icon itself and won't let us hook it: ns.Timers checks it each tick
       self.ccButtons = self.ccButtons or {}
       self.ccButtons[b] = true
     end)
