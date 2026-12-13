@@ -229,7 +229,8 @@ end
 -- Crowd control: the spell's icon as a strip under the name, faded to 65%. CC TIMER: the clock
 -- swipe over it (clear, darkening as it runs out), or the icon a bit shorter with the seconds left
 -- in a small dark box at its left end. coord = icon crop for the strip shape.
-local function InitCC(b, w, h, coord, numbers, numW)
+local function InitCC(b, w, h, coord, numbers, numW, square) -- square: GRID corner icon, number over it
+  if square then numW = 0 end
   b:SetSize(w, h)
   b:SetAlpha(1)
   b:EnableMouse(false)
@@ -237,15 +238,22 @@ local function InitCC(b, w, h, coord, numbers, numW)
   b.icon:ClearAllPoints()
   b.icon:SetPoint("TOPLEFT", numbers and numW or 0, 0) -- number box on the left, icon after it
   b.icon:SetPoint("BOTTOMRIGHT")
-  b.icon:SetAlpha(0.65)
+  b.icon:SetAlpha(square and 1 or 0.65)
   b.icon:SetTexCoord(unpack(coord))
   b:SetIcon(b.icon)
   b.numBg = b.numBg or b:CreateTexture(nil, "BACKGROUND")
   b.numBg:ClearAllPoints()
-  b.numBg:SetPoint("TOPLEFT")
-  b.numBg:SetPoint("BOTTOMLEFT")
-  b.numBg:SetWidth(numW)
-  b.numBg:SetColorTexture(0, 0, 0, 0.75)
+  if square then
+    b.numBg:SetAllPoints(b)
+    b.numBg:SetDrawLayer("OVERLAY", -1) -- a dark veil over the icon so the number reads
+    b.numBg:SetColorTexture(0, 0, 0, 0.45)
+  else
+    b.numBg:SetPoint("TOPLEFT")
+    b.numBg:SetPoint("BOTTOMLEFT")
+    b.numBg:SetWidth(numW)
+    b.numBg:SetDrawLayer("BACKGROUND")
+    b.numBg:SetColorTexture(0, 0, 0, 0.75)
+  end
   b.numBg:SetShown(numbers)
   if not b.timer then
     b.timer = b:CreateFontString(nil, "OVERLAY")

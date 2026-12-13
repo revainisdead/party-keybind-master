@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- GRID: crowd control is a square icon in the bottom-right corner of the cell (full color; CC TIMER numbers
+  sit on the icon). The health number moved up a little to clear it.
+- Health number on by default: % in Tank, Healer and Full (off in Clean).
 - Dispel inner box goes out to the bar edge when there is no threat box; with the red threat box it sits one
   pixel inside it, as before.
 - TEST RAID follows the HoTs switch: on MINE it shows only the HoTs your class casts (druid: Rejuvenation,

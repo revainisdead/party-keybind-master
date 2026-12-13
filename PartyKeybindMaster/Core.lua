@@ -117,9 +117,9 @@ local DETAIL_PRESETS = {
   { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
     parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = false, hpText = "off" } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true, hpText = "off" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true, hpText = "pct" } },
   { key = "healer", label = "HEALER", tip = "Everything a healer needs, with up to 3 of YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true, hpText = "off" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true, hpText = "pct" } },
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers. Up to 5.",
     parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true, lowHp = true, hpText = "pct" } },
 }

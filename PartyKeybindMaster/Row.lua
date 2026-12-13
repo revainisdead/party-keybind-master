@@ -16,6 +16,7 @@ local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- to peach / beige that way, so they get (almost) their true color.
 local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15 } -- paladin: pinker, apart from priest white
 local CC_H = 7 -- crowd control strip: lower half of the bar; the name moves up into the top half while it shows
+local CC_SQ = 13 -- GRID: crowd control is a square icon in the bottom-right corner
 local NAME_UP = 4 -- how far the name moves up while crowd-controlled
 local MANA_H = 2 -- healers' mana: a thin strip over the bottom of the health bar
 local ROLE_W = 11 -- room the tank shield takes before the name
@@ -332,8 +333,8 @@ function Row:Layout()
     self.dispel:ClearAllPoints()
     self.ccFrame:ClearAllPoints()
     if grid then
-      -- GRID cell: threat down the left side; in the bar: name on top, CC strip through the middle,
-      -- HoT icons along the bottom, mana under them, dispel dot in the top-right corner
+      -- GRID cell: threat down the left side; in the bar: name on top, HoT icons along the bottom,
+      -- mana under them, dispel dot in the top-right corner, crowd control square bottom-right
       w, h = CellW() - 7, CellH() - 4
       self.bar:SetPoint("TOPLEFT", self.slot, "TOPLEFT", 5, -2)
       self.threat:SetSize(3, h)
@@ -342,8 +343,8 @@ function Row:Layout()
       self.dispel:SetDrawLayer("OVERLAY", 3)
       self.dispel:SetSize(6, 6)
       self.dispel:SetPoint("TOPRIGHT", self.bar, "TOPRIGHT", -1, -1)
-      self.ccW = w
-      self.ccFrame:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 0, -13)
+      self.ccW = CC_SQ
+      self.ccFrame:SetPoint("BOTTOMRIGHT", self.bar, "BOTTOMRIGHT", -1, 3)
     else
       local bw = CellW() + 4
       w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), CellH() - 4 -- taller with crowd control on
@@ -379,11 +380,27 @@ function Row:Layout()
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
     -- a band from the middle of the square icon, so it fills the strip unsquashed
-    self.ccFrame:SetWidth(self.ccW)
-    local numW = CcTimerStyle() == "numbers" and CC_NUM_W or 0
+    self.ccFrame:SetSize(self.ccW, grid and CC_SQ or CC_H)
+    self.hpText:ClearAllPoints() -- GRID: a bit up, clear of the crowd control square
+    self.hpText:SetPoint("RIGHT", self.bar, "RIGHT", -2, grid and 5 or 0)
+    -- numbers: a box left of the strip; GRID: over the square icon, on a dark veil
+    local numW = (CcTimerStyle() == "numbers" and not grid) and CC_NUM_W or 0
     self.cc:SetPoint("TOPLEFT", numW, 0)
-    local band = math.min(0.84, 0.84 * CC_H / (self.ccW - numW))
-    self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
+    self.cc:SetAlpha(grid and 1 or 0.65)
+    self.ccNumBg:ClearAllPoints()
+    if grid then
+      self.ccNumBg:SetAllPoints(self.ccFrame)
+      self.ccNumBg:SetDrawLayer("OVERLAY", -1) -- veil over the icon, under the number
+      self.ccNumBg:SetColorTexture(0, 0, 0, 0.45)
+      self.ccCoord = { 0.08, 0.92, 0.08, 0.92 }
+    else
+      self.ccNumBg:SetPoint("TOPLEFT"); self.ccNumBg:SetPoint("BOTTOMLEFT")
+      self.ccNumBg:SetWidth(CC_NUM_W)
+      self.ccNumBg:SetDrawLayer("BACKGROUND")
+      self.ccNumBg:SetColorTexture(0, 0, 0, 0.75)
+      local band = math.min(0.84, 0.84 * CC_H / (self.ccW - numW))
+      self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
+    end
     self.cc:SetTexCoord(unpack(self.ccCoord))
     self.name:ClearAllPoints()
     self:PlaceName()
@@ -448,10 +465,11 @@ function Row:Build()
     self.boxC = bc
   end
   if CcOn() then -- crowd control: the faded icon strip under the name
-    local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
+    local grid = GridMode()
+    local w, h, coord = self.ccW or self.bar:GetWidth(), grid and CC_SQ or CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
-      InitCC(b, w, h, coord, CcTimerStyle() == "numbers", CC_NUM_W)
+      InitCC(b, w, h, coord, CcTimerStyle() == "numbers", CC_NUM_W, grid)
       -- the game shows/hides this icon itself and won't let us hook it: ns.Timers checks it each tick
       self.ccButtons = self.ccButtons or {}
       self.ccButtons[b] = true
