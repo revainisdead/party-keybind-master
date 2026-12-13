@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: the inner dispel box showed on every row (blue / green / purple) with nothing to dispel, and was wider
+  than the bar. It now hangs on the dispel dot itself: it shows only when the dot does, in the same color, and
+  always fits the bar. New image Media/box.tga (restart the game once, not just /reload).
+- Minimap icon: a pre-cut round picture (the round mask drew stripes on this client).
 - Renamed: **Party Target Master** (PTM). Target macros are now `/click PTM1` ... `/click PTM5`, settings `/ptm`.
   Saved settings start fresh (pre-release). Old `/click PKM` macros need recreating (HOW IT WORKS > SET UP
   TARGET MACROS > CREATE ALL 5 MACROS).

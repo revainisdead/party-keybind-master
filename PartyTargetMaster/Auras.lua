@@ -279,7 +279,20 @@ local function InitCC(b, w, h, coord, numbers, numW, square) -- square: GRID cor
   end
 end
 
-local function InitDot(b, colorMap)
+local BOX_TEX = "Interface\\AddOns\\PartyTargetMaster\\Media\\box"
+
+-- The inner dispel box hangs on the dot's own button: shown exactly when the dot is, same color.
+-- One texture (outline + corner squares), 9-sliced so lines stay 1px and corners 3px at any size.
+local function PlaceDotBox(b, inset)
+  local t, bar = b.box, b.boxBar
+  if not (t and bar) then return end
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", bar, "TOPLEFT", inset, -inset)
+  t:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -inset, inset)
+  b.inset = inset
+end
+
+local function InitDot(b, colorMap, bar)
   b:SetSize(8, 8)
   b:EnableMouse(false)
   b.dot = b.dot or b:CreateTexture(nil, "ARTWORK")
@@ -287,11 +300,27 @@ local function InitDot(b, colorMap)
   b.dot:SetColorTexture(1, 1, 1, 1)
   b:ClearIcon()
   b:ClearDispelTypeTextures()
-  b:AddDispelTypeTexture(b.dot, {
+  local opts = {
     showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
     style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
     customDispelColorMap = colorMap,
-  })
+  }
+  b:AddDispelTypeTexture(b.dot, opts)
+  if b.box then b.box:Hide() end
+  if bar then
+    if not b.box then
+      local t = b:CreateTexture(nil, "OVERLAY")
+      t:SetTexture(BOX_TEX)
+      -- without slicing the 1px lines would stretch thick: then no box at all
+      if not (t.SetTextureSliceMargins and pcall(t.SetTextureSliceMargins, t, 3, 3, 3, 3)) then return end
+      if t.SetTextureSliceMode then pcall(t.SetTextureSliceMode, t, Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched or 0) end
+      t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
+      b.box = t
+    end
+    b.boxBar = bar
+    PlaceDotBox(b, b.inset or 0)
+    b:AddDispelTypeTexture(b.box, opts)
+  end
 end
 
 -- Inner box pieces: top, bottom, left, right edge (1px), then 4 corner squares; inset px from the bar edge.
@@ -322,21 +351,6 @@ local function NewBox(parent, layer, corner) -- the pieces, sized; placed with P
   return list
 end
 
--- The inner dispel box (the game colors each piece)
-local function InitBox(b, colorMap, w, h)
-  b:SetSize(w, h)
-  b:EnableMouse(false)
-  b:ClearIcon()
-  b:ClearDispelTypeTextures()
-  if not b.box then b.box = NewBox(b, "OVERLAY", 3); b.inset = 0 end
-  for _, t in ipairs(b.box) do
-    b:AddDispelTypeTexture(t, {
-      showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
-      style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
-      customDispelColorMap = colorMap,
-    })
-  end
-end
 
 local function NewContainer(parent, anchor, hdir)
   local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
@@ -479,4 +493,4 @@ end
 ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
 ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
 ns.Group, ns.DropContainer, ns.HotRemaining, ns.InitCC = Group, DropContainer, HotRemaining, InitCC
-ns.HotAmount, ns.HotDebug, ns.InitBox, ns.PlaceBox, ns.NewBox = HotAmount, HotDebug, InitBox, PlaceBox, NewBox
+ns.HotAmount, ns.HotDebug, ns.PlaceDotBox, ns.PlaceBox, ns.NewBox = HotAmount, HotDebug, PlaceDotBox, PlaceBox, NewBox

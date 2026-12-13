@@ -59,8 +59,8 @@ function ns.Rebuild()
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     S.USE_CONTAINERS = false
     for _, row in ipairs(rows) do
-      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC); pcall(DropContainer, row.boxC)
-      row.iconC, row.dotC, row.ccC, row.boxC, row.builtSig = nil, nil, nil, nil, nil
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC)
+      row.iconC, row.dotC, row.ccC, row.builtSig = nil, nil, nil, nil
     end
   end
 end

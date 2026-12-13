@@ -9,7 +9,7 @@ local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.Mana
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
-local LowHpOn, HpTextMode, THREAT, InitBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.InitBox
+local LowHpOn, HpTextMode, THREAT, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
@@ -475,8 +475,9 @@ function Row:Build()
   self.builtSig = sig
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
-  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC); DropContainer(self.boxC)
-  self.iconC, self.dotC, self.ccC, self.boxC = nil, nil, nil, nil
+  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
+  self.iconC, self.dotC, self.ccC = nil, nil, nil
+  self.boxButtons = {}
   self.ccButtons = {}
   self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.top)
   self.iconClip:SetFrameLevel(self.top:GetFrameLevel() + 1)
@@ -503,20 +504,12 @@ function Row:Build()
     local c = NewContainer(self.dotClip, "TOPLEFT", 1)
     local types = {}
     for k in pairs(care) do types[k] = true end
-    Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
-    self.dotC = c
-    -- the inner dispel box: the game colors it too (the debuff stays hidden from us)
-    self.boxClip = self.boxClip or CreateFrame("Frame", nil, self.bar)
-    self.boxClip:SetAllPoints(self.bar)
-    self.boxClip:SetFrameLevel(self.cues:GetFrameLevel())
-    local bw, bh = self.bar:GetWidth(), self.bar:GetHeight()
-    local bc = NewContainer(self.boxClip, "TOPLEFT", 1)
+    -- the dot's button also draws the inner dispel box on the bar (the game colors both)
     self.boxButtons = {}
-    Group(bc, "dispelBox", "HARMFUL", 1, { includeDispelTypes = types }, function(b)
-      InitBox(b, colorMap, bw, bh)
+    Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b)
+      InitDot(b, colorMap, self.bar)
       self.boxButtons[b] = true
     end)
-    self.boxC = bc
   end
   if CcOn() then -- crowd control: the faded icon strip under the name
     local grid = GridMode()
@@ -716,9 +709,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     local inset = aggro and 1 or 0
     if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
     for b in pairs(self.boxButtons or {}) do
-      if b.box and b.inset ~= inset then
-        if pcall(PlaceBox, b.box, inset) then b.inset = inset end
-      end
+      if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
     end
     local rc = THREAT.red
     for _, t in ipairs(self.threatBox) do
