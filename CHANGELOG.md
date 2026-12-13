@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- In combat, TEST RAID and MOVE are grayed out (the game locks frames that target until the fight ends).
 - Heal forecast order: heals being cast come first after the health (they land soon), then your HoTs.
 - Heal forecast: your HoTs and heals being cast now have their own colors (HoTs sky blue, casts mint),
   since HoTs still to tick don't make anyone safe. Designer > HEAL FORECAST picks a style for each:

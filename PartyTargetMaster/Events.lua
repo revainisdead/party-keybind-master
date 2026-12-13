@@ -139,7 +139,9 @@ events:SetScript("OnEvent", function(_, event)
     if S.waiting then StopWaiting() end
     if S.unlocked then SetUnlocked(false) end -- the drag overlay would block row clicks in a fight
     S.testing = false
+    S.inCombat = true -- (lockdown starts just after this event) MOVE and TEST gray out until it ends
   end
+  if event == "PLAYER_REGEN_ENABLED" then S.inCombat = false end
   if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
   ApplyLayout()
   Refresh()

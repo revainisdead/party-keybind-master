@@ -735,7 +735,7 @@ local function StepSlider(parent, y, name, n, tip)
   end
   return sl
 end
-local moveBtn = Tile(testSec, MOVE_W, 60, "", nil, "Unlock the frames and drag them anywhere. Click again to lock. (Also: right-click the minimap icon.)")
+local moveBtn = Tile(testSec, MOVE_W, 60, "", nil, "Unlock the frames and drag them anywhere. Click again to lock. (Also: right-click the minimap icon.) Not in combat: the game locks frames that target.")
 moveBtn:SetPoint("TOPRIGHT", 0, -22)
 moveBtn.label:SetFontObject("GameFontNormalLarge")
 local sizeSl = StepSlider(boxSec, -24, "Size", 5, "How big the frames are.")
@@ -953,7 +953,11 @@ UpdateUI = function()
     t:SetAlpha(dOn and 1 or 0.45)
   end
   dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r")
+  -- in combat the game locks our frames (secure targeting): TEST and MOVE gray out until it ends
+  local fight = S.inCombat or InCombatLockdown()
   Paint(testBtn, COLORS.test, S.testing)
+  testBtn:SetEnabled(not fight)
+  testBtn:SetAlpha(fight and 0.45 or 1)
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
   detail.hint:SetText(match and "" or "|cffbbbbbbcustom|r")
@@ -973,7 +977,7 @@ UpdateUI = function()
     t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
-  testBtn.sub:SetText(S.testing and "Sample groups loaded." or "Click to load sample raid groups.")
+  testBtn.sub:SetText(fight and "Not in combat." or (S.testing and "Sample groups loaded." or "Click to load sample raid groups."))
   local have = true
   for i = 1, 5 do have = have and HaveMacro(i) end
   Paint(makeBtn, COLORS.intro, not have)
@@ -985,9 +989,9 @@ UpdateUI = function()
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
   sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor((PTM_DB.scale or 1) * 100 + 0.5) .. "%")
   widthSl.Paint(ns.WidthIndex(), COLORS.box, ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
-  local canMove = ShowRows()
+  local canMove = ShowRows() and not fight
   Paint(moveBtn, COLORS.box, S.unlocked)
-  moveBtn:EnableMouse(canMove) -- nothing of ours on screen to move (GRID2 mode): grayed out
+  moveBtn:EnableMouse(canMove) -- nothing of ours on screen to move (GRID2 mode), or in combat: grayed out
   moveBtn:SetAlpha(canMove and 1 or 0.4)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and AnyDetail())
