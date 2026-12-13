@@ -19,6 +19,8 @@ actually use. That is bad design and **PKM never does it.**
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
 5. **Hide what doesn't apply.** Detail and Box sections disappear in Pointer-only mode; Pointer
    Style only appears when a pointer is on; the color key only appears when the box has colors.
+   That's for whole sections. A single setting inside a shown section is **grayed out and
+   unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed.
 6. **Presets drive the individual switches, visibly.** When a few related on/off choices are
    worth keeping (dispel kinds), put presets on top and the individual switches right below.
    Clicking a preset flips the switches where you can see it; flipping a switch lights whichever
