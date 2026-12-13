@@ -222,18 +222,22 @@ function Row.New(slot)
   hpText:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
   hpText:Hide()
   row.hpText = hpText
-  -- selected = a green arrow just left of the row, pointing at it
+  -- selected = a big green arrow left of the row, pointing at it: as tall as the row, pulsing
+  -- (bright to dim) and nudging toward the row, so your target is obvious mid-fight.
+  -- Shape built in ShapeArrow (Layout), from slices: crisp at any size, any color.
   local ring = CreateFrame("Frame", nil, slot)
-  ring:SetAllPoints(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
-  local arrow = ring:CreateTexture(nil, "OVERLAY")
-  arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
-  arrow:SetDesaturated(true) -- tinted with the color key's target color in Layout
-  arrow:SetSize(14, 14)
-  arrow:SetRotation(math.pi / 2)
-  arrow:SetPoint("RIGHT", slot, "LEFT", 3, 0)
+  ring:SetPoint("RIGHT", slot, "LEFT", -1, 0)
+  ring.fill, ring.edge = {}, {}
+  local alive = ring:CreateAnimationGroup()
+  alive:SetLooping("BOUNCE")
+  local dim = alive:CreateAnimation("Alpha")
+  dim:SetFromAlpha(1); dim:SetToAlpha(0.35); dim:SetDuration(0.45); dim:SetSmoothing("IN_OUT")
+  local nudge = alive:CreateAnimation("Translation")
+  nudge:SetOffset(4, 0); nudge:SetDuration(0.45); nudge:SetSmoothing("IN_OUT")
+  ring:SetScript("OnShow", function() alive:Play() end)
   ring:Hide()
-  row.ring, row.arrow = ring, arrow
+  row.ring = ring
   -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
   -- the answer (the Does It Die trick): an invisible bar LOW_STRETCH times the health bar's width,
   -- right end on the health bar's right end, max = health (hidden), value = 25% of max health.
@@ -271,6 +275,31 @@ function Row.New(slot)
   row.low, row.lowGlow = low, glow
   return row
 end
+-- The target arrow: a shaft and a head (1px steps), with a 1px dark outline. H = its height.
+function Row:ShapeArrow(H, color)
+  local ring = self.ring
+  local head = math.floor(H * 0.7 + 0.5)
+  local shaftL, shaftH = math.floor(H * 0.8 + 0.5), math.max(4, math.floor(H * 0.45 + 0.5))
+  ring:SetSize(shaftL + head + 2, H + 2)
+  local rects = { { 1, shaftL + 1, shaftH } } -- x, width, height (centered vertically)
+  for i = 0, head - 1 do rects[#rects + 1] = { 1 + shaftL + i, i < head - 1 and 2 or 1, math.max(1, math.floor(H * (1 - i / head) + 0.5)) } end
+  local function Put(list, k, layer, sub, x, w, h, c)
+    local t = list[k]
+    if not t then t = ring:CreateTexture(nil, layer, nil, sub); list[k] = t end
+    t:ClearAllPoints()
+    t:SetPoint("LEFT", ring, "LEFT", x, 0)
+    t:SetSize(w, h)
+    t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
+    t:Show()
+  end
+  local dark = { 0, 0, 0, 0.9 }
+  for k, r in ipairs(rects) do
+    Put(ring.edge, k, "ARTWORK", 0, r[1] - 1, r[2] + 2, r[3] + 2, dark)
+    Put(ring.fill, k, "OVERLAY", 0, r[1], r[2], r[3], color)
+  end
+  for k = #rects + 1, #ring.fill do ring.fill[k]:Hide(); ring.edge[k]:Hide() end
+end
+
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 function Row:FitName(name)
@@ -355,7 +384,7 @@ function Row:Layout()
     end
     self.bar:SetSize(w, h)
     local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
-    self.arrow:SetVertexColor(tc[1], tc[2], tc[3], 1)
+    self:ShapeArrow(math.min(CellH(), 28), tc)
     self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
     self.low:SetWidth(w * LOW_STRETCH)
     self.lowGlow:SetWidth(w)

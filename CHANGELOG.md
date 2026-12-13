@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Target arrow is big now: as tall as the row, about 30px long, with a dark outline, pulsing bright to dim
+  and nudging toward your target so it is obvious mid-fight.
 - Missing health is darker (near-black, solid) with a thin gray rim around each bar: more contrast, and it no
   longer blends into the window background.
 - Raid-frame cues, our own flavor (plan: docs/PLAN-raid-cues.md):
