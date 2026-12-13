@@ -1,7 +1,7 @@
 # Plan: Automated CurseForge releases
 
-**Status: not started.** Nothing gets uploaded until the steps marked *(you)* are done and the
-workflow file is added. Development continues normally in the meantime.
+**Status: repo side done** (`.pkgmeta`, `.github/workflows/release.yml`). Waiting on the *(you)* steps:
+account, project, token. Step-by-step: [instructions/curseforge-release.md](instructions/curseforge-release.md).
 
 ## How it will work
 
@@ -28,8 +28,8 @@ already detects the client and shows it).
 ## Step 1 — Accounts *(you)*
 
 1. Create the CurseForge account.
-2. Create the project: World of Warcraft → Addons → "Party Keybind Master". Pick a license and
-   category (Raid Frames / Unit Frames). First upload may go through moderation review.
+2. Create the project: World of Warcraft → Addons → "Party Keybind Master". Pick a license. Categories:
+   **Raid Frames** (main), plus **Unit Frames** and **Healer**, the same as Grid2. There is no party-frames category. First upload may go through moderation review.
 3. Note the **Project ID** (shown on the project's About panel).
 4. Create an **API token** in CurseForge account settings → API Tokens.
 
@@ -43,9 +43,8 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 
 ## Step 3 — Repo changes *(me)*
 
-1. **Layout**: the packager zips the repo root as the addon folder, so move
-   `PartyKeybindMaster/*` to the repo root (TOC at root) and update `scripts/deploy-local.sh`.
-   Non-addon files get excluded via `.pkgmeta`.
+1. **Layout**: no restructure. `.pkgmeta` uses `move-folders` to lift `PartyKeybindMaster/` to the zip
+   root (the same setup Does It Die uses for its Forever releases). ✅
 2. **TOC**: add `## X-Curse-Project-ID: <id>`.
 3. **`.pkgmeta`**:
    ```yaml
@@ -94,8 +93,8 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 
 1. Run the workflow manually (dry run), download the zip, unzip into AddOns, `/reload`, check it
    loads and `## Version` shows the tag.
-2. **Game version check**: CurseForge maps `## Interface: 16001` to a game version. Confirm that
-   version exists on CurseForge for the `_forever_` flavor; if not, set it explicitly with the
+2. **Game version check**: CurseForge maps `## Interface: 16001` to a game version. A Forever flavor exists:
+   Does It Die ships `Interface: 16001` with the same packager and lands under Forever 1.60.1. Still confirm on the first upload; if not, set it explicitly with the
    packager's `-g <version>` arg or select it in the project settings.
 3. Push a `v0.9.0-beta1` tag → confirm a beta file appears on CurseForge and a GitHub Release.
 

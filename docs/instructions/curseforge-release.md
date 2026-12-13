@@ -1,0 +1,115 @@
+# Publishing to CurseForge
+
+One-time setup (parts 1-4), then every release is a single git tag (part 5).
+Everything on the repo side is already in place: `.pkgmeta` and `.github/workflows/release.yml`.
+
+How it works:
+
+```
+git tag v1.0.0 && git push origin v1.0.0
+        │
+        ▼
+GitHub Action "Release"
+  1. lints the addon (scripts/check.sh, same as make check)
+  2. BigWigsMods/packager builds PartyKeybindMaster-v1.0.0.zip
+     (fills in @project-version@, uses CHANGELOG.md as the release notes)
+  3. uploads the zip to CurseForge and creates a GitHub Release with it
+```
+
+Tag name decides the release type: `v1.0.0` = release, `v1.0.0-beta1` = beta, `v1.0.0-alpha1` = alpha.
+Plain pushes to `main` never upload anything.
+
+---
+
+## 1. Create the CurseForge account
+
+1. Go to https://www.curseforge.com and sign up (or sign in with Google/Discord/Twitch).
+2. Go to https://authors.curseforge.com, the author portal where projects are managed. Accept the author terms if asked.
+
+## 2. Create the project
+
+1. In the author portal: **Create Project** → game **World of Warcraft** → class **Addons**.
+2. Fill in:
+   - **Name:** Party Keybind Master
+   - **Summary:** something like *"Tab through raid groups: one key switches group, 1-5 target its
+     members. Healer raid frames with HoTs, heal forecast, dispels, crowd control. WoW Forever."*
+   - **Description:** can start from `README.md`.
+   - **Main category: Raid Frames.** Additional categories: **Unit Frames** and **Healer**.
+     CurseForge has no separate "party frames" category. Grid2 uses exactly these three
+     (Unit Frames, Raid Frames, Healer), so people looking for Grid-style frames find it there.
+   - **License:** pick one. MIT is the common choice for open source; Does It Die uses MIT.
+     "All Rights Reserved" if you'd rather not allow copies.
+   - **Logo / avatar:** any square image (the Rejuvenation icon works for now).
+3. Save. New projects can wait for moderation before they're public. That's normal; uploads still work.
+4. Open the project's page: the right-hand **About Project** box shows the **Project ID** (a number).
+   Write it down.
+
+## 3. Create the API token
+
+1. https://authors.curseforge.com/account/api-tokens (author portal → your avatar → **API Tokens**).
+2. Name it e.g. `party-keybind-master github`, then **Generate token**.
+3. Copy the token right away. It's shown only once, and it's a password: never paste it into
+   chat, issues or files.
+
+## 4. Connect the repo
+
+Store the token as a GitHub secret (it's then only visible to the workflow):
+
+```bash
+gh secret set CF_API_KEY --repo revainisdead/party-keybind-master
+# paste the token when asked, Enter
+```
+
+Add the Project ID to the TOC (`PartyKeybindMaster/PartyKeybindMaster.toc`), under `## Version`:
+
+```
+## X-Curse-Project-ID: 123456
+```
+
+(Or give me the ID and I'll add it.) Commit and push that.
+
+### Dry run (uploads nothing)
+
+1. GitHub → repo → **Actions** → **Release** → **Run workflow** (on `main`).
+2. When it finishes, open the run and download the **package** artifact.
+3. Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get one folder,
+   `PartyKeybindMaster`, with the `.lua` files and the `.toc` directly inside. `/reload` and check it loads.
+
+Or from the terminal: `gh workflow run release.yml` and then `gh run watch`.
+
+## 5. Release
+
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to the version, e.g. `## [1.0.0] - 2027-01-15`, and start a
+   new empty `## [Unreleased]` above it.
+2. Commit, then tag and push the tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   gh run watch          # follow the build
+   ```
+3. The file appears on CurseForge (Files tab) and as a GitHub Release.
+
+**First time:** use a beta tag (`v0.9.0-beta1`) so a mistake doesn't go out as a full release.
+
+## Game version (WoW Forever)
+
+The packager reads `## Interface: 16001` from the TOC and tags the upload for the matching CurseForge
+game version. CurseForge has a **Forever** flavor: Does It Die uploads the same way, with the same
+`Interface: 16001` and the same packager, and its files are listed under Forever (game version 1.60.1).
+If an upload ever lands without a game version, set it on the file in the author portal, or ask me to pin
+it in the workflow.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Workflow fails at "Lint" | Same errors as `make check` locally. Fix them, then delete and re-push the tag: `git tag -d v1.0.0; git push origin :v1.0.0`. |
+| "No CurseForge project id" / nothing uploaded | `## X-Curse-Project-ID` missing from the TOC. |
+| 401 / 403 from CurseForge | Token wrong or revoked: generate a new one and run `gh secret set CF_API_KEY` again. |
+| Zip has a nested `PartyKeybindMaster/PartyKeybindMaster` folder | `.pkgmeta`'s `move-folders` line is wrong. |
+| File stuck "Under review" | First uploads are moderated by CurseForge. Wait. |
+
+## Later (optional)
+
+Wago Addons and WoWInterface can be added to the same workflow: one more secret each
+(`WAGO_API_TOKEN`, `WOWI_API_TOKEN`) plus an ID line in the TOC.

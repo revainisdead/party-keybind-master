@@ -1,0 +1,20 @@
+# BigWigsMods/packager settings (see docs/instructions/curseforge-release.md)
+package-as: PartyKeybindMaster
+
+# Uploaded as each release's changelog on CurseForge (instead of the commit list).
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# The addon lives in a subfolder; lift it to the zip root (no repo restructure needed).
+move-folders:
+  PartyKeybindMaster/PartyKeybindMaster: PartyKeybindMaster
+
+# Dev-only files stay out of the release zip.
+ignore:
+  - README.md
+  - docs
+  - scripts
+  - docker
+  - Makefile
+  - .luacheckrc
