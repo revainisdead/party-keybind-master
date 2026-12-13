@@ -125,6 +125,7 @@ do
       row.slot:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
     if InCombatLockdown() then return end
+    ns.EnsurePos(raid, "raidPos") -- before the scale/size change
     raid:SetScale(PKM_DB and PKM_DB.scale or 1)
     ns.PlacePos(raid, PKM_DB and PKM_DB.raidPos)
     for g, h in ipairs(headers) do

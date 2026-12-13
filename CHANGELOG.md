@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: box / raid frames still moved on SIZE, BOX WIDTH or GRID changes when their spot was saved before the
+  corner fix (or never saved). The spot is converted to the top-right corner automatically now, and the
+  game's own layout cache no longer re-places them.
 - RAID LAYOUT is now GROUPS PER ROW, 1 to 8 (a row of number tiles): 1 = stacked, 8 = one long row, 4 = two
   rows of 4, and so on. Groups run right to left, group 1 always top-right. Replaces vertical / horizontal.
 - Box and raid frames keep their top-right corner when you change SIZE, BOX WIDTH or GRID, so they grow in

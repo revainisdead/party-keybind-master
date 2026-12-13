@@ -16,6 +16,7 @@ local function ApplyLayout()
     if not ok then Report("layout (" .. what .. "): " .. tostring(e)) end
   end
   if not InCombatLockdown() then
+    Do("box corner", ns.EnsurePos, box, "pos") -- before the scale/size change
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
     Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
     Do("box spot", ns.PlacePos, box, PKM_DB and PKM_DB.pos) -- keeps its top-right corner across size changes

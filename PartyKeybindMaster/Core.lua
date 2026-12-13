@@ -174,7 +174,17 @@ local function PlacePos(frame, pos)
     frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) -- older saves
   end
 end
-ns.SavePos, ns.PlacePos = SavePos, PlacePos
+-- Before a size/scale change: make sure the spot is saved as a screen-unit top-right corner. Older saves
+-- (any anchor, frame units) and never-moved frames are converted from where the frame is right now,
+-- so the change grows from that corner instead of moving the frame (it moved once, or on every SIZE step).
+local function EnsurePos(frame, key)
+  if not PKM_DB then return end
+  local pos = PKM_DB[key]
+  if pos and pos[5] == "screen" then return end
+  if pos then PlacePos(frame, pos) end
+  if frame:GetRight() and frame:GetTop() then PKM_DB[key] = SavePos(frame) end
+end
+ns.SavePos, ns.PlacePos, ns.EnsurePos = SavePos, PlacePos, EnsurePos
 local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).

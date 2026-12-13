@@ -915,6 +915,7 @@ function ns.BoxMove(start, target) -- target: the box (default) or the raid fram
     moving = false
     mover:Hide()
     moveTarget:StopMovingOrSizing()
+    moveTarget:SetUserPlaced(false) -- we save the spot ourselves; the game's layout cache must not move it
     local pos = ns.SavePos(moveTarget)
     if moveTarget == box then PKM_DB.pos = pos else PKM_DB.raidPos = pos end
     ns.PlacePos(moveTarget, pos)
