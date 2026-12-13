@@ -7,6 +7,7 @@ local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.Indi
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC = ns.CC_SET, ns.InitCC
+local CC_H = 8 -- crowd control strip height: the middle of the 16px bar, health stays visible above and below
 
 -- Row class: one row's visuals on a unit button (the box rows and every raid frame cell are Rows):
 -- threat strip, health bar with heal forecast, name, HoT icons, dispel square, target outline.
@@ -42,9 +43,9 @@ function Row.New(slot)
   fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
-  local cc = CreateFrame("Frame", nil, bar) -- covers the name area only (sized in Layout)
-  cc:SetPoint("TOPLEFT", bar)
-  cc:SetPoint("BOTTOMLEFT", bar)
+  local cc = CreateFrame("Frame", nil, bar) -- a strip through the middle of the name area (width in Layout)
+  cc:SetPoint("LEFT", bar)
+  cc:SetHeight(CC_H)
   cc:SetFrameLevel(slot:GetFrameLevel() + 3)
   local top = CreateFrame("Frame", nil, bar)
   top:SetAllPoints(bar)
@@ -167,7 +168,7 @@ function Row:Layout()
     local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
     self.ccW = math.min(nameEnd, w)
     self.ccFrame:SetWidth(self.ccW)
-    local band = math.min(0.84, 0.84 * 16 / self.ccW)
+    local band = math.min(0.84, 0.84 * CC_H / self.ccW)
     self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
     self.cc:SetTexCoord(unpack(self.ccCoord))
     self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
@@ -219,7 +220,7 @@ function Row:Build()
     self.dotC = c
   end
   if IndicatorsOn() then -- crowd control: one big faded icon behind the name
-    local w, h, coord = self.ccW or self.bar:GetWidth(), self.bar:GetHeight(), self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
+    local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b) InitCC(b, w, h, coord) end)
     self.ccC = c
