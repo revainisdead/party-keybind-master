@@ -133,12 +133,5 @@ given to buyers. Copying it can't be prevented, only discouraged (encoding, per-
 For us that means: pack = encoded string (data only, never code), Designer > Import, and free or paid is
 just a question of where the string is handed out (CurseForge extra file vs. a store page).
 
-**Code check (idea, Dec 13):** a unique code per buyer, checked against our website.
-- The **game can't call the website** (addons have no internet access), so the check happens where the
-  internet is: on the website's **download/redeem page**. The buyer enters the code, the server checks it
-  (valid, not used too many times), then hands out the pack string. The addon only imports.
-- Each pack string is **stamped with the buyer** (code id inside the encoded data), so a leaked string can be
-  traced to the code it came from, and that code can be blocked from further downloads.
-- An in-game check is weak: the addon's Lua is readable (MIT, and Blizzard requires readable code), so a
-  check can be patched out, and a secret inside the addon lets anyone make codes. A public-key signature
-  (server signs, addon verifies) would stop forged codes, but not copying or patching. Not worth it in game.
+
+**Code check:** parked in its own plan, [PLAN-server-code-cross-check.md](PLAN-server-code-cross-check.md).
