@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Designer: "Side bar" is now just the bar; "Side bar (glow)" has its soft fade (the old Side bar look)
+  instead of the generic glow.
+- Settings sections no longer fold (headings aren't clickable); the window shows everything at once.
 - In combat, TEST RAID and MOVE are grayed out (the game locks frames that target until the fight ends).
 - Heal forecast order: heals being cast come first after the health (they land soon), then your HoTs.
 - Heal forecast: your HoTs and heals being cast now have their own colors (HoTs sky blue, casts mint),

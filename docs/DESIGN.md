@@ -27,8 +27,9 @@ actually use. That is bad design and **PTM never does it.**
    worth keeping (dispel kinds), put presets on top and the individual switches right below.
    Clicking a preset flips the switches where you can see it; flipping a switch lights whichever
    preset now matches. Nothing is hidden behind the preset.
-7. **Fold, don't hide.** Like settings sit together (test, how it looks, what it shows, keys) and
-   every section folds away by clicking its heading, so the window stays short as it grows.
+7. **Group like with like.** Like settings sit together (test, how it looks, what it shows, keys).
+   Folding sections (click a heading to fold it away) is switched off for now, since the window is
+   clean without it; the code stays behind `FOLDABLE` in settings/Settings.lua if the window grows.
    Detail follows rule 6: presets (Clean / Tank / Healer / Full) over half-height switches; when
    the switches match no preset, the heading says "custom" and nothing is lit.
 8. **PRESETS switches are on/off only.** Anything with more than two states, or a matter of taste

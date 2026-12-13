@@ -220,7 +220,11 @@ local function Paint(t, c, on)
 end
 
 -- Sections stack top to bottom (in ORDER, like settings together); ones that don't apply right now
--- are hidden. Click a heading to fold a section away (remembered); TEST never folds.
+-- are hidden.
+-- FOLDING is switched off (Dec 13 2026: the window is clean enough without it). The code stays: set
+-- FOLDABLE = true to bring back "click a heading to fold a section away" (+/- arrow, TEST never folds).
+local FOLDABLE = false
+local function Folded(key) return FOLDABLE and PTM_DB.collapsed and PTM_DB.collapsed[key] or false end
 local UpdateUI -- defined below
 local sections = {}
 local function Section(key, heading, height, visible)
@@ -238,7 +242,10 @@ local function Section(key, heading, height, visible)
   arrow:SetPoint("LEFT", 0, 0)
   arrow:SetTextColor(c[1], c[2], c[3])
   local h = hb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  h:SetPoint("LEFT", 12, 0)
+  h:SetPoint("LEFT", FOLDABLE and 12 or 0, 0)
+  arrow:SetShown(FOLDABLE)
+  hl:SetShown(FOLDABLE)
+  hb:EnableMouse(FOLDABLE)
   h:SetText(heading)
   h:SetTextColor(c[1], c[2], c[3])
   local line = o:CreateTexture(nil, "ARTWORK")
@@ -252,7 +259,7 @@ local function Section(key, heading, height, visible)
   s.hint = hb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   s.hint:SetPoint("RIGHT", 0, 0)
   hb:SetScript("OnClick", function()
-    if key == "test" then return end
+    if key == "test" or not FOLDABLE then return end
     PTM_DB.collapsed[key] = not PTM_DB.collapsed[key] or nil
     UpdateUI()
   end)
@@ -764,7 +771,7 @@ local function Layout()
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
-        local folded = PTM_DB.collapsed and PTM_DB.collapsed[key]
+        local folded = Folded(key)
         h = h + (folded and 18 or s.openH) + 8
         if not folded then last = s; if s.flex then grow = s end end
       end
@@ -780,7 +787,7 @@ local function Layout()
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
-        local folded = PTM_DB.collapsed and PTM_DB.collapsed[key]
+        local folded = Folded(key)
         local h = folded and 18 or s.openH
         if s == cols[c].grow then h = h + (tallest - cols[c].h) end
         s.outer:SetHeight(h)

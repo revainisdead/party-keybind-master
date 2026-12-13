@@ -9,7 +9,7 @@
 -- A style draws the "this is your target" marker from simple shapes; see Row:ShapeTarget (frames app)
 -- for the drawing kit (d).
 --   { key, name, desc, place = "left" | "around", pulse = 0.35 (dim to, nil = steady), nudge = 4,
---     build = function(d) ... end }
+--     build = function(d) ... end, glow = function(d) ... end (optional: its "(glow)" twin's own glow) }
 local _, ns = ...
 local styles = {}
 ns.styles = styles

@@ -45,14 +45,17 @@ Register({ key = "dot", name = "Dot", desc = "A round dot left of the row, breat
     end
   end })
 
--- A glowing bar along the row's left side
-Register({ key = "bar", name = "Side bar", desc = "A bright bar down the row's left side with a soft glow.",
+-- A bright bar along the row's side. Its "(glow)" twin uses its own glow (glow = ...): a soft fade
+-- leading into the bar, instead of the generic ovals.
+Register({ key = "bar", name = "Side bar", desc = "A bright bar down the row's side.",
   place = "left", pulse = 0.4, nudge = 0,
   build = function(d)
     local h = d.H
     d:Size(14, h + 2)
-    d:Fade(0, 0, 10, h, d.color, 0, 0.7)
     d:Rect(10, 0, 4, h + 2, d.color)
+  end,
+  glow = function(d)
+    d:Fade(0, 0, 10, d.H, d.color, 0, 0.7)
   end })
 
 -- Corner brackets around the whole row: [ ]

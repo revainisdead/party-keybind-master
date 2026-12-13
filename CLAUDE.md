@@ -83,7 +83,7 @@ Full rules: `docs/DESIGN.md`. The ones that matter most:
    No "every setting in the universe".
 3. **Presets drive switches, visibly**; flip one yourself and the preset header says "custom".
    PRESETS hold on/off switches only; multi-choice settings live in OPTIONS.
-4. Sections are foldable, grouped like with like, each with its own color. The two columns end
+4. Sections are grouped like with like (folding is off, kept behind `FOLDABLE`), each with its own color. The two columns end
    level (the DESIGNER section fills the slack).
 
 ## Public text rules

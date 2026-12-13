@@ -6,6 +6,7 @@ local styles = ns.styles
 -- "(glow)" twins: every style that sits beside the row gets a copy with a soft glow behind it,
 -- listed right under the original (Arrow, Arrow (glow), Chevrons, Chevrons (glow)...).
 -- The glow: a few faint ovals in the target color, stacked and growing, added on top of the colors behind.
+-- A style can bring its own instead: glow = function(d) ... end (drawn after its build).
 do
   local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask" -- a white disc (used as a picture, not a mask)
   local function Glow(d, w, h)
@@ -31,7 +32,7 @@ do
           local size = d.Size
           function d.Size(_, sw, sh) w, h = sw, sh; size(_, sw, sh) end
           base.build(d)
-          if w and h then Glow(d, w, h) end
+          if base.glow then base.glow(d) elseif w and h then Glow(d, w, h) end
         end }
       styles.Register(twin) -- adds it to the end and to the key lookup...
       list[#list + 1] = twin -- ...and here it goes right under its original
