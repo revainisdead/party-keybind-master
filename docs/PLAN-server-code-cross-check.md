@@ -56,8 +56,9 @@ spending effort on stopping the few who'll always find a way.
 
 ## Packs bound to the buyer (chosen direction, Dec 13)
 
-The addon is free with no account; **buying needs an account** on our site. That account
-links to who the player is in the game, and each pack is signed for that identity.
+**No accounts (user's preference, Dec 13): pay with an email, that's it.** The addon is free; buying needs
+only the email the checkout collects anyway, plus the buyer's BattleTag. Each pack is signed for that
+BattleTag. No sign-up, no password, no login page; the server keeps the least personal data.
 
 **Which identity the addon can see (no website call):**
 
@@ -69,9 +70,9 @@ links to who the player is in the game, and each pack is signed for that identit
 To check first: that `BNGetInfo()` gives a readable BattleTag on WoW Forever (add it to Debug > ALL).
 
 **Flow:**
-1. Buy on the site, logged in. The account stores the buyer's BattleTag (typed in once, or read from a
-   one-time code the addon shows: `/ptm id` prints the BattleTag so it can be copied exactly).
-2. Download: the server builds the pack string with `{ pack data, BattleTag hash, buyer code, date }` and
+1. Buy: checkout (PayPal / Stripe) collects the email; one extra field asks for the BattleTag (`/ptm id`
+   in game prints it so it can be copied exactly).
+2. Delivery by email (attachment or download link, plus the buyer code): the server builds the pack string with `{ pack data, BattleTag hash, buyer code, date }` and
    **signs** it with our private key.
 3. Designer > Import: the addon
    - checks the signature with the public key built into the addon: edited or made-up pack -> refused
@@ -92,7 +93,10 @@ anywhere (it can't).
 **What it doesn't stop (accepted):** someone editing our Lua to skip the checks. That's the motivated 1%;
 see "Why a lock that can be picked is still worth having".
 
-**Edge cases:** BattleTag change (re-download from the account page), playing on a second account (allow a
+**Lost pack / new BattleTag:** enter the email on the site, get a one-time link that re-sends the packs
+(a new BattleTag gets a newly signed copy). The email is the only key; no login.
+
+**Edge cases:** BattleTag change (re-send by email link, above), playing on a second account (allow a
 few BattleTags per purchase), BattleTag unreadable on this client (fall back to a per-buyer code typed once).
 
 ## Open questions (when this wakes up)
