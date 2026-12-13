@@ -87,13 +87,43 @@ local function ThreatPctColor(p)
 end
 local OFF = { 0.15, 0.15, 0.15 }
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
---   show:   box / pointer / both       detail: clean / healer / full
---   pointerMark: box (default, green outline) / arrow
-local function Detail() return PKM_DB and PKM_DB.detail or "healer" end
-local function IndicatorsOn() return Detail() ~= "clean" end
-local function HotsMode() local d = Detail(); return d == "clean" and "off" or d == "full" and "all" or "mine" end
-local function HotsMax() return Detail() == "full" and 5 or 3 end
-local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
+--   show:   box / pointer / both / raid
+--   pointerMark: box (default) / arrow
+-- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
+-- flip a part yourself and no preset matches ("custom"). PKM_DB.parts holds the switches.
+local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef" }
+local DETAIL_PRESETS = {
+  { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
+    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false } },
+  { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false } },
+  { key = "healer", label = "HEALER", tip = "Everything a healer needs, with up to 3 of YOUR HoTs and shields.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true } },
+  { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers. Up to 5.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true } },
+}
+local function Parts() return PKM_DB and PKM_DB.parts or DETAIL_PRESETS[3].parts end
+local function Part(k) return Parts()[k] end
+local function ThreatOn() return Part("threat") == true end
+local function ManaOn() return Part("mana") == true end
+local function RolesOn() return Part("roles") == true end
+local function CcOn() return Part("cc") == true end
+local function DispelOn() return Part("dispel") == true end
+local function ForecastOn() return Part("forecast") == true end
+local function BigDefOn() return Part("bigDef") == true end
+local function HotsMode() local h = Part("hots"); return (h == "mine" or h == "all") and h or "off" end
+local function HotsMax() return HotsMode() == "all" and 5 or 3 end
+local function AnyDetail() -- anything besides name and health (the color key shows then)
+  for _, k in ipairs(DETAIL_PARTS) do local v = Part(k); if v == true or v == "mine" or v == "all" then return true end end
+  return false
+end
+local function MatchingPreset() -- the preset whose parts are exactly the current ones, or nil (custom)
+  for _, p in ipairs(DETAIL_PRESETS) do
+    local same = true
+    for _, k in ipairs(DETAIL_PARTS) do if p.parts[k] ~= Part(k) then same = false end end
+    if same then return p end
+  end
+end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 -- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its right end
 local function CcTimerStyle() return PKM_DB and PKM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
@@ -129,7 +159,9 @@ ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_
 ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
 ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
-ns.OFF, ns.Detail, ns.IndicatorsOn, ns.HotsMode = OFF, Detail, IndicatorsOn, HotsMode
+ns.OFF, ns.HotsMode = OFF, HotsMode
+ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
+ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
 ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
 ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidVertical = RaidOn, ShowRows, MarkStyle, RaidVertical

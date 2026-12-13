@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Settings window reworked: sections fold away (click a heading; remembered) and like settings sit together
+  (test, how it looks, what it shows, keys). HOW MUCH DETAIL is now presets CLEAN / TANK / HEALER / FULL on top
+  of half-height switches (threat, healer mana, tank shield, crowd control, dispel dot, heal forecast, HoTs
+  off/mine/all, big defensives, HoT and CC timers). A preset lights while the switches match it; change one
+  and the heading says "custom". New TANK preset: threat, healers' mana, tank shields, crowd control, no HoTs.
 - GRID size: BOX WIDTH's new smallest step. Each member becomes a near-square cell (56x36, Grid-style) in the
   box and the raid frames, with every feature inside: name and tank shield on top, dispel dot in the corner,
   CC strip through the middle, HoT icons along the bottom, mana under them, threat down the left side.

@@ -3,7 +3,9 @@ local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.GAME, ns.GAME_BUILD, ns.GAME_TESTED, ns.GameLabel, ns.WIDTHS
 local Extra, box, bg, DISPEL, DISPEL_ORDER, CLASS_DISPELS = ns.Extra, ns.box, ns.bg, ns.DISPEL, ns.DISPEL_ORDER, ns.CLASS_DISPELS
-local THREAT, IndicatorsOn, ForecastOn, TimerStyle, ShowBox, RaidOn = ns.THREAT, ns.IndicatorsOn, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.RaidOn
+local THREAT, TimerStyle, ShowBox, RaidOn = ns.THREAT, ns.TimerStyle, ns.ShowBox, ns.RaidOn
+local Part, DispelOn, CcOn, HotsMode, AnyDetail, MatchingPreset = ns.Part, ns.DispelOn, ns.CcOn, ns.HotsMode, ns.AnyDetail, ns.MatchingPreset
+local DETAIL_PRESETS = ns.DETAIL_PRESETS
 local ShowRows, PointerStyle, ApplyLayout, raid, Refresh = ns.ShowRows, ns.PointerStyle, ns.ApplyLayout, ns.raid, ns.Refresh
 local CcTimerStyle = ns.CcTimerStyle
 
@@ -185,24 +187,43 @@ local function Paint(t, c, on)
   t.label:SetTextColor(v, v, v)
 end
 
--- Sections stack top to bottom; ones that don't apply right now are hidden
+-- Sections stack top to bottom (in ORDER, like settings together); ones that don't apply right now
+-- are hidden. Click a heading to fold a section away (remembered); TEST never folds.
+local UpdateUI -- defined below
 local sections = {}
 local function Section(key, heading, height, visible)
-  local s = CreateFrame("Frame", nil, ui)
-  s:SetSize(UI_W - 24, height)
+  local o = CreateFrame("Frame", nil, ui) -- outer: heading + body
+  o:SetSize(UI_W - 24, height)
   local c = COLORS[key]
-  s.color, s.visible = c, visible
-  local h = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  h:SetPoint("TOPLEFT", 0, 0)
+  local hb = CreateFrame("Button", nil, o)
+  hb:SetPoint("TOPLEFT")
+  hb:SetPoint("TOPRIGHT")
+  hb:SetHeight(16)
+  local hl = hb:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetColorTexture(c[1], c[2], c[3], 0.12)
+  local arrow = hb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  arrow:SetPoint("LEFT", 0, 0)
+  arrow:SetTextColor(c[1], c[2], c[3])
+  local h = hb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h:SetPoint("LEFT", 12, 0)
   h:SetText(heading)
   h:SetTextColor(c[1], c[2], c[3])
-  local line = s:CreateTexture(nil, "ARTWORK")
+  local line = o:CreateTexture(nil, "ARTWORK")
   line:SetPoint("TOPLEFT", 0, -15)
   line:SetPoint("TOPRIGHT", 0, -15)
   line:SetHeight(1)
   line:SetColorTexture(c[1], c[2], c[3], 0.4)
-  s.hint = s:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  s.hint:SetPoint("TOPRIGHT", 0, -1)
+  local s = CreateFrame("Frame", nil, o) -- body: everything below the heading (callers build into this)
+  s:SetAllPoints(o)
+  s.color, s.visible, s.key, s.outer, s.openH, s.arrow = c, visible, key, o, height, arrow
+  s.hint = hb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  s.hint:SetPoint("RIGHT", 0, 0)
+  hb:SetScript("OnClick", function()
+    if key == "test" then return end
+    PKM_DB.collapsed[key] = not PKM_DB.collapsed[key] or nil
+    UpdateUI()
+  end)
   sections[#sections + 1] = s
   return s
 end
@@ -220,7 +241,6 @@ local function Choices(s, list, setting) -- one row of picture tiles, pick one
   s.setting = setting
 end
 
-local UpdateUI -- defined below
 
 -- Test: big and first. Fills the box with a fake raid so you can try keys and settings solo.
 -- Stays on until you click it off or enter combat.
@@ -251,83 +271,73 @@ Choices(show, {
   { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
 }, "show")
 
-local detail = Section("detail", "HOW MUCH DETAIL", 84, ShowRows)
-Choices(detail, {
-  { value = "clean", label = "CLEAN", tip = "Names and health. Nothing else." },
-  { value = "healer", label = "HEALER", tip = "Adds a threat strip, a dispel dot, and up to 3 of YOUR HoTs and shields." },
-  { value = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers (Renew, Riptide, Lifebloom...). Up to 5." },
-}, "detail")
--- Sub-toggle, only when the box shows icons: big defensives take the first icon slot
-local priBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) always take the first icon slot, from anyone, any duration.")
-priBtn:SetPoint("TOPLEFT", 0, -88)
-priBtn.art:ClearAllPoints()
-priBtn.art:SetPoint("LEFT", 8, 0)
-priBtn.art:SetSize(40, 16)
-Rect(priBtn.art, 0, 2, 26, 12, { 0.85, 0.6, 0.35 })
-Rect(priBtn.art, 28, 2, 12, 12, { 0.55, 0.75, 1 })
-priBtn.label:ClearAllPoints()
-priBtn.label:SetPoint("LEFT", priBtn.art, "RIGHT", 10, 0)
-priBtn:SetScript("OnClick", function() PKM_DB.priorityBuffs = not PKM_DB.priorityBuffs; ns.Changed() end)
--- Sub-toggle: how a HoT shows its time left. Picture = an icon with "8" or a half swipe.
-local timerBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "How HoT icons show time left: a number, or the default UI's clock swipe (dark, clearing clockwise).")
-timerBtn:SetPoint("TOPLEFT", 0, -122)
-timerBtn.art:ClearAllPoints()
-timerBtn.art:SetPoint("LEFT", 8, 0)
-timerBtn.art:SetSize(40, 16)
-Rect(timerBtn.art, 12, 1, 14, 14, { 0.55, 0.75, 1 })
-timerBtn.num = timerBtn.art:CreateFontString(nil, "OVERLAY")
-timerBtn.num:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
-timerBtn.num:SetPoint("TOPLEFT", 12, -1)
-timerBtn.num:SetSize(14, 14)
-timerBtn.num:SetText("8")
-timerBtn.swipe = {
-  Rect(timerBtn.art, 12, 1, 7, 14, { 0, 0, 0 }, 0.7),  -- left half dark
-  Rect(timerBtn.art, 19, 8, 7, 7, { 0, 0, 0 }, 0.7),   -- bottom-right quarter dark
+-- Detail: presets on top set the switches below, where you can see them (like the dispels).
+-- Flip a switch yourself and no preset lights up any more: the heading says "custom".
+local detail = Section("detail", "HOW MUCH DETAIL", 204, ShowRows)
+detail.presets = {}
+do
+  local gap, n = 6, #DETAIL_PRESETS
+  local w = (UI_W - 24 - gap * (n - 1)) / n
+  for i, p in ipairs(DETAIL_PRESETS) do
+    local t = Tile(detail, w, 26, p.label, nil, p.tip .. " Sets the switches below; change any of them to make it your own.")
+    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    t:SetScript("OnClick", function()
+      for k, v in pairs(p.parts) do PKM_DB.parts[k] = v end
+      ns.Changed()
+    end)
+    t.preset = p
+    detail.presets[i] = t
+  end
+  local caption = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  caption:SetPoint("TOPLEFT", 0, -54)
+  caption:SetText("or pick exactly what shows:")
+  caption:SetTextColor(0.8, 0.8, 0.8)
+end
+-- The switches: half-height tiles, two per line, each with a little swatch of what it draws
+local HOTS_NEXT = { off = "mine", mine = "all", all = "off" }
+local SWITCHES = {
+  { key = "threat", label = "THREAT STRIP", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
+  { key = "mana", label = "HEALER MANA", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
+  { key = "roles", label = "TANK SHIELD", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
+  { key = "cc", label = "CROWD CONTROL", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
+  { key = "dispel", label = "DISPEL DOT", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
+  { key = "forecast", label = "HEAL FORECAST", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
+  { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
+  { key = "bigDef", label = "BIG DEFENSIVES FIRST", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+  { key = "hotTimer", label = "HoT TIMERS", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch." },
+  { key = "ccTimer", label = "CC TIMER", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch." },
 }
-timerBtn.label:ClearAllPoints()
-timerBtn.label:SetPoint("LEFT", timerBtn.art, "RIGHT", 10, 0)
-timerBtn:SetScript("OnClick", function()
-  PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
-  ns.Changed()
-end)
--- Sub-toggle: how the crowd-control strip shows time left. Picture = a CC strip, swiped or with a number box.
-local ccTimerBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "Crowd control (stun, fear, sheep...) under the name: the clock swipe over it, or the strip a bit shorter with the seconds left in a small box at its start.")
-ccTimerBtn:SetPoint("TOPLEFT", 0, -156)
-ccTimerBtn.art:ClearAllPoints()
-ccTimerBtn.art:SetPoint("LEFT", 8, 0)
-ccTimerBtn.art:SetSize(40, 16)
-Rect(ccTimerBtn.art, 0, 1, 40, 14, { 0.85, 0.6, 0.35 })
-ccTimerBtn.strip = Rect(ccTimerBtn.art, 0, 9, 40, 6, { 1, 0.85, 0.3 })
-ccTimerBtn.shortStrip = Rect(ccTimerBtn.art, 10, 9, 30, 6, { 1, 0.85, 0.3 })
-ccTimerBtn.box = Rect(ccTimerBtn.art, 0, 7, 10, 8, { 0, 0, 0 }, 0.85)
-ccTimerBtn.num = ccTimerBtn.art:CreateFontString(nil, "OVERLAY")
-ccTimerBtn.num:SetFont(STANDARD_TEXT_FONT, 7, "OUTLINE")
-ccTimerBtn.num:SetPoint("TOPLEFT", 0, -7)
-ccTimerBtn.num:SetSize(10, 8)
-ccTimerBtn.num:SetText("4")
-ccTimerBtn.swipe = Rect(ccTimerBtn.art, 0, 9, 20, 6, { 0, 0, 0 }, 0.6)
-ccTimerBtn.label:ClearAllPoints()
-ccTimerBtn.label:SetPoint("LEFT", ccTimerBtn.art, "RIGHT", 10, 0)
-ccTimerBtn:SetScript("OnClick", function()
-  PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
-  ns.Changed()
-end)
--- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
-local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
-  "Green after the health = healing on its way: what your HoTs will still heal plus heals being cast on them. Reaches the end = they're safe, they'll be topped off.")
-fcBtn:SetPoint("TOPLEFT", 0, -190)
-fcBtn.art:ClearAllPoints()
-fcBtn.art:SetPoint("LEFT", 8, 0)
-fcBtn.art:SetSize(40, 16)
-Rect(fcBtn.art, 0, 2, 40, 12, { 0.12, 0.12, 0.12 })
-Rect(fcBtn.art, 0, 2, 22, 12, { 0.85, 0.6, 0.35 })
-Rect(fcBtn.art, 22, 2, 12, 12, { 0.3, 1, 0.4 }, 0.6)
-fcBtn.label:ClearAllPoints()
-fcBtn.label:SetPoint("LEFT", fcBtn.art, "RIGHT", 10, 0)
-fcBtn:SetScript("OnClick", function() PKM_DB.forecast = not ForecastOn(); ns.Changed() end)
+detail.switches = {}
+do
+  local gap = 6
+  local w = (UI_W - 24 - gap) / 2
+  for i, sw in ipairs(SWITCHES) do
+    local t = Tile(detail, w, 22, sw.label, nil, sw.tip)
+    t:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + gap), -70 - math.floor((i - 1) / 2) * 26)
+    local mark = t:CreateTexture(nil, "ARTWORK")
+    mark:SetSize(6, 10)
+    mark:SetPoint("LEFT", 6, 0)
+    mark:SetColorTexture(sw.c[1], sw.c[2], sw.c[3], 1)
+    t.mark = mark
+    t.label:ClearAllPoints()
+    t.label:SetPoint("LEFT", 18, 0)
+    t:SetScript("OnClick", function()
+      if sw.key == "hots" then PKM_DB.parts.hots = HOTS_NEXT[HotsMode()]
+      elseif sw.key == "hotTimer" then PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
+      elseif sw.key == "ccTimer" then PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
+      else PKM_DB.parts[sw.key] = not Part(sw.key) end
+      ns.Changed()
+    end)
+    t.sw = sw
+    detail.switches[i] = t
+  end
+end
+local function SwitchState(key) -- lit?, label
+  if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m:upper() end
+  if key == "hotTimer" then return HotsMode() ~= "off", "HoT TIMERS: " .. (TimerStyle() == "swipe" and "SWIPE" or "NUMBERS") end
+  if key == "ccTimer" then return CcOn(), "CC TIMER: " .. (CcTimerStyle() == "numbers" and "NUMBERS" or "SWIPE") end
+  return Part(key) == true, nil
+end
 
 -- Raid frames: how the group stacks are arranged (RAID mode only)
 local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
@@ -344,7 +354,7 @@ Choices(pointer, {
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
-local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and IndicatorsOn() end)
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and DispelOn() end)
 local myClassName, myClass = UnitClass("player")
 local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
 local function ClassSet()
@@ -505,16 +515,25 @@ local widthHint = boxSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"
 widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
 widthHint:SetText("width: wider = longer names")
 
+-- Like settings together: try it, how it looks, what it shows, then keys
+local ORDER = { "test", "show", "box", "raid", "pointer", "detail", "dispel", "keys", "macros" }
 local function Layout()
   local y = -30
-  for _, s in ipairs(sections) do
-    if s.visible() then
-      s:ClearAllPoints()
-      s:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, y)
-      s:Show()
-      y = y - s:GetHeight() - 10
-    else
-      s:Hide()
+  local byKey = {}
+  for _, s in ipairs(sections) do byKey[s.key] = s end
+  for _, key in ipairs(ORDER) do
+    local s = byKey[key]
+    if s and s.visible() then
+      local folded = key ~= "test" and PKM_DB.collapsed and PKM_DB.collapsed[key]
+      s.outer:SetHeight(folded and 18 or s.openH)
+      s:SetShown(not folded)
+      s.arrow:SetText(key == "test" and "" or (folded and "+" or "-"))
+      s.outer:ClearAllPoints()
+      s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, y)
+      s.outer:Show()
+      y = y - s.outer:GetHeight() - 8
+    elseif s then
+      s.outer:Hide()
     end
   end
   ui:SetHeight(-y + 4)
@@ -587,25 +606,15 @@ UpdateUI = function()
   for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
   for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
   Paint(testBtn, COLORS.test, S.testing)
-  priBtn:SetShown(IndicatorsOn())
-  timerBtn:SetShown(IndicatorsOn())
-  ccTimerBtn:SetShown(IndicatorsOn())
-  Paint(ccTimerBtn, COLORS.detail, true)
-  local ccNum = CcTimerStyle() == "numbers"
-  ccTimerBtn.label:SetText("CC TIMER: " .. (ccNum and "NUMBERS" or "CLOCK SWIPE"))
-  ccTimerBtn.strip:SetShown(not ccNum); ccTimerBtn.swipe:SetShown(not ccNum)
-  ccTimerBtn.shortStrip:SetShown(ccNum); ccTimerBtn.box:SetShown(ccNum); ccTimerBtn.num:SetShown(ccNum)
-  fcBtn:SetShown(IndicatorsOn())
-  Paint(fcBtn, COLORS.detail, ForecastOn())
-  fcBtn.label:SetText("HEAL FORECAST: " .. (ForecastOn() and "ON" or "OFF"))
-  detail:SetHeight(IndicatorsOn() and 222 or 84)
-  Paint(timerBtn, COLORS.detail, true)
-  local sw = TimerStyle() == "swipe"
-  timerBtn.label:SetText("HoT TIMERS: " .. (sw and "CLOCK SWIPE" or "NUMBERS"))
-  timerBtn.num:SetShown(not sw)
-  for _, t in ipairs(timerBtn.swipe) do t:SetShown(sw) end
-  Paint(priBtn, COLORS.detail, PKM_DB.priorityBuffs)
-  priBtn.label:SetText("BIG DEFENSIVES FIRST: " .. (PKM_DB.priorityBuffs and "ON" or "OFF"))
+  local match = MatchingPreset()
+  for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
+  detail.hint:SetText(match and "" or "|cffbbbbbbcustom|r")
+  for _, t in ipairs(detail.switches) do
+    local on, label = SwitchState(t.sw.key)
+    Paint(t, COLORS.detail, on)
+    t.mark:SetAlpha(on and 1 or 0.3)
+    if label then t.label:SetText(label) end
+  end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
   testBtn.sub:SetText(S.testing and "Fake groups loaded." or "Click to load fake raid groups.")
   local have = true
@@ -622,7 +631,7 @@ UpdateUI = function()
   widthText:SetText(ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
   Paint(moveBtn, COLORS.box, S.unlocked)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
-  legend:SetShown(ShowRows() and IndicatorsOn())
+  legend:SetShown(ShowRows() and AnyDetail())
   Layout()
 end
 function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show() end

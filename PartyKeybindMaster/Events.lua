@@ -17,10 +17,14 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.down = PKM_DB.down or DEFAULTS.down
   PKM_DB.scale = PKM_DB.scale or 1
   PKM_DB.show = PKM_DB.show or "box"
-  PKM_DB.detail = PKM_DB.detail or "healer"
+  PKM_DB.detail, PKM_DB.forecast, PKM_DB.priorityBuffs = nil, nil, nil -- now in PKM_DB.parts (pre-release: no migration)
+  if type(PKM_DB.parts) ~= "table" then
+    PKM_DB.parts = {}
+    for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PKM_DB.parts[k] = v end -- HEALER
+  end
+  PKM_DB.collapsed = PKM_DB.collapsed or {}
   PKM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
   PKM_DB.pointerMark = PKM_DB.pointerMark == "arrow" and "arrow" or "box"
-  if PKM_DB.priorityBuffs == nil then PKM_DB.priorityBuffs = true end
   if not PKM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
     PKM_DB.dispel = {}

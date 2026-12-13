@@ -143,7 +143,7 @@ local function ShortOrExempt(name, dur)
   return Check(function() return inLongOk(name) == true end, false) or IsShort(dur)
 end
 local function IsPri(name)
-  return PKM_DB and PKM_DB.priorityBuffs and Check(function() return IsPriority(name) end, false)
+  return ns.BigDefOn() and Check(function() return IsPriority(name) end, false)
 end
 
 -- exports

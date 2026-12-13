@@ -4,7 +4,8 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, Extra, NAME_W, DISPEL, MAX_ICON = ns.Report, ns.Extra, ns.NAME_W, ns.DISPEL, ns.MAX_ICON
 local GridMode, CellW, CellH = ns.GridMode, ns.CellW, ns.CellH
 local ICON, ICON_STEP, TIMER_SIZE, DOT_ROOM, ThreatPctColor, OFF = ns.ICON, ns.ICON_STEP, ns.TIMER_SIZE, ns.DOT_ROOM, ns.ThreatPctColor, ns.OFF
-local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.IndicatorsOn, ns.HotsMode, ns.HotsMax, ns.ForecastOn, ns.Plain, ns.PRIORITY_SET
+local HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.HotsMode, ns.HotsMax, ns.ForecastOn, ns.Plain, ns.PRIORITY_SET
+local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.ManaOn, ns.RolesOn, ns.CcOn, ns.DispelOn, ns.BigDefOn
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
@@ -238,7 +239,7 @@ end
 -- Inside one self (box self or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
 function Row:Layout()
   local ok, e = pcall(function()
-    local on, grid = IndicatorsOn(), GridMode()
+    local thr, dot, grid = ThreatOn(), DispelOn(), GridMode()
     local w, h
     self.bar:ClearAllPoints()
     self.threat:ClearAllPoints()
@@ -259,8 +260,8 @@ function Row:Layout()
       self.ccFrame:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 0, -13)
     else
       local bw = CellW() + 4
-      w, h = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8, 16
-      self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
+      w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), 16
+      self.bar:SetPoint("LEFT", self.slot, "LEFT", thr and 8 or 2, 0)
       self.threat:SetSize(4, 16)
       self.threat:SetPoint("LEFT", self.slot, "LEFT", 2, 0)
       self.dispel:SetParent(self.slot)
@@ -286,7 +287,7 @@ function Row:Layout()
     self:PlaceName()
     -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room.
     -- GRID: the bar's width (minus the dispel corner).
-    if grid then self.nameMax = w - 4 - (on and 7 or 0)
+    if grid then self.nameMax = w - 4 - (dot and 7 or 0)
     else self.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra()) end
     self.name:SetWidth(self.nameMax)
     self:PlaceIcons()
@@ -297,7 +298,7 @@ end
 -- One self's aura containers (HoT icons + dispel square), for the current settings
 function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
-  local hl = PKM_DB and PKM_DB.priorityBuffs
+  local hl = BigDefOn()
   local care = PKM_DB and PKM_DB.dispel or {}
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
@@ -322,7 +323,7 @@ function Row:Build()
     end
     self.iconC = c
   end
-  if IndicatorsOn() and next(care) then
+  if DispelOn() and next(care) then
     self.dotClip = self.dotClip or CreateFrame("Frame", nil, self.slot)
     self.dotClip:SetAllPoints(self.dispel)
     self.dotClip:SetFrameLevel(self.bar:GetFrameLevel() + 2)
@@ -332,7 +333,7 @@ function Row:Build()
     Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
     self.dotC = c
   end
-  if IndicatorsOn() then -- crowd control: one big faded icon behind the name
+  if CcOn() then -- crowd control: the faded icon strip under the name
     local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
@@ -410,7 +411,7 @@ end
 -- where it ends (or at the health's end when there's none).
 function Row:UpdateForecast()
   local v
-  if self.bar:IsShown() and IndicatorsOn() and ForecastOn() then
+  if self.bar:IsShown() and ForecastOn() then
     if self.fakeHot then v = self.fakeHot elseif self.curUnit then v = HotRemaining(self.curUnit) end
   end
   local on = v and v > 0 and pcall(function()
@@ -442,14 +443,15 @@ end
 -- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
 function Row:Draw(unit, fake, pickSel, seed)
-  local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
+  local mode, maxn = HotsMode(), HotsMax()
+  local thr, dot, ccOnSet = ThreatOn(), DispelOn(), CcOn()
   local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming, cc, role, fakeMana
   if fake then
     name, class, hp, max = fake[1], fake[2], fake[3], 100
     threat = fake[6] and ThreatPctColor(fake[6])
     -- test icons: "path" or { "path", true } for a priority buff
     hots, npri = {}, 0
-    local hl = PKM_DB and PKM_DB.priorityBuffs
+    local hl = BigDefOn()
     for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
     for _, h in ipairs(fake[4] or {}) do
       if not (hl and type(h) == "table") then hots[#hots + 1] = type(h) == "table" and h[1] or h end
@@ -470,30 +472,30 @@ function Row:Draw(unit, fake, pickSel, seed)
     hp, max = UnitHealth(unit), UnitHealthMax(unit)
     selected = UnitIsUnit(unit, "target")
     if not Plain(selected) then selected = false end
-    if (ind or mode ~= "off") and not S.USE_CONTAINERS then
+    if (dot or ccOnSet or mode ~= "off") and not S.USE_CONTAINERS then
       local ok, h, k, _, ex, du, c = pcall(Scan, unit)
       if ok then hots, kinds, exps, durs, cc = h, k, ex, du, c end
     end
-    if ind then threat = ThreatColor(unit) end
+    if thr then threat = ThreatColor(unit) end
     if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
     role = Role(unit)
   end
   local shown = name ~= nil
-  local tank = shown and ind and role == "TANK" or false
+  local tank = shown and RolesOn() and role == "TANK" or false
   if tank ~= self.isTank then self.isTank = tank; self:PlaceName() end
   self.roleIcon:SetShown(tank)
-  self.manaOn = shown and ind and role == "HEALER" or false
+  self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
   if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
-  self.threat:SetShown(shown and ind)
-  self.dispel:SetShown(shown and ind and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
+  self.threat:SetShown(shown and thr)
+  self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
   if shown then
     local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
     self.bar:SetMinMaxValues(0, max)
     self.bar:SetValue(hp)
-    local fcOn = ind and ForecastOn() and incoming ~= nil
+    local fcOn = ForecastOn() and incoming ~= nil
     if fcOn then
       fcOn = pcall(function()
         self.forecast:SetMinMaxValues(0, max)
@@ -516,7 +518,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
   end
   -- drawn crowd control (containers draw their own); the swipe is set in ns.Timers
-  local ccOn = shown and ind and cc ~= nil and pcall(self.cc.SetTexture, self.cc, cc[1])
+  local ccOn = shown and ccOnSet and cc ~= nil and pcall(self.cc.SetTexture, self.cc, cc[1])
   self.cc:SetShown(ccOn and true or false)
   self.cc.exp, self.cc.dur = ccOn and cc[2] or nil, ccOn and cc[3] or nil
   if not ccOn then self.cc.cd:Hide(); self.ccNum:Hide() end

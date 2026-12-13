@@ -23,8 +23,12 @@ actually use. That is bad design and **PKM never does it.**
    worth keeping (dispel kinds), put presets on top and the individual switches right below.
    Clicking a preset flips the switches where you can see it; flipping a switch lights whichever
    preset now matches. Nothing is hidden behind the preset.
-7. **No migrations before 1.0.** Until release, old saved settings are simply ignored.
-8. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
+7. **Fold, don't hide.** Like settings sit together (test, how it looks, what it shows, keys) and
+   every section folds away by clicking its heading, so the window stays short as it grows.
+   Detail follows rule 6: presets (Clean / Tank / Healer / Full) over half-height switches; when
+   the switches match no preset, the heading says "custom" and nothing is lit.
+8. **No migrations before 1.0.** Until release, old saved settings are simply ignored.
+9. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
    existing mode? Would most players ever touch it? If the answer is default / yes / no, don't add it.
 
 ## Settings removed in the redesign (and where they went)

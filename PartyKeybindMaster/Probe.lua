@@ -1,7 +1,7 @@
 -- Party Keybind Master: Probe (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local GAME_BUILD, GameLabel, Extra, box, rows, Detail = ns.GAME_BUILD, ns.GameLabel, ns.Extra, ns.box, ns.rows, ns.Detail
+local GAME_BUILD, GameLabel, Extra, box, rows = ns.GAME_BUILD, ns.GameLabel, ns.Extra, ns.box, ns.rows
 local HotsMax, HOT_IDS, Scan, ui, version = ns.HotsMax, ns.HOT_IDS, ns.Scan, ns.ui, ns.version
 
 SLASH_PKM1 = "/pkm"
@@ -264,7 +264,7 @@ do
       if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
       return tostring(v)
     end
-    Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. Detail()
+    Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. ((ns.MatchingPreset() or {}).key or "custom")
       .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     local printed = {}
