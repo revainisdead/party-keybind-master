@@ -53,7 +53,7 @@ For us:
 | Free addon + **free** content packs, released regularly | Yes, clearly | **Do this** |
 | Content made with the community (shared setups, votes on the next pack) | Yes | **Do this** |
 | Donors get **credit** (name in the pack notes, vote on what's next), not features | Yes: nothing is locked | Fine |
-| Content packs sold, or early access for donors | Grey area (the RestedXP debate) | **Don't**: one policy change and the addon is at risk |
+| Content packs sold (the RestedXP model) | Done in practice: addon free, content sold off-site. Not formally approved by Blizzard | **Open option** (user, Dec 13): precedent exists; the risk is a policy change |
 
 ### What "content" means for a healer addon
 
@@ -110,4 +110,25 @@ game's Lua), so there's no server or CDN of our own, and none is needed:
   addon that calls a global `PTM_RegisterStyle` (the `ns` table isn't shared across addons). Same free hosting.
 - **As share strings (later):** a pack as a text string (data only, never code) pasted into the Designer;
   strings can live anywhere (Wago.io, Discord, CurseForge comments). Needs parametric styles first.
-- Paid / locked packs stay a **no** (rule 1 above); art is the reason people donate and come back, not a paywall.
+- Paid packs: an **open option**, see "How RestedXP sells content" below.
+
+**Preferred delivery (user, Dec 13): download, then import in the Designer.** No extra addons, no public
+share strings. The pack is downloaded (CurseForge, or a store if paid) and imported in the Designer.
+What the game allows: addons **can't read files** (no Downloads folder, no zips), only (a) files in
+AddOns listed in a TOC, read at startup, (b) SavedVariables files, read at login, (c) pasted text. So:
+- **Import box (simplest, works today):** the downloaded pack is a text file holding one encoded pack
+  string. Open it, copy, paste into Designer > Import. Saved in PTM_DB, survives updates.
+- **Drop-in file (no pasting):** a fixed file the addon reads at login, e.g. a reserved
+  `PartyTargetMaster/Packs/Pack1.lua` .. `Pack10.lua` listed in the TOC. Catch: the CurseForge app replaces
+  the addon folder on update, which would delete dropped packs, so an import step still has to copy them
+  into PTM_DB on first load.
+- **Helper app (later, RestedXP style):** a small desktop tool writes the pack into the SavedVariables file
+  while the game is closed. Most automatic, most work.
+
+**How RestedXP sells content (checked in RXPGuides, installed here):** the addon is free on CurseForge.
+Premium guides are bought on their website and delivered as an **encoded import string**
+(`RXPString` SavedVariable, `guideImporter:ImportString` in GuideLoader.lua): pasted into the addon or
+written by their companion app. Nothing in the game checks a payment: the "lock" is that the string is only
+given to buyers. Copying it can't be prevented, only discouraged (encoding, per-buyer strings).
+For us that means: pack = encoded string (data only, never code), Designer > Import, and free or paid is
+just a question of where the string is handed out (CurseForge extra file vs. a store page).
