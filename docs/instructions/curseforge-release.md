@@ -71,7 +71,8 @@ Add the Project ID to the TOC (`PartyKeybindMaster/PartyKeybindMaster.toc`), und
 ### Dry run (uploads nothing)
 
 1. GitHub → repo → **Actions** → **Release** → **Run workflow** (on `main`).
-2. When it finishes, open the run and download the **package** artifact.
+2. When it finishes, open the run and download the **package** artifact
+   (`PartyKeybindMaster-<commit>-forever.zip`; a tagged build is named after the tag).
 3. Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get one folder,
    `PartyKeybindMaster`, with the `.lua` files and the `.toc` directly inside. `/reload` and check it loads.
 
@@ -94,7 +95,8 @@ Or from the terminal: `gh workflow run release.yml` and then `gh run watch`.
 ## Game version (WoW Forever)
 
 The packager reads `## Interface: 16001` from the TOC and tags the upload for the matching CurseForge
-game version. CurseForge has a **Forever** flavor: Does It Die uploads the same way, with the same
+game version. **Confirmed by our own dry run (Dec 12 2026):** it reports `Build type: ... version-forever`,
+`Game version: 1.60.1`. CurseForge has a **Forever** flavor: Does It Die uploads the same way, with the same
 `Interface: 16001` and the same packager, and its files are listed under Forever (game version 1.60.1).
 If an upload ever lands without a game version, set it on the file in the author portal, or ask me to pin
 it in the workflow.
