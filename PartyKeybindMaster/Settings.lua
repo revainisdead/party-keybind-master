@@ -273,7 +273,7 @@ Choices(show, {
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
 -- Flip a switch yourself and no preset lights up any more: the heading says "custom".
-local detail = Section("detail", "HOW MUCH DETAIL", 204, ShowRows)
+local detail = Section("detail", "PRESETS", 204, ShowRows)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS

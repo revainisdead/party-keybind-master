@@ -269,7 +269,9 @@ function Row:Layout()
       self.dispel:SetSize(8, 8)
       self.dispel:SetPoint("RIGHT", self.slot, "RIGHT", -2, 0)
       -- crowd control icon: under the name (bar start to where the name ends)
-      local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
+      -- always the ~6-letter name area, even when HoTs are off and the name may run longer: a
+      -- whole-bar strip stretched the icon into a thin zoomed sliver (TANK preset)
+      local nameEnd = 3 + NAME_W + Extra() + 1
       self.ccW = math.min(nameEnd, w)
       self.ccFrame:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 0, 0)
     end
