@@ -23,6 +23,8 @@ events:SetScript("OnEvent", function(_, event)
     for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PKM_DB.parts[k] = v end -- HEALER
   end
   PKM_DB.collapsed = PKM_DB.collapsed or {}
+  PKM_DB.colors = PKM_DB.colors or {}
+  ns.ApplyColors()
   PKM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
   PKM_DB.pointerMark = PKM_DB.pointerMark == "arrow" and "arrow" or "box"
   if not PKM_DB.dispel then -- first run: what your class can remove, or everything

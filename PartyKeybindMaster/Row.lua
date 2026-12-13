@@ -148,7 +148,7 @@ function Row.New(slot)
   -- the visible "healing coming" section: mint green (apart from hunter green), shaded like the health bar
   local shade = fcClip:CreateTexture(nil, "ARTWORK")
   shade:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  shade:SetVertexColor(0.55, 1, 0.8, 0.55)
+  shade:SetVertexColor(0.55, 1, 0.8, 0.55) -- recolored in Layout (color key)
   shade:Hide()
   row.fcShade = shade
   row.dispel = slot:CreateTexture(nil, "ARTWORK") -- dispel square, after the bar on the dark background
@@ -183,7 +183,9 @@ function Row.New(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
   local function Edge(p1, p2, w, h)
     local t = ring:CreateTexture(nil, "OVERLAY")
-    t:SetColorTexture(0, 1, 0, 1)
+    t:SetColorTexture(0, 1, 0, 1) -- recolored in Layout (color key)
+    row.ringEdges = row.ringEdges or {}
+    row.ringEdges[#row.ringEdges + 1] = t
     t:SetPoint(p1); t:SetPoint(p2)
     if w then t:SetWidth(w) else t:SetHeight(h) end
   end
@@ -276,6 +278,9 @@ function Row:Layout()
       self.ccFrame:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 0, 0)
     end
     self.bar:SetSize(w, h)
+    local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
+    for _, e in ipairs(self.ringEdges) do e:SetColorTexture(tc[1], tc[2], tc[3], 1) end
+    self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
     -- a band from the middle of the square icon, so it fills the strip unsquashed

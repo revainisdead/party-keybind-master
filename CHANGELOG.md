@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Custom colors: click any color in the COLOR KEY (target outline, threat stages, heal forecast, dispel kinds)
+  and pick from a palette; it changes everywhere right away and is remembered. DEFAULTS puts them all back.
 - HOW IT WORKS section first in the window (gold, foldable): "Tab through raid groups" in one line, plus
   SET UP TARGET KEYS 1-5, a popup that explains /click PKM1-5, makes all 5 macros in one click, and has the
   drag-to-bar tiles and keybind steps. The heading says whether target keys are ready. The old TARGET MACROS

@@ -621,26 +621,70 @@ lbg:SetColorTexture(0, 0, 0, 0.85)
 local ltitle = legend:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 ltitle:SetPoint("TOP", 0, -8)
 ltitle:SetText("COLOR KEY")
-local KEY = {
+local SLOTS = ns.COLOR_SLOTS
+local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
-  { c = { 0, 1, 0 }, t = "Green outline = targeted" },
+  { slot = "target", t = "Green outline = targeted" },
   { head = "Thin strip on left: threat on the mob" },
-  { c = THREAT.low, t = "Gray: under 50%" },
-  { c = THREAT.yellow, t = "Yellow: 50-75%" },
-  { c = THREAT.orange, t = "Orange: 75-99%, it'll turn soon" },
-  { c = THREAT.red, t = "Red: 100%+, it's on them" },
+  { slot = "threatLow", t = "Gray: under 50%" },
+  { slot = "threatYellow", t = "Yellow: 50-75%" },
+  { slot = "threatOrange", t = "Orange: 75-99%, it'll turn soon" },
+  { slot = "threatRed", t = "Red: 100%+, it's on them" },
   { head = "Green after the health: heal forecast" },
-  { c = { 0.55, 1, 0.8 }, t = "Your HoTs + heals being cast" },
-  { c = { 0.55, 1, 0.8 }, t = "Reaches the end: they're safe" },
+  { slot = "forecast", t = "Your HoTs + heals being cast" },
+  { slot = "forecast", t = "Reaches the end: they're safe" },
   { head = "Dot: something to dispel" },
-  { c = DISPEL.Curse, t = "Purple: Curse" },
-  { c = DISPEL.Magic, t = "Blue: Magic" },
-  { c = DISPEL.Disease, t = "Brown-orange: Disease" },
-  { c = DISPEL.Poison, t = "Green: Poison" },
+  { slot = "curse", t = "Purple: Curse" },
+  { slot = "magic", t = "Blue: Magic" },
+  { slot = "disease", t = "Brown-orange: Disease" },
+  { slot = "poison", t = "Green: Poison" },
   { head = "Faded spell icon behind the name" },
   { c = { 0.6, 0.6, 0.6 }, t = "Crowd control: stun, fear, sheep..." },
 }
-local ly = -28
+-- Palette: click a swatch in the key, pick a color here
+local PALETTE = {
+  { 1, 0.2, 0.2 }, { 1, 0.45, 0.1 }, { 1, 0.6, 0 }, { 1, 0.82, 0 }, { 1, 1, 0.3 }, { 0.9, 0.9, 0.6 },
+  { 0, 1, 0 }, { 0.2, 1, 0.2 }, { 0.3, 0.9, 0.5 }, { 0.55, 1, 0.8 }, { 0, 0.8, 0.6 }, { 0.1, 0.6, 0.1 },
+  { 0.2, 0.8, 1 }, { 0.2, 0.5, 1 }, { 0.2, 0.3, 1 }, { 0.6, 0.4, 1 }, { 0.7, 0.3, 1 }, { 1, 0.4, 0.8 },
+  { 1, 0.2, 0.6 }, { 0.8, 0.45, 0.1 }, { 0.6, 0.4, 0.2 }, { 1, 1, 1 }, { 0.5, 0.5, 0.5 }, { 0.25, 0.25, 0.25 },
+}
+local palette = CreateFrame("Frame", nil, legend)
+palette:SetFrameStrata("FULLSCREEN_DIALOG")
+palette:SetSize(6 * 20 + 10, 4 * 20 + 28)
+palette:EnableMouse(true)
+palette:Hide()
+do
+  local pbg = palette:CreateTexture(nil, "BACKGROUND")
+  pbg:SetAllPoints()
+  pbg:SetColorTexture(0.05, 0.05, 0.05, 0.97)
+  palette.title = palette:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  palette.title:SetPoint("TOPLEFT", 6, -5)
+  for n, c in ipairs(PALETTE) do
+    local b = CreateFrame("Button", nil, palette)
+    b:SetSize(18, 18)
+    b:SetPoint("TOPLEFT", 5 + ((n - 1) % 6) * 20, -20 - math.floor((n - 1) / 6) * 20)
+    local sw = b:CreateTexture(nil, "ARTWORK")
+    sw:SetPoint("TOPLEFT", 1, -1)
+    sw:SetPoint("BOTTOMRIGHT", -1, 1)
+    sw:SetColorTexture(c[1], c[2], c[3], 1)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.5)
+    b:SetScript("OnClick", function()
+      PKM_DB.colors[palette.slot] = { c[1], c[2], c[3] }
+      palette:Hide()
+      ns.ApplyColors()
+      ns.Changed()
+    end)
+  end
+end
+local keySwatches = {}
+local ly = -40
+do
+  local hint = legend:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("TOP", 0, -24)
+  hint:SetText("click a color to change it")
+end
 for _, e in ipairs(KEY) do
   local fs = legend:CreateFontString(nil, "OVERLAY", e.head and "GameFontNormalSmall" or "GameFontHighlightSmall")
   if e.head then
@@ -652,12 +696,43 @@ for _, e in ipairs(KEY) do
     local sw = legend:CreateTexture(nil, "ARTWORK")
     sw:SetSize(12, 12)
     sw:SetPoint("TOPLEFT", 10, ly)
-    sw:SetColorTexture(unpack(e.c))
+    sw:SetColorTexture(unpack(e.c or SLOTS[e.slot]))
     fs:SetPoint("LEFT", sw, "RIGHT", 6, 0)
     fs:SetText(e.t)
+    if e.slot then
+      keySwatches[#keySwatches + 1] = { tex = sw, slot = e.slot }
+      local b = CreateFrame("Button", nil, legend) -- the whole line is the click target
+      b:SetPoint("TOPLEFT", sw, "TOPLEFT", -2, 2)
+      b:SetPoint("RIGHT", legend, "RIGHT", -6, 0)
+      b:SetHeight(16)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT")
+      hl:SetAllPoints()
+      hl:SetColorTexture(1, 1, 1, 0.08)
+      local ring = b:CreateTexture(nil, "BACKGROUND") -- marks the swatch as editable
+      ring:SetPoint("TOPLEFT", sw, "TOPLEFT", -1, 1)
+      ring:SetPoint("BOTTOMRIGHT", sw, "BOTTOMRIGHT", 1, -1)
+      ring:SetColorTexture(1, 1, 1, 0.6)
+      b:SetScript("OnClick", function()
+        if palette:IsShown() and palette.slot == e.slot then return palette:Hide() end
+        palette.slot = e.slot
+        palette.title:SetText(e.t:gsub(":.*", ""))
+        palette:ClearAllPoints()
+        palette:SetPoint("TOPLEFT", b, "TOPRIGHT", 6, 4)
+        palette:Show()
+      end)
+    end
   end
   ly = ly - 16
 end
+local defaultsBtn = Tile(legend, 120, 20, "DEFAULTS", nil, "Put every color in the key back to the addon's colors.")
+defaultsBtn:SetPoint("TOP", legend, "TOP", 0, ly - 6)
+defaultsBtn:SetScript("OnClick", function()
+  wipe(PKM_DB.colors)
+  palette:Hide()
+  ns.ApplyColors()
+  ns.Changed()
+end)
+ly = ly - 32
 legend:SetHeight(-ly + 10) -- fits the key
 
 S.unlocked = false
@@ -707,6 +782,8 @@ UpdateUI = function()
   Paint(moveBtn, COLORS.box, S.unlocked)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and AnyDetail())
+  for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
+  Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PKM_DB.colors) ~= nil)
   Layout()
 end
 function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show() end

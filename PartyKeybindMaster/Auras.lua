@@ -23,6 +23,7 @@ local function ThreatMob(unit)
   if UnitExists(t) and UnitCanAttack("player", t) then return t end
 end
 local threatCurve
+function ns.ResetThreatCurve() threatCurve = nil end -- threat colors changed in the color key
 -- Threat color for a group member, or nil (no threat to show). If the game hides the
 -- percentage, a color curve still colors it without us reading the number.
 local function ThreatColor(unit)

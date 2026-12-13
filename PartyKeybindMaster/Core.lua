@@ -65,6 +65,7 @@ local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column rig
 -- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
+
 -- What each class can remove; used for the "MY CLASS" dispel preset
 local CLASS_DISPELS = {
   DRUID = { Curse = true, Poison = true },
@@ -86,6 +87,25 @@ local function ThreatPctColor(p)
   return THREAT.low
 end
 local OFF = { 0.15, 0.15, 0.15 }
+local TARGET_COLOR = { 0, 1, 0 } -- outline on your target
+local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast (mint)
+-- Colors you can change from the color key (click a swatch). The tables above are edited in place,
+-- so everything that draws with them picks the new color up; PKM_DB.colors holds only your changes.
+local COLOR_SLOTS = {
+  target = TARGET_COLOR, forecast = FORECAST_COLOR,
+  threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
+  curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
+}
+local COLOR_DEFAULTS = {}
+for k, t in pairs(COLOR_SLOTS) do COLOR_DEFAULTS[k] = { t[1], t[2], t[3] } end
+local function ApplyColors()
+  for k, t in pairs(COLOR_SLOTS) do
+    local c = PKM_DB and PKM_DB.colors and PKM_DB.colors[k] or COLOR_DEFAULTS[k]
+    t[1], t[2], t[3] = c[1], c[2], c[3]
+  end
+  if ns.ResetThreatCurve then ns.ResetThreatCurve() end
+end
+
 -- Settings are a few "modes", not a pile of toggles (see docs/DESIGN.md)
 --   show:   box / pointer / both / raid
 --   pointerMark: box (default) / arrow
@@ -160,6 +180,7 @@ ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
 ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
+ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
