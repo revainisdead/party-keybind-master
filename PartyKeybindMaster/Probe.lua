@@ -19,7 +19,7 @@ do
       copyFrame = CreateFrame("Frame", "PKMCopyFrame", UIParent, "BasicFrameTemplateWithInset")
       copyFrame:SetSize(560, 320)
       copyFrame:SetPoint("CENTER")
-      copyFrame:SetFrameStrata("DIALOG")
+      copyFrame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window
       copyFrame:SetMovable(true)
       copyFrame:EnableMouse(true)
       copyFrame:RegisterForDrag("LeftButton")
@@ -271,10 +271,106 @@ do
     if not printed.mine then Out(" Yours (game-filtered): none") end
   end
 
+  -- /pkm probe health [unit]: can a low-health color work in combat? Health is hidden from addons
+  -- in combat, but the game may still turn it into a color through a curve (like the threat strip).
+  local testBar
+  local function ProbeHealth(unit)
+    unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
+    local function Say(label, ok, v)
+      local state
+      if not ok then state = "|cffff5555error|r " .. tostring(v):sub(1, 90)
+      elseif v == nil then state = "|cff999999nil|r"
+      elseif issecretvalue and issecretvalue(v) then state = "|cffffaa33SECRET|r (fine if a bar accepts it)"
+      else state = "|cff55ff55readable|r (" .. tostring(v) .. ")" end
+      Out("  " .. label .. ": " .. state)
+    end
+    local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
+    local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
+    Out("|cff88ccffPKM low-health probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+      .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
+    Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
+    Has("UnitHealthPercent", UnitHealthPercent)
+    Has("C_CurveUtil.CreateColorCurve", C_CurveUtil and C_CurveUtil.CreateColorCurve)
+    Has("CurveConstants", CurveConstants)
+    Try("UnitHealth", function() return UnitHealth(unit) end)
+    Try("UnitHealthMax", function() return UnitHealthMax(unit) end)
+    if not UnitHealthPercent then return Out("  -> no UnitHealthPercent: a low-health color can't work in combat here.") end
+    Try("UnitHealthPercent(unit)  [0-1 or 0-100?]", function() return UnitHealthPercent(unit) end)
+    Try("UnitHealthPercent(unit, true)  [with incoming heals]", function() return UnitHealthPercent(unit, true) end)
+    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve) then return end
+    -- red under 25%, orange under 50%, white above; one curve for each possible scale
+    local function Curve(scale)
+      local c = C_CurveUtil.CreateColorCurve()
+      c:SetType(Enum.LuaCurveType.Step)
+      c:AddPoint(0, CreateColor(1, 0.1, 0.1, 1))
+      c:AddPoint(0.25 * scale, CreateColor(1, 0.6, 0.1, 1))
+      c:AddPoint(0.5 * scale, CreateColor(1, 1, 1, 1))
+      return c
+    end
+    local c1, c100 = Curve(1), Curve(100)
+    Try("UnitHealthPercent(unit, false, curve 0-1):GetRGB red", function() return (UnitHealthPercent(unit, false, c1):GetRGB()) end)
+    Try("UnitHealthPercent(unit, false, curve 0-100):GetRGB red", function() return (UnitHealthPercent(unit, false, c100):GetRGB()) end)
+    Try("curve 0-1:Evaluate(UnitHealthPercent) red", function() return (c1:Evaluate(UnitHealthPercent(unit)):GetRGB()) end)
+    Try("curve 0-100:Evaluate(UnitHealthPercent) red", function() return (c100:Evaluate(UnitHealthPercent(unit)):GetRGB()) end)
+    testBar = testBar or CreateFrame("StatusBar", nil, UIParent)
+    Try("status bar accepts that color", function()
+      local col = UnitHealthPercent(unit, false, c1)
+      testBar:SetStatusBarColor(col:GetRGB())
+      return "accepted"
+    end)
+    Out("  -> Run on someone at full health and someone under 25%, in combat. If 'red' is 1 for the hurt one")
+    Out("     (or SECRET) and the bar accepts it, a low-health color can work in combat.")
+  end
+
+  -- PROBE button in the settings window's title bar: a small menu runs each probe, no macros needed
+  do
+    local items = {
+      { "Probe", Probe, "Which values this client hides from addons" },
+      { "Probe Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
+      { "Probe Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
+      { "Probe Low Health", ProbeHealth, "Can a low-health color work in combat? Try a hurt target" },
+    }
+    local btn = CreateFrame("Button", nil, ui, "UIPanelButtonTemplate")
+    btn:SetSize(52, 18)
+    btn:SetPoint("TOPRIGHT", -26, -2)
+    btn:SetText("Probe")
+    btn:SetNormalFontObject("GameFontNormalSmall")
+    btn:SetHighlightFontObject("GameFontHighlightSmall")
+    local menu = CreateFrame("Frame", nil, btn)
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetPoint("TOPRIGHT", btn, "BOTTOMRIGHT", 0, -2)
+    menu:SetSize(130, #items * 20 + 6)
+    menu:EnableMouse(true)
+    menu:Hide()
+    local mbg = menu:CreateTexture(nil, "BACKGROUND")
+    mbg:SetAllPoints()
+    mbg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+    for k, it in ipairs(items) do
+      local b = CreateFrame("Button", nil, menu)
+      b:SetSize(124, 20)
+      b:SetPoint("TOPLEFT", 3, -3 - (k - 1) * 20)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT")
+      hl:SetAllPoints()
+      hl:SetColorTexture(1, 1, 1, 0.15)
+      local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      fs:SetPoint("LEFT", 6, 0)
+      fs:SetText(it[1])
+      b:SetScript("OnClick", function() menu:Hide(); Copyable(it[2], "") end)
+      b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(it[3], 1, 1, 1, true)
+        GameTooltip:Show()
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    btn:SetScript("OnClick", function() menu:SetShown(not menu:IsShown()) end)
+  end
+
   SlashCmdList.PKM = function(msg)
     msg = (msg or ""):lower()
     local cmd, arg = msg:match("^(%S*)%s*(.-)$")
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
+    if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window
@@ -283,6 +379,8 @@ do
       print("  /pkm probe [unit]  - check which values this client hides from addons")
       print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
+      print("  /pkm probe health [unit]  - can a low-health color work in combat")
+      print("  (or use the Probe button in the /pkm window)")
       return
     end
     if not PKM_DB then return end

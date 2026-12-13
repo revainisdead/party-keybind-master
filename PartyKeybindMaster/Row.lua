@@ -66,7 +66,8 @@ function Row.New(slot)
   name:SetPoint("LEFT", bar, "LEFT", 3, 0)
   name:SetJustifyH("LEFT")
   name:SetWordWrap(false)
-  name:SetShadowOffset(0, 0)
+  name:SetShadowOffset(1, -1)
+  name:SetShadowColor(0, 0, 0, 1)
   row.bar, row.name = bar, name
   -- Heal forecast, after current health: first YOUR HoTs' remaining healing (bright green, our
   -- own math), then the game's incoming heals (pale green; may be hidden, the bar draws it).
@@ -321,7 +322,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
     self:UpdateForecast()
     self.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
-    self.name:SetTextColor(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+    self.name:SetTextColor(1, 1, 1) -- white, with a dark shadow so it reads on bright bars and CC icons
     if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
     self:FitName(name)
     local tc = threat or OFF
