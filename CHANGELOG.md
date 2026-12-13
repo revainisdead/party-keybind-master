@@ -5,8 +5,8 @@
   scales). Tile widths are whole pixels now and thin lines are never snapped away (also the inner boxes).
 - Target arrow is big now: as tall as the row, about 30px long, with a dark outline, pulsing bright to dim
   and nudging toward your target so it is obvious mid-fight.
-- Missing health is darker (near-black, solid) with a thin gray rim around each bar: more contrast, and it no
-  longer blends into the window background.
+- Missing health is darker: solid, just barely gray (was a lighter gray), so health stands out more while
+  the bar still reads apart from the window background. No outline around the bar.
 - Raid-frame cues, our own flavor (plan: docs/PLAN-raid-cues.md):
   - Your target gets a green arrow left of its row, pointing at it, instead of the green outline.
   - Inner boxes inside the health bar: dispel color (purple Curse, blue Magic, brown Disease, green Poison)

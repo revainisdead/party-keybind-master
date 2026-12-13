@@ -62,15 +62,12 @@ function Row.New(slot)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
   -- layers, bottom to top: dark back (slot) < heal forecast < health fill (bar) < crowd control
   -- icon over the name area (cc) < name and HoT icons (top) < target outline (ring)
-  -- missing health: near-black and solid, so it stands out against the see-through window
-  -- background; a thin gray rim keeps the bar's shape from melting into it
-  local rim = slot:CreateTexture(nil, "BACKGROUND", nil, -1)
-  rim:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
-  rim:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
-  rim:SetColorTexture(0.28, 0.28, 0.3, 1)
-  local back = slot:CreateTexture(nil, "BACKGROUND", nil, 0)
+  -- missing health: solid and just barely gray, so it reads apart from the see-through window
+  -- background while the health fill stays high-contrast against it. No outline: the frame
+  -- edge is kept free for a future "selected" outline.
+  local back = slot:CreateTexture(nil, "BACKGROUND")
   back:SetAllPoints(bar)
-  back:SetColorTexture(0.04, 0.04, 0.05, 1)
+  back:SetColorTexture(0.08, 0.08, 0.085, 1)
   local fcClip = CreateFrame("Frame", nil, slot)
   fcClip:SetAllPoints(bar)
   fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
