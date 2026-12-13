@@ -25,6 +25,8 @@ Plain pushes to `main` never upload anything.
 
 1. Go to https://www.curseforge.com and sign up (or sign in with Google/Discord/Twitch).
 2. Go to https://authors.curseforge.com, the author portal where projects are managed. Accept the author terms if asked.
+3. **Change the username.** Sign-up gives a random one (`user_...`), and the username is the author name shown on
+   the project page. Set a real one in account settings before creating the project.
 
 ## 2. Create the project
 
@@ -73,7 +75,8 @@ Add the Project ID to the TOC (`PartyTargetMaster/PartyTargetMaster.toc`), under
 2. When it finishes, open the run and download the **package** artifact
    (`PartyTargetMaster-<commit>-forever.zip`; a tagged build is named after the tag).
 3. Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get one folder,
-   `PartyTargetMaster`, with the `.lua` files and the `.toc` directly inside. `/reload` and check it loads.
+   `PartyTargetMaster`, with the `.toc`, `Events.lua` and the app folders (`core`, `styles`, `auras`, `frames`,
+   `settings`, `debug`, `Media`) directly inside. `/reload` and check it loads.
 
 Or from the terminal: `gh workflow run release.yml` and then `gh run watch`.
 

@@ -143,8 +143,8 @@ function Row.New(slot)
   name:SetShadowOffset(1, -1)
   name:SetShadowColor(0, 0, 0, 1)
   row.bar, row.name = bar, name
-  -- Heal forecast, after current health: first YOUR HoTs' remaining healing (our own math), then the
-  -- game's incoming heals (may be hidden, the bar draws it). Each part has its own color and Designer style.
+  -- Heal forecast, after current health: first the game's incoming heals being cast (may be hidden, the
+  -- bar draws it), then YOUR HoTs' remaining healing (our own math). Each part has its own color and Designer style.
   local hf = CreateFrame("StatusBar", nil, fcClip)
   -- The two bars only MEASURE (invisible); a see-through layer over each draws it (hotShade, castShade).
   hf:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -652,44 +652,51 @@ end
 -- Own-HoT segment, redrawn every tick so it shrinks smoothly. The incoming-heals segment starts
 -- where it ends (or at the health's end when there's none).
 function Row:UpdateForecast()
+  -- order after the health: heals being cast first (they land soon), then your HoTs (still to tick)
   local v
   if self.bar:IsShown() and ForecastOn() then
     if self.fakeHot then v = self.fakeHot elseif self.curUnit then v = HotRemaining(self.curUnit) end
+  end
+  local healthEnd = self.bar:GetStatusBarTexture()
+  if not self.fcPlaced then -- the cast part always starts at the end of the health
+    self.fcPlaced = true
+    self.forecast:ClearAllPoints()
+    self.forecast:SetPoint("TOPLEFT", healthEnd, "TOPRIGHT")
+    self.forecast:SetPoint("BOTTOMLEFT", healthEnd, "BOTTOMRIGHT")
+  end
+  local castTo = self.forecast:IsShown() and self.forecast:GetStatusBarTexture() or nil
+  if self.castTo ~= castTo then
+    self.castTo = castTo
+    self.castShade:ClearAllPoints()
+    if castTo then
+      self.castShade:SetPoint("TOPLEFT", healthEnd, "TOPRIGHT")
+      self.castShade:SetPoint("BOTTOMRIGHT", castTo, "BOTTOMRIGHT")
+    end
+  end
+  self.castShade:SetShown(castTo ~= nil)
+  -- your HoTs: from the end of the cast heals (or of the health)
+  local from = castTo or healthEnd
+  if self.hotFrom ~= from then
+    self.hotFrom = from
+    self.hotFc:ClearAllPoints()
+    self.hotFc:SetPoint("TOPLEFT", from, "TOPRIGHT")
+    self.hotFc:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
   end
   local on = v and v > 0 and pcall(function()
     self.hotFc:SetMinMaxValues(0, self.curMax)
     self.hotFc:SetValue(v)
   end)
   self.hotFc:SetShown(on and true or false)
-  local from = on and self.hotFc:GetStatusBarTexture() or self.bar:GetStatusBarTexture()
-  if self.fcFrom ~= from then
-    self.fcFrom = from
-    self.forecast:ClearAllPoints()
-    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
-    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
-  end
-  -- the HoT part: from the end of the health to the end of your HoTs
   local hotTo = on and self.hotFc:GetStatusBarTexture() or nil
-  if self.hotTo ~= hotTo then
-    self.hotTo = hotTo
+  if self.hotTo ~= hotTo or self.hotShadeFrom ~= from then
+    self.hotTo, self.hotShadeFrom = hotTo, from
     self.hotShade:ClearAllPoints()
     if hotTo then
-      self.hotShade:SetPoint("TOPLEFT", self.bar:GetStatusBarTexture(), "TOPRIGHT")
+      self.hotShade:SetPoint("TOPLEFT", from, "TOPRIGHT")
       self.hotShade:SetPoint("BOTTOMRIGHT", hotTo, "BOTTOMRIGHT")
     end
   end
   self.hotShade:SetShown(hotTo ~= nil)
-  -- the cast part: from there to the end of the incoming heals
-  local castTo = self.forecast:IsShown() and self.forecast:GetStatusBarTexture() or nil
-  if self.castTo ~= castTo or self.castFrom ~= from then
-    self.castTo, self.castFrom = castTo, from
-    self.castShade:ClearAllPoints()
-    if castTo then
-      self.castShade:SetPoint("TOPLEFT", from, "TOPRIGHT")
-      self.castShade:SetPoint("BOTTOMRIGHT", castTo, "BOTTOMRIGHT")
-    end
-  end
-  self.castShade:SetShown(castTo ~= nil)
 end
 
 -- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.

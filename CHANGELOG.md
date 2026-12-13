@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Heal forecast order: heals being cast come first after the health (they land soon), then your HoTs.
 - Heal forecast: your HoTs and heals being cast now have their own colors (HoTs sky blue, casts mint),
   since HoTs still to tick don't make anyone safe. Designer > HEAL FORECAST picks a style for each:
   Solid, Diagonal stripes or Diamond checker (HoTs default to stripes). Both colors are in the COLOR KEY.
