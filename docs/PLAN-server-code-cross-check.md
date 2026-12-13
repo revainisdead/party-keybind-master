@@ -46,6 +46,9 @@ spending effort on stopping the few who'll always find a way.
 - **On the addon's own files: not possible in WoW.** Addons can't read files (not even their own), and the
   game removes `string.dump`, so Lua can't see its own code to checksum it. And the list of checksums would
   sit in the same files as the check, so whoever edits one edits the other.
+- There's no shipped binary either: addons are plain `.lua` text; the game compiles them in memory and
+  gives the addon no way to read that compiled form. A file check against master is only possible
+  **outside** the game (e.g. the helper app from PLAN-post-launch.md hashing the addon folder).
 - **On the pack data: yes, that works.** The pack string carries a checksum or signature over its contents
   (and the buyer code). The addon checks it before importing: an edited or made-up pack is refused. Nothing
   hidden, no website call. This is the "light in-game check" above.
