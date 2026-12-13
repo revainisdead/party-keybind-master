@@ -307,20 +307,25 @@ local function InitDot(b, colorMap, bar)
   }
   b:AddDispelTypeTexture(b.dot, opts)
   if b.box then b.box:Hide() end
-  if bar then
+  if not bar then return end
+  -- the box is extra: if anything about it fails, the dot must still work
+  local ok, e = pcall(function()
     if not b.box then
       local t = b:CreateTexture(nil, "OVERLAY")
       t:SetTexture(BOX_TEX)
       -- without slicing the 1px lines would stretch thick: then no box at all
-      if not (t.SetTextureSliceMargins and pcall(t.SetTextureSliceMargins, t, 3, 3, 3, 3)) then return end
-      if t.SetTextureSliceMode then pcall(t.SetTextureSliceMode, t, Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched or 0) end
+      if not t.SetTextureSliceMargins then error("no SetTextureSliceMargins on this client") end
+      t:SetTextureSliceMargins(3, 3, 3, 3)
+      if t.SetTextureSliceMode and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
       t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
       b.box = t
     end
     b.boxBar = bar
     PlaceDotBox(b, b.inset or 0)
     b:AddDispelTypeTexture(b.box, opts)
-  end
+  end)
+  S.boxWhy = ok and "ok" or tostring(e)
+  if not ok and b.box then b.box:Hide(); b.box:SetAlpha(0) end
 end
 
 -- Inner box pieces: top, bottom, left, right edge (1px), then 4 corner squares; inset px from the bar edge.

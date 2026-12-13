@@ -380,7 +380,17 @@ do
       Out(("  %s unit=%s (%s): %s"):format(label, tostring(u), tostring(u and UnitName(u)),
         #parts > 0 and table.concat(parts, ", ") or "no containers"))
     end
-    for i, row in ipairs(ns.rows or {}) do One("row " .. i, row) end
+    Out("  dispel box: " .. tostring(S.boxWhy or "not built yet"))
+    for i, row in ipairs(ns.rows or {}) do
+      One("row " .. i, row)
+      local n, vis = 0, 0
+      for b in pairs(row.boxButtons or {}) do
+        n = n + 1
+        local okV, v = pcall(b.IsVisible, b)
+        if okV and v then vis = vis + 1 end
+      end
+      Out(("      dot buttons: %d made, %d visible; dot area %s"):format(n, vis, row.dotClip and (row.dotClip:IsVisible() and "visible" or "hidden") or "none"))
+    end
     local n = 0
     for _, row in pairs(ns.cells or {}) do if row.iconC or row.dotC or row.ccC then n = n + 1 end end
     Out("  raid cells with containers: " .. n)
