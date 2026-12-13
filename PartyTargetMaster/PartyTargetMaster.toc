@@ -3,6 +3,7 @@
 ## Notes: Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover. /ptm
 ## Author: Zrash Forever
 ## Version: @project-version@
+## X-Curse-Project-ID: 1873136
 ## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon
 ## SavedVariables: PTM_DB
 # Apps (folders): each owns one job; see CLAUDE.md "Code doctrine". Load order matters (top to bottom).
