@@ -60,7 +60,7 @@ packs** are curated data sets that make the frames smarter for a specific place 
 1. **Raid and dungeon packs.** Per instance: the boss debuffs a healer must react to (shown like the CC strip,
    but for "dispel this now" / "heal this player now" mechanics), plus the dangerous trash casts.
    *"Molten Core pack: Magmadar's Panic, Lucifron's Curse, Gehennas' Curse..."*
-2. **Class packs.** Per healing class: the right HoT and shield lists, the macro setup for target keys 1-5
+2. **Class packs.** Per healing class: the right HoT and shield lists, the macro setup for target macros 1-5
    (`/click PKM1` + that class's heals), and recommended presets.
 3. **Role packs.** Tank (the TANK preset plus what tanks should watch), raid leader (main tank marks,
    whole-raid overview).

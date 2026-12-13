@@ -19,7 +19,7 @@ local COLORS = {
   detail  = { 0.35, 0.90, 0.45 }, -- green
   pointer = { 1.00, 0.75, 0.20 }, -- amber
   keys    = { 0.75, 0.50, 1.00 }, -- purple
-  intro   = { 1.00, 0.82, 0.00 }, -- gold: how it works + target keys
+  intro   = { 1.00, 0.82, 0.00 }, -- gold: how it works + target macros
   box     = { 0.25, 0.85, 0.80 }, -- teal
   dispel  = { 1.00, 0.40, 0.80 }, -- pink
   timing  = { 0.85, 0.85, 0.90 }, -- silver: timer style
@@ -478,7 +478,7 @@ local function CreateTargetMacros()
   print("PKM: target macros ready. Drag them from the settings window onto your bar.")
 end
 
--- Target keys setup: a popup that explains the /click PKM1-5 macros and makes them in one click
+-- Target macros setup: a popup that explains the /click PKM1-5 macros and makes them in one click
 local setup = CreateFrame("Frame", "PKMSetup", UIParent, "BasicFrameTemplateWithInset")
 setup:SetSize(UI_W + 40, 330)
 setup:SetPoint("CENTER")
@@ -495,7 +495,7 @@ tinsert(UISpecialFrames, "PKMSetup")
 do
   local t = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   t:SetPoint("TOP", 0, -6)
-  t:SetText("Target keys 1-5")
+  t:SetText("Target macros 1-5")
 end
 local SETUP_W = UI_W + 40 - 28
 local function Para(anchor, text, font, gap)
@@ -564,9 +564,9 @@ do
   txt:SetWidth(UI_W - 24)
   txt:SetJustifyH("LEFT")
   txt:SetWordWrap(true)
-  txt:SetText("Your group keys step through groups 1-8. Target keys 1-5 always hit members 1-5 of the group "
+  txt:SetText("Your group keys step through groups 1-8. Target macros 1-5 always hit members 1-5 of the group "
     .. "you're on, so your party-style binds work in any raid.")
-  intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET KEYS 1-5", nil,
+  intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET MACROS 1-5", nil,
     "How the /click PKM1-5 macros work, and one click to make all five.")
   intro.setupBtn:SetPoint("TOPLEFT", 0, -82)
   intro.setupBtn:SetScript("OnClick", function() setup:SetShown(not setup:IsShown()) end)
@@ -785,7 +785,7 @@ UpdateUI = function()
   madeText:SetShown(have)
   for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
   Paint(intro.setupBtn, COLORS.intro, not have)
-  intro.hint:SetText(have and "|cff55ff55target keys ready|r" or "|cffffaa33target keys not set up|r")
+  intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)

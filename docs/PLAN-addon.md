@@ -23,7 +23,7 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
    (`CLICK PKM1:LeftButton`). This removes the need for `/click` macros entirely — the macro
    approach stays documented as an alternative.
 3. **Unbinding**: allow clearing the up/down keys (currently you can only replace them).
-4. **First-run help**: once Bindings.xml exists, a "Target keys" section in the settings window
+4. **First-run help**: once Bindings.xml exists, a "Target macros" section in the settings window
    showing keycaps for members 1–5 (same purple keycap style), replacing the macro advice.
 
 ## Milestone 2 — Robustness
