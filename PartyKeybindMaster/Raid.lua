@@ -2,7 +2,8 @@
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Row = ns.Row
-local cycle, MINI_W, Extra, cells, previewCells = ns.cycle, ns.MINI_W, ns.Extra, ns.cells, ns.previewCells
+local cycle, MINI_W, cells, previewCells = ns.cycle, ns.MINI_W, ns.cells, ns.previewCells
+local CellW, CellH = ns.CellW, ns.CellH
 local RaidOn, MarkStyle, RaidVertical, names = ns.RaidOn, ns.MarkStyle, ns.RaidVertical, ns.names
 
 -- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
@@ -12,7 +13,7 @@ local RaidOn, MarkStyle, RaidVertical, names = ns.RaidOn, ns.MarkStyle, ns.RaidV
 -- See docs/PLAN-raid-frames.md.
 local raid -- the raid frames container (used by MOVE below)
 do
-  local RAID_GAP, CELL_H = 6, 20
+  local RAID_GAP = 6
   raid = CreateFrame("Frame", "PKMRaid", UIParent)
   raid:SetSize(100, 100)
   raid:SetPoint("CENTER", 0, -120)
@@ -57,7 +58,7 @@ do
     -- runs in the secure environment when a cell is created (even in combat)
     h:SetAttribute("initialConfigFunction", [[
       self:SetWidth(self:GetParent():GetAttribute("cellW") or 122)
-      self:SetHeight(20)
+      self:SetHeight(self:GetParent():GetAttribute("cellH") or 20)
       self:SetAttribute("*type1", "target")
       self:GetParent():CallMethod("PKMInitCell", self:GetName())
     ]])
@@ -74,7 +75,7 @@ do
   for k = 1, 40 do
     local gg, i = math.floor((k - 1) / 5) + 1, (k - 1) % 5 + 1
     local btn = CreateFrame("Button", nil, preview)
-    btn:SetSize(MINI_W - 4, CELL_H)
+    btn:SetSize(MINI_W - 4, 20) -- resized by ApplyLayout
     local row = Row.New(btn)
     row.group, row.index = gg, i
     btn:SetScript("OnClick", function() -- click a fake cell: select its group and member
@@ -107,14 +108,14 @@ do
 
   -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
   local function CellPos(g, i)
-    local cw = MINI_W - 4 + Extra()
-    local my = -4 - (i - 1) * (CELL_H + 1) -- members: always top to bottom
-    if RaidVertical() then return 4, my - (g - 1) * (5 * (CELL_H + 1) + RAID_GAP) end -- groups under each other
+    local cw, ch = CellW(), CellH()
+    local my = -4 - (i - 1) * (ch + 1) -- members: always top to bottom
+    if RaidVertical() then return 4, my - (g - 1) * (5 * (ch + 1) + RAID_GAP) end -- groups under each other
     return 4 + (g - 1) * (cw + RAID_GAP), my -- groups side by side
   end
 
   function ns.LayoutRaid()
-    local cw = MINI_W - 4 + Extra()
+    local cw = CellW()
     for _, row in ipairs(previewCells) do
       local x, y = CellPos(row.group, row.index)
       row.slot:ClearAllPoints()
@@ -125,6 +126,7 @@ do
     local vert = RaidVertical()
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
+      h:SetAttribute("cellH", CellH())
       h:SetAttribute("point", "TOP") -- members always stack downward
       h:SetAttribute("xOffset", 0)
       h:SetAttribute("yOffset", -1)
@@ -132,7 +134,7 @@ do
       h:ClearAllPoints()
       h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
-    local stackH = 5 * (CELL_H + 1)
+    local stackH = 5 * (CellH() + 1)
     if vert then raid:SetSize(cw + 8, 8 * stackH + 7 * RAID_GAP + 8)
     else raid:SetSize(8 * cw + 7 * RAID_GAP + 8, stackH + 8) end
   end
@@ -207,11 +209,11 @@ do
         end
       end
     end
-    local cw = MINI_W - 4 + Extra()
+    local cw = CellW()
     local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
       local x, y = CellPos(gg, 1)
       local _, y5 = CellPos(gg, 5)
-      return x, x + cw, y, y5 - CELL_H
+      return x, x + cw, y, y5 - CellH()
     end
     local _, r1, _, b1 = GroupRect(lastG)
     local _, rL, _, bL = GroupRect(1)

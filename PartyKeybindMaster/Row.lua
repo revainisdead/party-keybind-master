@@ -1,7 +1,8 @@
 -- Party Keybind Master: Row (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local Report, MINI_W, Extra, NAME_W, DISPEL, MAX_ICON = ns.Report, ns.MINI_W, ns.Extra, ns.NAME_W, ns.DISPEL, ns.MAX_ICON
+local Report, Extra, NAME_W, DISPEL, MAX_ICON = ns.Report, ns.Extra, ns.NAME_W, ns.DISPEL, ns.MAX_ICON
+local GridMode, CellW, CellH = ns.GridMode, ns.CellW, ns.CellH
 local ICON, ICON_STEP, TIMER_SIZE, DOT_ROOM, ThreatPctColor, OFF = ns.ICON, ns.ICON_STEP, ns.TIMER_SIZE, ns.DOT_ROOM, ns.ThreatPctColor, ns.OFF
 local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.IndicatorsOn, ns.HotsMode, ns.HotsMax, ns.ForecastOn, ns.Plain, ns.PRIORITY_SET
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
@@ -67,7 +68,7 @@ function Row.New(slot)
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
   local cc = CreateFrame("Frame", nil, bar) -- a strip through the middle of the name area (width in Layout)
-  cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0) -- flush with the bar bottom
+  cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0) -- flush with the bar bottom (re-placed by Layout)
   cc:SetHeight(CC_H)
   cc:SetFrameLevel(slot:GetFrameLevel() + 3)
   local top = CreateFrame("Frame", nil, bar)
@@ -151,7 +152,7 @@ function Row.New(slot)
   row.fcShade = shade
   row.dispel = slot:CreateTexture(nil, "ARTWORK") -- dispel square, after the bar on the dark background
   row.dispel:SetSize(8, 8)
-  row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
+  row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0) -- (re-placed by Layout; GRID puts it in the corner)
   for k = 1, MAX_ICON do
     local t = top:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(ICON, ICON)
@@ -209,6 +210,21 @@ function Row:FitName(name)
 end
 -- HoT icons sit in one column on every self, right after the name area
 function Row:PlaceIcons()
+  if GridMode() then -- along the bottom of the cell, as many as fit
+    local fit = math.max(1, math.floor((self.bar:GetWidth() - 2) / ICON_STEP))
+    self.iconFit = fit
+    if self.iconClip then
+      self.iconClip:ClearAllPoints()
+      self.iconClip:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 1, 3)
+      self.iconClip:SetWidth(fit * ICON_STEP)
+    end
+    for k, t in ipairs(self.hots) do
+      t:ClearAllPoints()
+      t:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 1 + (k - 1) * ICON_STEP, 3)
+    end
+    return
+  end
+  self.iconFit = nil
   local x = 3 + (self.nameMax or NAME_W) + 3
   if self.iconClip then
     self.iconClip:ClearAllPoints()
@@ -222,27 +238,56 @@ end
 -- Inside one self (box self or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
 function Row:Layout()
   local ok, e = pcall(function()
-    local on, bw = IndicatorsOn(), MINI_W + Extra()
-    local w = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8
+    local on, grid = IndicatorsOn(), GridMode()
+    local w, h
     self.bar:ClearAllPoints()
-    self.bar:SetSize(w, 16)
+    self.threat:ClearAllPoints()
+    self.dispel:ClearAllPoints()
+    self.ccFrame:ClearAllPoints()
+    if grid then
+      -- GRID cell: threat down the left side; in the bar: name on top, CC strip through the middle,
+      -- HoT icons along the bottom, mana under them, dispel dot in the top-right corner
+      w, h = CellW() - 7, CellH() - 4
+      self.bar:SetPoint("TOPLEFT", self.slot, "TOPLEFT", 5, -2)
+      self.threat:SetSize(3, h)
+      self.threat:SetPoint("LEFT", self.slot, "LEFT", 1, 0)
+      self.dispel:SetParent(self.top)
+      self.dispel:SetDrawLayer("OVERLAY", 3)
+      self.dispel:SetSize(6, 6)
+      self.dispel:SetPoint("TOPRIGHT", self.bar, "TOPRIGHT", -1, -1)
+      self.ccW = w
+      self.ccFrame:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 0, -13)
+    else
+      local bw = CellW() + 4
+      w, h = on and (bw - 8 - 6 - DOT_ROOM) or bw - 8, 16
+      self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
+      self.threat:SetSize(4, 16)
+      self.threat:SetPoint("LEFT", self.slot, "LEFT", 2, 0)
+      self.dispel:SetParent(self.slot)
+      self.dispel:SetDrawLayer("ARTWORK")
+      self.dispel:SetSize(8, 8)
+      self.dispel:SetPoint("RIGHT", self.slot, "RIGHT", -2, 0)
+      -- crowd control icon: under the name (bar start to where the name ends)
+      local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
+      self.ccW = math.min(nameEnd, w)
+      self.ccFrame:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 0, 0)
+    end
+    self.bar:SetSize(w, h)
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
-    -- crowd control icon: over the name area (bar start to where the name ends); a band from the
-    -- middle of the square icon, so it fills that space unsquashed
-    local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
-    self.ccW = math.min(nameEnd, w)
+    -- a band from the middle of the square icon, so it fills the strip unsquashed
     self.ccFrame:SetWidth(self.ccW)
     local numW = CcTimerStyle() == "numbers" and CC_NUM_W or 0
     self.cc:SetPoint("TOPLEFT", numW, 0)
     local band = math.min(0.84, 0.84 * CC_H / (self.ccW - numW))
     self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
     self.cc:SetTexCoord(unpack(self.ccCoord))
-    self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
     self.name:ClearAllPoints()
     self:PlaceName()
-    -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
-    self.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
+    -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room.
+    -- GRID: the bar's width (minus the dispel corner).
+    if grid then self.nameMax = w - 4 - (on and 7 or 0)
+    else self.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra()) end
     self.name:SetWidth(self.nameMax)
     self:PlaceIcons()
   end)
@@ -317,6 +362,14 @@ end
 
 -- Name spot: after the tank shield (tanks), and up in the top half while crowd-controlled
 function Row:PlaceName()
+  if GridMode() then -- GRID: name along the top of the cell (the CC strip has its own row)
+    local x = 2 + (self.isTank and ROLE_W or 0)
+    self.name:ClearAllPoints()
+    self.name:SetPoint("TOPLEFT", self.bar, "TOPLEFT", x, -2)
+    self.roleIcon:ClearAllPoints()
+    self.roleIcon:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 1, -1)
+    return
+  end
   local x, y = 3 + (self.isTank and ROLE_W or 0), self.ccShown and NAME_UP or 0
   self.name:ClearAllPoints()
   self.name:SetPoint("LEFT", self.bar, "LEFT", x, y)
@@ -434,7 +487,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.bar:SetShown(shown)
   if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
   self.threat:SetShown(shown and ind)
-  self.dispel:SetShown(shown and ind)
+  self.dispel:SetShown(shown and ind and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
   if shown then
     local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
@@ -470,7 +523,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.ccNumBg:SetShown(ccOn and CcTimerStyle() == "numbers" or false)
   self:UpdateCCSpot()
   for k, tex in ipairs(self.hots) do
-    if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
+    if shown and mode ~= "off" and k <= math.min(maxn, self.iconFit or maxn) and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
       tex:Show()
       tex.exp = exps and exps[k]
       tex.dur = durs and durs[k]

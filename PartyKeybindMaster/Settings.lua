@@ -619,7 +619,7 @@ UpdateUI = function()
   Paint(plus, COLORS.box, false)
   Paint(wMinus, COLORS.box, false)
   Paint(wPlus, COLORS.box, false)
-  widthText:SetText(Extra() == 0 and "normal" or ("+" .. Extra()))
+  widthText:SetText(ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
   Paint(moveBtn, COLORS.box, S.unlocked)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and IndicatorsOn())
@@ -666,7 +666,8 @@ local function Step(d)
 end
 local function WidthStep(d)
   local idx = 1
-  for i, v in ipairs(WIDTHS) do if v == Extra() then idx = i end end
+  local cur = PKM_DB.width or 0
+  for i, v in ipairs(WIDTHS) do if v == cur then idx = i end end
   PKM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
   ns.Changed()
 end

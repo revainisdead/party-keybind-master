@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- GRID size: BOX WIDTH's new smallest step. Each member becomes a near-square cell (56x36, Grid-style) in the
+  box and the raid frames, with every feature inside: name and tank shield on top, dispel dot in the corner,
+  CC strip through the middle, HoT icons along the bottom, mana under them, threat down the left side.
 - Roles: tanks get Blizzard's tank shield before their name; healers get a thin blue mana strip over the
   bottom of their health bar (live, like health). Role = what they picked (tank / healer / damage), else the
   raid's Main Tank mark. Follows the Detail indicators. TEST RAID has tanks and healers to show it.

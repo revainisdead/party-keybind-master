@@ -1,13 +1,14 @@
 -- Party Keybind Master: Main (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local Report, cycle, buttons, MINI_W, Extra, box = ns.Report, ns.cycle, ns.buttons, ns.MINI_W, ns.Extra, ns.box
+local Report, cycle, buttons, box = ns.Report, ns.cycle, ns.buttons, ns.box
+local CellW, CellH = ns.CellW, ns.CellH
 local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
 local names, Check, DetectContainers, DropContainer = ns.names, ns.Check, ns.DetectContainers, ns.DropContainer
 local UpdateMarker, YouFirst, Plain, CcTimerStyle = ns.UpdateMarker, ns.YouFirst, ns.Plain, ns.CcTimerStyle
 
 local function ApplyLayout()
-  local bw = MINI_W + Extra()
+  local cw, ch = CellW(), CellH()
   -- the box holds secure rows: size/scale out of combat only. Each step is guarded and reports
   -- its error, so one failing call can't silently skip the rest (that hid size/width bugs).
   local function Do(what, f, ...)
@@ -16,11 +17,14 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
-    Do("box width", box.SetWidth, box, bw)
-    for _, row in ipairs(rows) do Do("row width", row.slot.SetWidth, row.slot, bw - 4) end
-    for _, row in pairs(cells) do Do("cell width", row.slot.SetWidth, row.slot, bw - 4) end
+    Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
+    for i, row in ipairs(rows) do
+      Do("row size", row.slot.SetSize, row.slot, cw, ch)
+      Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
+    end
+    for _, row in pairs(cells) do Do("cell size", row.slot.SetSize, row.slot, cw, ch) end
   end
-  for _, row in ipairs(previewCells) do row.slot:SetWidth(bw - 4) end
+  for _, row in ipairs(previewCells) do row.slot:SetSize(cw, ch) end
   for _, row in ipairs(rows) do row:Layout() end
   for _, row in pairs(cells) do row:Layout() end
   for _, row in ipairs(previewCells) do row:Layout() end

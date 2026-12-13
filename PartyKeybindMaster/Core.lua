@@ -54,8 +54,13 @@ local function GameLabel()
   return GAME_TESTED and ("|cff55ff55" .. name .. "|r") or ("|cffffbb33" .. name .. " (untested)|r")
 end
 local MINI_W = 126
-local WIDTHS = { 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: extra pixels, mostly for the health bar / names
-local function Extra() return PKM_DB and PKM_DB.width or 0 end
+local WIDTHS = { "grid", 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: GRID cells, or extra pixels for the bar / names
+-- GRID: the smallest step. Each member is a near-square cell (Grid-style), every feature rearranged inside.
+local function GridMode() return PKM_DB and PKM_DB.width == "grid" or false end
+local function Extra() local w = PKM_DB and PKM_DB.width; return type(w) == "number" and w or 0 end
+local GRID_W, GRID_H = 56, 36
+local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end -- one member's cell / row
+local function CellH() return GridMode() and GRID_H or 20 end
 local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
 -- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
@@ -121,6 +126,7 @@ end
 ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BUILD
 ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS
 ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_ORDER
+ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
 ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.Detail, ns.IndicatorsOn, ns.HotsMode = OFF, Detail, IndicatorsOn, HotsMode
