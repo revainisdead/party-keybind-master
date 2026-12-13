@@ -10,7 +10,7 @@ read_globals = {
   "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers", "GetCursorPosition", "UnitIsVisible",
   "UnregisterUnitWatch", "PartyFrame", "CompactPartyFrame", "CompactRaidFrameManager", "CompactRaidFrameContainer",
   "CompactRaidFrameManager_UpdateShown", "hooksecurefunc", "RegisterUnitWatch", "SecureHandlerWrapScript",
-  "SecureHandlerExecute", "C_CVar",
+  "SecureHandlerExecute", "C_CVar", "ReloadUI",
   "C_Seasons", "UnitIsDeadOrGhost", "UnitGUID", "CombatLogGetCurrentEventInfo", "GetSpellBonusHealing", "IsPlayerSpell",
   "IsSpellKnown", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
   "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",

@@ -600,9 +600,14 @@ do
     if cmd == "probe" and arg:match("^containers") then return Copyable(ProbeContainers, "") end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
+    if cmd == "reset" then -- every setting back to the defaults (keys, colors, position too), then reload
+      PTM_DB = nil
+      return ReloadUI()
+    end
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window
       print("|cff88ccffPTM|r unknown command '" .. cmd .. "'. Commands:")
       print("  /ptm  - open / close settings")
+      print("  /ptm reset  - every setting back to the defaults (reloads the UI)")
       print("  /ptm debug (or probe) [unit]  - testing: which values this client hides from addons")
       print("  /ptm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /ptm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
