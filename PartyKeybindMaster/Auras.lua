@@ -286,6 +286,37 @@ local function InitDot(b, colorMap)
   })
 end
 
+-- The inner dispel box (the game colors each piece): 1px frame one pixel in, plus corner squares
+local function InitBox(b, colorMap, w, h)
+  b:SetSize(w, h)
+  b:EnableMouse(false)
+  b:ClearIcon()
+  b:ClearDispelTypeTextures()
+  if not b.box then
+    b.box = {}
+    local function T(p1, x1, y1, p2, x2, y2, tw, th)
+      local t = b:CreateTexture(nil, "OVERLAY")
+      t:SetColorTexture(1, 1, 1, 1)
+      t:SetPoint(p1, x1, y1)
+      if p2 then t:SetPoint(p2, x2, y2) end
+      if tw then t:SetWidth(tw) end
+      if th then t:SetHeight(th) end
+      b.box[#b.box + 1] = t
+    end
+    T("TOPLEFT", 1, -1, "TOPRIGHT", -1, -1, nil, 1); T("BOTTOMLEFT", 1, 1, "BOTTOMRIGHT", -1, 1, nil, 1)
+    T("TOPLEFT", 1, -1, "BOTTOMLEFT", 1, 1, 1); T("TOPRIGHT", -1, -1, "BOTTOMRIGHT", -1, 1, 1)
+    T("TOPLEFT", 1, -1, nil, nil, nil, 3, 3); T("TOPRIGHT", -1, -1, nil, nil, nil, 3, 3)
+    T("BOTTOMLEFT", 1, 1, nil, nil, nil, 3, 3); T("BOTTOMRIGHT", -1, 1, nil, nil, nil, 3, 3)
+  end
+  for _, t in ipairs(b.box) do
+    b:AddDispelTypeTexture(t, {
+      showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
+      style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+      customDispelColorMap = colorMap,
+    })
+  end
+end
+
 local function NewContainer(parent, anchor, hdir)
   local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
   c:SetAllPoints(parent)
@@ -427,4 +458,4 @@ end
 ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
 ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
 ns.Group, ns.DropContainer, ns.HotRemaining, ns.InitCC = Group, DropContainer, HotRemaining, InitCC
-ns.HotAmount, ns.HotDebug = HotAmount, HotDebug
+ns.HotAmount, ns.HotDebug, ns.InitBox = HotAmount, HotDebug, InitBox

@@ -60,7 +60,7 @@ local function GridMode() return PKM_DB and PKM_DB.width == "grid" or false end
 local function Extra() local w = PKM_DB and PKM_DB.width; return type(w) == "number" and w or 0 end
 local GRID_W, GRID_H = 56, 36
 local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end -- one member's cell / row
-local function CellH() return GridMode() and GRID_H or 20 end
+local function CellH() return GridMode() and GRID_H or (ns.CcOn and ns.CcOn() and 24 or 20) end -- crowd control on: a bit taller
 local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
 -- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
@@ -112,16 +112,16 @@ end
 --   pointerMark: box (default) / arrow
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
 -- flip a part yourself and no preset matches ("custom"). PKM_DB.parts holds the switches.
-local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp" }
+local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText" }
 local DETAIL_PRESETS = {
   { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
-    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = false } },
+    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = false, hpText = "off" } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true, hpText = "off" } },
   { key = "healer", label = "HEALER", tip = "Everything a healer needs, with up to 3 of YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true, hpText = "off" } },
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers. Up to 5.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true, lowHp = true } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true, lowHp = true, hpText = "pct" } },
 }
 local function Parts() return PKM_DB and PKM_DB.parts or DETAIL_PRESETS[3].parts end
 local function Part(k) return Parts()[k] end
@@ -133,16 +133,18 @@ local function DispelOn() return Part("dispel") == true end
 local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
 local function LowHpOn() return Part("lowHp") == true end
+local function HpTextMode() local m = Part("hpText"); return (m == "pct" or m == "num") and m or "off" end
 local function HotsMode() local h = Part("hots"); return (h == "mine" or h == "all") and h or "off" end
 local function HotsMax() return HotsMode() == "all" and 5 or 3 end
 local function AnyDetail() -- anything besides name and health (the color key shows then)
-  for _, k in ipairs(DETAIL_PARTS) do local v = Part(k); if v == true or v == "mine" or v == "all" then return true end end
+  for _, k in ipairs(DETAIL_PARTS) do local v = Part(k); if v and v ~= "off" then return true end end
   return false
 end
 local function MatchingPreset() -- the preset whose parts are exactly the current ones, or nil (custom)
   for _, p in ipairs(DETAIL_PRESETS) do
     local same = true
-    for _, k in ipairs(DETAIL_PARTS) do if p.parts[k] ~= Part(k) then same = false end end
+    local function N(v) if v == nil or v == "off" then return false end return v end -- unset = off
+    for _, k in ipairs(DETAIL_PARTS) do if N(p.parts[k]) ~= N(Part(k)) then same = false end end
     if same then return p end
   end
 end
@@ -182,7 +184,7 @@ ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
 ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
-ns.LowHpOn, ns.DANGER_COLOR = LowHpOn, DANGER_COLOR
+ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset

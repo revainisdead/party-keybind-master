@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+- Raid-frame cues, our own flavor (plan: docs/PLAN-raid-cues.md):
+  - Your target gets a green arrow left of its row, pointing at it, instead of the green outline.
+  - Inner boxes inside the health bar: dispel color (purple Curse, blue Magic, brown Disease, green Poison)
+    with a small square in each corner; red on the bar edge when the mob is on them (Threat strip on).
+  - Crowd control on: rows a little taller (20 to 24), more room for the CC strip.
+  - New PRESETS switch "Health: off / % / number": small health text at the right end of the bar
+    (% in FULL). The game prints it; the addon never reads the hidden number.
 - "made by Zrash Forever" in the bottom-left of the settings window; addon list author is Zrash Forever.
 - Low health glow (new switch in PRESETS, on in Tank / Healer / Full): a pulsing red glow around anyone
   under 25% health. Works with the health the game hides from addons: the game itself draws the answer,

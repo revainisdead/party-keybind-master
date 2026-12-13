@@ -9,7 +9,7 @@ local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.Mana
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
-local LowHpOn = ns.LowHpOn
+local LowHpOn, HpTextMode, THREAT, InitBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.InitBox
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
@@ -179,22 +179,55 @@ function Row.New(slot)
     t.cd:Hide()
     row.hots[k] = t
   end
-  -- selected = green outline drawn on top of everything in the row
+  -- Inner boxes, like the default raid frames: red on the bar edge = threat (it's on them);
+  -- dispel color one pixel further in, with a small square in each corner = something to dispel
+  local cues = CreateFrame("Frame", nil, bar)
+  cues:SetAllPoints(bar)
+  cues:SetFrameLevel(slot:GetFrameLevel() + 5)
+  local function Box(inset, corner)
+    local list = {}
+    local function T(p1, x1, y1, p2, x2, y2, w, h)
+      local t = cues:CreateTexture(nil, "OVERLAY")
+      t:SetTexture("Interface\\Buttons\\WHITE8X8")
+      t:SetPoint(p1, x1, y1)
+      if p2 then t:SetPoint(p2, x2, y2) end
+      if w then t:SetWidth(w) end
+      if h then t:SetHeight(h) end
+      t:Hide()
+      list[#list + 1] = t
+    end
+    local i = inset
+    T("TOPLEFT", i, -i, "TOPRIGHT", -i, -i, nil, 1); T("BOTTOMLEFT", i, i, "BOTTOMRIGHT", -i, i, nil, 1)
+    T("TOPLEFT", i, -i, "BOTTOMLEFT", i, i, 1); T("TOPRIGHT", -i, -i, "BOTTOMRIGHT", -i, i, 1)
+    if corner then
+      T("TOPLEFT", i, -i, nil, nil, nil, corner, corner); T("TOPRIGHT", -i, -i, nil, nil, nil, corner, corner)
+      T("BOTTOMLEFT", i, i, nil, nil, nil, corner, corner); T("BOTTOMRIGHT", -i, i, nil, nil, nil, corner, corner)
+    end
+    return list
+  end
+  row.threatBox, row.dispelBox = Box(0), Box(1, 3)
+  row.cues = cues
+  -- health number (setting): small and quiet at the right end of the bar
+  local hpText = top:CreateFontString(nil, "OVERLAY")
+  hpText:SetFont(STANDARD_TEXT_FONT, 8, "")
+  hpText:SetShadowOffset(1, -1)
+  hpText:SetShadowColor(0, 0, 0, 1)
+  hpText:SetTextColor(0.9, 0.9, 0.9, 0.85)
+  hpText:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
+  hpText:Hide()
+  row.hpText = hpText
+  -- selected = a green arrow just left of the row, pointing at it
   local ring = CreateFrame("Frame", nil, slot)
   ring:SetAllPoints(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
-  local function Edge(p1, p2, w, h)
-    local t = ring:CreateTexture(nil, "OVERLAY")
-    t:SetColorTexture(0, 1, 0, 1) -- recolored in Layout (color key)
-    row.ringEdges = row.ringEdges or {}
-    row.ringEdges[#row.ringEdges + 1] = t
-    t:SetPoint(p1); t:SetPoint(p2)
-    if w then t:SetWidth(w) else t:SetHeight(h) end
-  end
-  Edge("TOPLEFT", "TOPRIGHT", nil, 2); Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 2)
-  Edge("TOPLEFT", "BOTTOMLEFT", 2); Edge("TOPRIGHT", "BOTTOMRIGHT", 2)
+  local arrow = ring:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
+  arrow:SetDesaturated(true) -- tinted with the color key's target color in Layout
+  arrow:SetSize(14, 14)
+  arrow:SetRotation(math.pi / 2)
+  arrow:SetPoint("RIGHT", slot, "LEFT", 3, 0)
   ring:Hide()
-  row.ring = ring
+  row.ring, row.arrow = ring, arrow
   -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
   -- the answer (the Does It Die trick): an invisible bar LOW_STRETCH times the health bar's width,
   -- right end on the health bar's right end, max = health (hidden), value = 25% of max health.
@@ -299,9 +332,9 @@ function Row:Layout()
       self.ccFrame:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 0, -13)
     else
       local bw = CellW() + 4
-      w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), 16
+      w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), CellH() - 4 -- taller with crowd control on
       self.bar:SetPoint("LEFT", self.slot, "LEFT", thr and 8 or 2, 0)
-      self.threat:SetSize(4, 16)
+      self.threat:SetSize(4, h)
       self.threat:SetPoint("LEFT", self.slot, "LEFT", 2, 0)
       self.dispel:SetParent(self.slot)
       self.dispel:SetDrawLayer("ARTWORK")
@@ -316,7 +349,7 @@ function Row:Layout()
     end
     self.bar:SetSize(w, h)
     local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
-    for _, e in ipairs(self.ringEdges) do e:SetColorTexture(tc[1], tc[2], tc[3], 1) end
+    self.arrow:SetVertexColor(tc[1], tc[2], tc[3], 1)
     self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
     self.low:SetWidth(w * LOW_STRETCH)
     self.lowGlow:SetWidth(w)
@@ -357,8 +390,8 @@ function Row:Build()
   local care = PKM_DB and PKM_DB.dispel or {}
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
-  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
-  self.iconC, self.dotC, self.ccC = nil, nil, nil
+  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC); DropContainer(self.boxC)
+  self.iconC, self.dotC, self.ccC, self.boxC = nil, nil, nil, nil
   self.ccButtons = {}
   self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.top)
   self.iconClip:SetFrameLevel(self.top:GetFrameLevel() + 1)
@@ -387,6 +420,14 @@ function Row:Build()
     for k in pairs(care) do types[k] = true end
     Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
     self.dotC = c
+    -- the inner dispel box: the game colors it too (the debuff stays hidden from us)
+    self.boxClip = self.boxClip or CreateFrame("Frame", nil, self.bar)
+    self.boxClip:SetAllPoints(self.bar)
+    self.boxClip:SetFrameLevel(self.cues:GetFrameLevel())
+    local bw, bh = self.bar:GetWidth(), self.bar:GetHeight()
+    local bc = NewContainer(self.boxClip, "TOPLEFT", 1)
+    Group(bc, "dispelBox", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitBox(b, colorMap, bw, bh) end)
+    self.boxC = bc
   end
   if CcOn() then -- crowd control: the faded icon strip under the name
     local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
@@ -542,7 +583,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
-  if not shown then self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
@@ -561,6 +602,36 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
     self:UpdateForecast()
     self:UpdatePower()
+    -- inner boxes: dispel (drawn here in TEST / without containers) and threat
+    local dk = dot and DotKind(kinds)
+    local dc = dk and DISPEL[dk]
+    for _, t in ipairs(self.dispelBox) do
+      if dc then t:SetVertexColor(dc[1], dc[2], dc[3], 1) end
+      t:SetShown(dc and true or false)
+    end
+    local aggro = thr and threat == THREAT.red
+    if thr and not aggro and not fake and UnitThreatSituation then
+      local ok, st = pcall(UnitThreatSituation, unit)
+      aggro = ok and Plain(st) and st ~= nil and st >= 2
+    end
+    local rc = THREAT.red
+    for _, t in ipairs(self.threatBox) do
+      t:SetVertexColor(rc[1], rc[2], rc[3], 1)
+      t:SetShown(aggro and true or false)
+    end
+    -- health number: the game prints it (it may be hidden from us)
+    local hm = HpTextMode()
+    local hpOn = hm ~= "off" and pcall(function()
+      if fake then
+        if hm == "pct" then self.hpText:SetFormattedText("%d%%", hp)
+        else self.hpText:SetText(AbbreviateNumbers(hp * 42)) end -- fake max health 4200
+      elseif hm == "pct" then
+        self.hpText:SetFormattedText("%.0f%%", UnitHealthPercent(unit, false, CurveConstants.ScaleTo100))
+      else
+        self.hpText:SetText(AbbreviateNumbers(hp))
+      end
+    end)
+    self.hpText:SetShown(hpOn and true or false)
     local dead = not fake and UnitIsDeadOrGhost(unit)
     if not Plain(dead) then dead = false end
     local lowOn = LowHpOn() and not dead and pcall(function()

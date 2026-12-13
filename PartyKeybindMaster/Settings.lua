@@ -299,6 +299,7 @@ do
 end
 -- The switches: half-height tiles, two per line, each with a little swatch of what it draws
 local HOTS_NEXT = { off = "mine", mine = "all", all = "off" }
+local HPTEXT_NEXT = { off = "pct", pct = "num", num = "off" }
 local SWITCHES = {
   { key = "threat", label = "Threat strip", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
   { key = "mana", label = "Healer mana", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
@@ -308,6 +309,7 @@ local SWITCHES = {
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+  { key = "hpText", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar: OFF, % or NUMBER (12.3k). Click to cycle." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
 }
 -- Timer style: how things count down. A taste, not part of what a preset shows, so its own section.
@@ -331,6 +333,7 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
     t.label:SetPoint("LEFT", 18, 0)
     t:SetScript("OnClick", function()
       if sw.key == "hots" then PKM_DB.parts.hots = HOTS_NEXT[HotsMode()]
+      elseif sw.key == "hpText" then PKM_DB.parts.hpText = HPTEXT_NEXT[ns.HpTextMode()]
       elseif sw.key == "hotTimer" then PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
       elseif sw.key == "ccTimer" then PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
       else PKM_DB.parts[sw.key] = not Part(sw.key) end
@@ -346,6 +349,7 @@ local timing = Section("timing", "TIMER STYLE", 50, ShowRows)
 timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
+  if key == "hpText" then local m = ns.HpTextMode(); return m ~= "off", "Health: " .. (m == "pct" and "%" or m == "num" and "number" or "off") end
   if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
   if key == "ccTimer" then return CcOn(), "CC timer: " .. (CcTimerStyle() == "numbers" and "numbers" or "swipe") end
   return Part(key) == true, nil
@@ -636,17 +640,17 @@ ltitle:SetText("COLOR KEY")
 local SLOTS = ns.COLOR_SLOTS
 local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
-  { slot = "target", t = "Green outline = targeted" },
+  { slot = "target", t = "Green arrow = targeted" },
   { slot = "danger", t = "Red pulsing glow = under 25% health" },
   { head = "Thin strip on left: threat on the mob" },
   { slot = "threatLow", t = "Gray: under 50%" },
   { slot = "threatYellow", t = "Yellow: 50-75%" },
   { slot = "threatOrange", t = "Orange: 75-99%, it'll turn soon" },
-  { slot = "threatRed", t = "Red: 100%+, it's on them" },
+  { slot = "threatRed", t = "Red: 100%+, it's on them (red inner box)" },
   { head = "Green after the health: heal forecast" },
   { slot = "forecast", t = "Your HoTs + heals being cast" },
   { slot = "forecast", t = "Reaches the end: they're safe" },
-  { head = "Dot: something to dispel" },
+  { head = "Dot + inner box: something to dispel" },
   { slot = "curse", t = "Purple: Curse" },
   { slot = "magic", t = "Blue: Magic" },
   { slot = "disease", t = "Brown-orange: Disease" },
