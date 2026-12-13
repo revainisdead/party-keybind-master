@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 - New small TIMERS section (foldable) under PRESETS: "HoT timers" and "CC timer" moved there. They are a
-  matter of taste, not part of what a preset shows. Both tiles are always shown and lit (the label says swipe or numbers), even when that feature is off.
+  matter of taste, not part of what a preset shows. Both tiles always show (the label says swipe or numbers); a tile is grayed out and unclickable while its
+  feature (HoTs / crowd control) is off.
 - Custom colors: click any color in the COLOR KEY (target outline, threat stages, heal forecast, dispel kinds)
   and pick from a palette; it changes everywhere right away and is remembered. DEFAULTS puts them all back.
 - HOW IT WORKS section first in the window (gold, foldable): "Tab through raid groups" in one line, plus

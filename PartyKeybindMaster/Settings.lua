@@ -308,8 +308,8 @@ local SWITCHES = {
 }
 -- Timer style: how things count down. A taste, not part of what a preset shows, so its own section.
 local TIMER_SWITCHES = {
-  { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch." },
-  { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch." },
+  { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch. (Grayed out while HoTs are off in PRESETS.)" },
+  { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch. (Grayed out while Crowd control is off in PRESETS.)" },
 }
 local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local tiles = {}
@@ -767,10 +767,12 @@ UpdateUI = function()
     if label then t.label:SetText(label) end
   end
   -- Timer tiles always have a value (swipe or numbers), so they are always lit; the label says which.
-  -- Both always shown, even if that feature is off in PRESETS: it's your taste, set it any time.
+  -- Always shown; grayed out and unclickable while its feature (HoTs / crowd control) is off in PRESETS.
   for _, t in ipairs(timing.switches) do
-    local _, label = SwitchState(t.sw.key)
-    Paint(t, COLORS.timing, true)
+    local applies, label = SwitchState(t.sw.key)
+    Paint(t, COLORS.timing, applies)
+    t:SetEnabled(applies) -- disabled buttons still get OnEnter, so the tooltip still explains it
+    t:SetAlpha(applies and 1 or 0.45)
     t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
