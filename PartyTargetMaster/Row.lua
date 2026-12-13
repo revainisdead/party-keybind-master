@@ -11,6 +11,14 @@ local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Gro
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
 local LowHpOn, HpTextMode, THREAT, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
+
+-- can the game show this unit's auras? (a secret answer counts as yes, like EnjoyLoseControlForever)
+local function AuraVisible(unit)
+  local ok, v = pcall(UnitIsVisible, unit)
+  if not ok then return true end
+  if issecretvalue and issecretvalue(v) then return true end
+  return v and true or false
+end
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
@@ -577,27 +585,34 @@ function Row:Bind()
   if not self or not S.USE_CONTAINERS then return end
   local unit = self.slot:GetAttribute("unit")
   if S.testing or not unit then unit = "none" end
-  -- A container left enabled without a real unit collects EVERY unit's auras (enemies too), so:
-  -- no unit = disabled and hidden; a unit = enable first, then none -> unit, then hide/show so it
-  -- re-registers (the order EnjoyLoseControlForever uses). Our own record, not c:GetUnit().
+  -- Grid2's rule (its "non-visible units displaying all auras" fix): a container tied to a unit the
+  -- game can't see (other part of the dungeon, too far, loading) shows EVERY unit's auras, enemies too.
+  -- So a container only follows its unit while UnitIsVisible says yes; otherwise it's off and at "none".
+  -- Row:CheckVis (each timer tick) re-binds when that changes. Same order as Grid2.
+  local vis = unit ~= "none" and AuraVisible(unit)
+  self.auraUnit, self.auraVis = unit, vis
   for _, c in ipairs({ self.iconC, self.dotC, self.ccC }) do
     if c then
-      if unit == "none" then
-        c:SetEnabled(false)
-        c:Hide()
-        c.ptmUnit = nil
-      elseif c.ptmUnit ~= unit then
+      if vis then
+        if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end
+        c:SetShown(true)
         c:SetEnabled(true)
-        c:SetUnit("none")
-        c:SetUnit(unit)
-        c:Hide()
-        c:Show()
-        c.ptmUnit = unit
       else
-        c:UpdateAllAuras()
+        c:SetEnabled(false)
+        c:SetShown(false)
+        c:SetUnit("none")
       end
     end
   end
+end
+
+-- each tick: did the unit come into / go out of sight for auras? (cheap; re-binds only on a change)
+function Row:CheckVis()
+  if not S.USE_CONTAINERS or not (self.iconC or self.dotC or self.ccC) then return end
+  local unit = self.slot:GetAttribute("unit")
+  if S.testing or not unit then unit = "none" end
+  local vis = unit ~= "none" and AuraVisible(unit)
+  if unit ~= self.auraUnit or vis ~= self.auraVis then self:Bind() end
 end
 
 -- Own-HoT segment, redrawn every tick so it shrinks smoothly. The incoming-heals segment starts

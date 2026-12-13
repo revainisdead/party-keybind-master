@@ -9,8 +9,9 @@ SLASH_PTM1 = "/ptm"
 do
   -- Copy window: chat can't be copied, so probe output also goes here, pre-selected for Ctrl+C
   local copyLines
+  local quiet -- ALL: copy window only, no chat flood
   local function Out(line)
-    print(line)
+    if not quiet then print(line) end
     if copyLines then copyLines[#copyLines + 1] = (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
   end
   local copyFrame
@@ -396,15 +397,65 @@ do
     Out("  raid cells with containers: " .. n)
   end
 
+  -- Debuffs on each row's member: name and dispel type, as this client hands them to addons
+  local function ProbeDebuffs()
+    Out("|cffff9933PTM DEBUG|r |cff88ccffdebuffs|r on the box rows" .. (InCombatLockdown() and ", IN COMBAT" or ""))
+    local care = {}
+    for k, on in pairs(PTM_DB and PTM_DB.dispel or {}) do if on then care[#care + 1] = k end end
+    table.sort(care)
+    Out("  DISPEL ticked: " .. (#care > 0 and table.concat(care, ", ") or "none"))
+    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    local function Show(v)
+      if v == nil then return "nil" end
+      if issecretvalue and issecretvalue(v) then return "SECRET" end
+      return tostring(v)
+    end
+    for i, row in ipairs(ns.rows or {}) do
+      local u = row.slot:GetAttribute("unit")
+      if u and UnitExists(u) then
+        local okV, vis = pcall(UnitIsVisible, u)
+        Out(("  row %d %s (%s) visible=%s"):format(i, u, Show(UnitName(u)), okV and Show(vis) or "?"))
+        local any = false
+        for k = 1, 40 do
+          local ok, a = pcall(get, u, k, "HARMFUL")
+          if not ok then Out("    blocked: " .. tostring(a)); break end
+          if not a then break end
+          any = true
+          Out(("    #%d %s  type=%s  id=%s"):format(k, Show(a.name), Show(a.dispelName), Show(a.spellId)))
+        end
+        if not any then Out("    no debuffs") end
+      end
+    end
+  end
+
+  -- ALL: every probe in one copy window, with markers between them
+  local function ProbeAll()
+    quiet = true
+    local parts = {
+      { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
+      { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth },
+    }
+    for k, p in ipairs(parts) do
+      Out(("===== PTM [%d/%d] %s ====="):format(k, #parts, p[1]))
+      local ok, e = pcall(p[2], "")
+      if not ok then Out("  probe error: " .. tostring(e)) end
+    end
+    Out("===== PTM END =====")
+    quiet = nil
+    print("|cff88ccffPTM:|r debug output is in the copy window (Ctrl+C).")
+  end
+
   -- DEBUG button in the settings window's title bar: testing tools (the probes), no macros needed.
   -- Clearly labeled as debug so their chat/copy-window output is never mistaken for normal messages.
   do
     local items = {
+      { "|cff55ff55ALL (copy once)|r", ProbeAll, "Every check below in one copy window, for bug reports" },
       { "Client values", Probe, "Which values this client hides from addons" },
       { "Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
       { "Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
       { "Low health", ProbeHealth, "Can a low-health color work in combat? Try a hurt target" },
       { "Containers", ProbeContainers, "Which unit each row's debuff/HoT icons follow" },
+      { "Debuffs", ProbeDebuffs, "Debuffs on each row's member, with their dispel type" },
     }
     local btn = CreateFrame("Button", nil, ui, "UIPanelButtonTemplate")
     btn:SetSize(52, 18)
@@ -454,6 +505,7 @@ do
     if cmd == "debug" then cmd = "probe" end -- /ptm debug ... = /ptm probe ...
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
     if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
+    if cmd == "probe" and arg:match("^all") then return Copyable(ProbeAll) end
     if cmd == "probe" and arg:match("^containers") then return Copyable(ProbeContainers, "") end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
@@ -464,6 +516,7 @@ do
       print("  /ptm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /ptm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
       print("  /ptm probe health [unit]  - can a low-health color work in combat")
+      print("  /ptm probe all  - every check in one copy window (for bug reports)")
       print("  (or use the Probe button in the /ptm window)")
       return
     end

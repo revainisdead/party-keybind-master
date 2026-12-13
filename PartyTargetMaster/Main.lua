@@ -95,6 +95,7 @@ function ns.Timers()
     if row.bar:IsShown() then row:UpdateForecast() end
     row:UpdatePower()
     pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
+    pcall(row.CheckVis, row) -- aura icons only follow members the game can see (else: everyone's auras)
     local cc = row.cc -- drawn crowd control: swipe or number (TEST: a loop of -exp seconds)
     if cc:IsShown() and cc.exp then
       local exp, dur = cc.exp, cc.dur

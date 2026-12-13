@@ -359,9 +359,6 @@ end
 
 local function NewContainer(parent, anchor, hdir)
   local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
-  -- born enabled at unit "none", where it collects every unit's auras: off until Row:Bind gives it a unit
-  c:Hide()
-  c:SetEnabled(false)
   c:SetAllPoints(parent)
   c:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
   c:SetFlowLayoutMaximumLineSize(parent:GetWidth())
