@@ -78,7 +78,11 @@ function ns.Rebuild()
     S.containerWhy = "build failed: " .. tostring(e)
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     S.USE_CONTAINERS = false
-    for _, row in ipairs(rows) do
+    local all = {} -- every row with containers: box rows, pet rows and raid cells
+    for _, row in ipairs(rows) do all[#all + 1] = row end
+    for _, row in ipairs(petRows) do all[#all + 1] = row end
+    for _, row in pairs(cells) do all[#all + 1] = row end
+    for _, row in ipairs(all) do
       pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC); pcall(DropContainer, row.cdC)
       row.iconC, row.dotC, row.ccC, row.cdC, row.builtSig = nil, nil, nil, nil, nil
     end
@@ -105,8 +109,12 @@ local function Draw()
   if ns.DrawRaid then ns.DrawRaid() end
   UpdateMarker()
 end
+local drawing = false
 function ns.Show()
+  if drawing then return end -- a row showing/hiding mid-draw asks again: the draw running now covers it
+  drawing = true
   local ok, e = pcall(Draw)
+  drawing = false
   if not ok then Report(e) end
 end
 cycle:HookScript("OnAttributeChanged", function(_, name)
@@ -245,8 +253,11 @@ local function RefreshInner()
       cycle:SetAttribute("g" .. g .. "p" .. i, PetUnit(u))
       if fake then
         local e = fake[i]
-        if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class
-          e = { UnitName("player"), select(2, UnitClass("player")), e[3], e[4], e[5], e[6], e[7], e[8], e[9] }
+        if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class (every other field kept)
+          local me = {}
+          for k, v in pairs(e) do me[k] = v end
+          me[1], me[2] = UnitName("player"), select(2, UnitClass("player"))
+          e = me
         end
         names[g][i] = e
       else names[g][i] = u and UnitName(u) end

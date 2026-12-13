@@ -199,25 +199,35 @@ do
     -- draw cells; note the highest group in use: the background covers full 5-slot groups up to it
     local lastG = 1
     local function Note(gg) if gg > lastG then lastG = gg end end
+    -- Which groups are in use comes first and the layout follows it BEFORE any cell draws: groups past the
+    -- remembered count sit off to the side, so a stale count (or one failing cell) must never leave them there.
     if S.testing then
-      for k, row in ipairs(previewCells) do
-        local fake = names[row.group] and names[row.group][row.index] or nil
-        row.slot:SetShown(fake ~= nil)
-        if fake then
-          row:Draw(nil, fake, row.group == S.pickedG and S.picked == row.index, k)
-          Note(row.group)
-        end
-      end
+      for gg = 1, 8 do if names[gg] and next(names[gg]) then Note(gg) end end
     else
-      for btn, row in pairs(cells) do
+      for btn in pairs(cells) do
         if btn:IsVisible() then
-          row:Draw(btn:GetAttribute("unit"), nil, false, 1)
           for gg, h in ipairs(headers) do if btn:GetParent() == h then Note(gg) end end
         end
       end
     end
     -- groups in use changed: shift the groups (positions only change out of combat; LayoutRaid knows)
     if lastG ~= S.raidN and not InCombatLockdown() then S.raidN = lastG; ns.LayoutRaid() end
+    -- each cell draws on its own: one failing cell reports itself and the others still draw
+    local function DrawCell(row, ...)
+      local ok, e = pcall(row.Draw, row, ...)
+      if not ok then ns.Report("raid cell: " .. tostring(e)) end
+    end
+    if S.testing then
+      for k, row in ipairs(previewCells) do
+        local fake = names[row.group] and names[row.group][row.index] or nil
+        row.slot:SetShown(fake ~= nil)
+        if fake then DrawCell(row, nil, fake, row.group == S.pickedG and S.picked == row.index, k) end
+      end
+    else
+      for btn, row in pairs(cells) do
+        if btn:IsVisible() then DrawCell(row, btn:GetAttribute("unit"), nil, false, 1) end
+      end
+    end
     local cw = CellW()
     local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
       local x, y = CellPos(gg, 1)

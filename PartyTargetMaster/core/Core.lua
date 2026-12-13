@@ -180,7 +180,7 @@ local function CcTimerStyle() return PTM_DB and PTM_DB.ccTimer == "numbers" and 
 local CC_NUM_W = 11 -- width of that number box
 -- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
 -- SIZE, BOX WIDTH or GRID grows the frame away from that corner instead of moving it around.
--- (Raid groups run right to left, so group 1 sits in that corner.) Out of combat only.
+-- (Raid groups run left to right, pushed right: the last group in use sits in that corner.) Out of combat only.
 -- The box and the raid frames share ONE spot (PTM_DB.pos): switching between them keeps your group in place.
 local function SavePos(frame)
   local s = frame:GetEffectiveScale()
@@ -200,7 +200,7 @@ end
 -- (any anchor, frame units) and never-moved frames are converted from where the frame is right now,
 -- so the change grows from that corner instead of moving the frame (it moved once, or on every SIZE step).
 -- Where the frames start (no saved spot yet): top-right corner a little left of and above the screen's
--- center, so group 1 sits left of your character. Measured from the author's own setup (1080p).
+-- center, so the group sits left of your character. Measured from the author's own setup (1080p).
 local DEFAULT_FROM_CENTER = { -134, 34 } -- screen units from the screen's center
 local function DefaultPos()
   local s = UIParent:GetEffectiveScale()

@@ -1,14 +1,19 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: RAID mode could show only group 1 (TEST or a raid that grew): the other groups were laid out
+  after drawing, so a stale group count left them off to the side. Now the layout comes first, and one
+  failing cell can't stop the rest.
+- Fixed: pet targets PTM6-10 could point at the wrong pet after switching groups in RAID mode (the pet
+  order followed rows that only update while the box is on screen); they now follow which pets exist.
 - SIZE starts at 150%.
 - The minimap button starts at the upper right of the map (most addons crowd the bottom left).
 - The frames start in a fixed spot (a bit left of and above the screen's center) instead of wherever they were created.
 - New `/ptm reset`: every setting back to the defaults (keys, colors, position), then the UI reloads.
 - BLIZZARD FRAMES: "HIDE PARTY" is now called "RAID ONLY" (keeps only the game's raid frames).
 - WHAT YOU SEE starts on RAID (the addon's own raid frames) for new setups.
-- The box and the raid frames share one spot: switching between them (or moving either) keeps your
-  group in the same place.
+- The box and the raid frames share one spot (their top-right corner): switching between them, or moving
+  either, keeps them in the same place.
 - Pets look like pets (box; pets in the raid frames come next): smaller bars (narrower and shorter), a small gap under the group, their own
   background (the group's background ends at member 5), and no dispel dot.
 - BLIZZARD FRAMES: after switching to KEEP, the heading says "/reload to bring them back".

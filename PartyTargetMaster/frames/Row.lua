@@ -758,7 +758,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
     role = Role(unit)
   end
-  local shown = name ~= nil
+  local shown = type(name) ~= "nil" -- type(): safe even for a value the game hides
   local tank = shown and RolesOn() and role == "TANK" or false
   if tank ~= self.isTank then self.isTank = tank; self:PlaceName() end
   self.roleIcon:SetShown(tank)
@@ -781,7 +781,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green
     self.bar:SetMinMaxValues(0, max)
     self.bar:SetValue(hp)
-    local fcOn = ForecastOn() and incoming ~= nil
+    local fcOn = ForecastOn() and type(incoming) ~= "nil" -- may be hidden: type() never compares it
     if fcOn then
       fcOn = pcall(function()
         self.forecast:SetMinMaxValues(0, max)

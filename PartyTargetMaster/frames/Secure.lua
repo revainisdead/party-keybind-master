@@ -48,7 +48,10 @@ cycle:SetAttribute("pack", [[
   local k = 0
   for i = 1, 5 do
     local p = self:GetFrameRef("p" .. i)
-    if p and p:IsShown() then
+    -- a pet counts when its unit exists (the unit watch shows its row a moment later, and not at all
+    -- while the box is hidden); TEST rows have no unit and are shown by hand
+    local u = p and p:GetAttribute("unit")
+    if p and ((u and UnitExists(u)) or (not u and p:IsShown())) then
       k = k + 1
       p:ClearAllPoints()
       p:SetPoint("TOP", anchor, "BOTTOM", 0, -4 - (k - 1) * h) -- a gap: pets sit apart from the group
