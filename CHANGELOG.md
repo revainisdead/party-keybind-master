@@ -175,4 +175,4 @@
 - `PTM1`–`PTM5` secure buttons target the current group's members (`/click PTM1`).
 - Mini box: class-colored health, threat strip, dispel dot, HoT icons.
 - Optional Grid2 box/arrow marker on the selected group.
-- TEST mode with fake raid data, settings window (`/ptm`), minimap button.
+- TEST mode with sample raid data, settings window (`/ptm`), minimap button.

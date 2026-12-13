@@ -278,7 +278,7 @@ end
 local testSec = Section("test", "TEST", 84, function() return true end)
 testSec.outer:SetWidth(UI_W * 2 - 36) -- TEST spans the whole window, above both columns
 local testBtn = Tile(testSec, UI_W * 2 - 36, 60, "", nil,
-  "Fake raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
+  "Sample raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
 testBtn:SetPoint("TOPLEFT", 0, -22)
 testBtn.art:ClearAllPoints()
 testBtn.art:SetPoint("LEFT", 10, 0)
@@ -868,7 +868,7 @@ UpdateUI = function()
     t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
-  testBtn.sub:SetText(S.testing and "Fake groups loaded." or "Click to load fake raid groups.")
+  testBtn.sub:SetText(S.testing and "Sample groups loaded." or "Click to load sample raid groups.")
   local have = true
   for i = 1, 5 do have = have and HaveMacro(i) end
   Paint(makeBtn, COLORS.intro, not have)
