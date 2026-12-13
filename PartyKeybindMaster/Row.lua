@@ -10,6 +10,7 @@ local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.Th
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
 local LowHpOn, HpTextMode, THREAT, InitBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.InitBox
+local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
@@ -187,29 +188,9 @@ function Row.New(slot)
   local cues = CreateFrame("Frame", nil, bar)
   cues:SetAllPoints(bar)
   cues:SetFrameLevel(slot:GetFrameLevel() + 5)
-  local function Box(inset, corner)
-    local list = {}
-    local function T(p1, x1, y1, p2, x2, y2, w, h)
-      local t = cues:CreateTexture(nil, "OVERLAY")
-      t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- 1px lines must never vanish
-      t:SetTexture("Interface\\Buttons\\WHITE8X8")
-      t:SetPoint(p1, x1, y1)
-      if p2 then t:SetPoint(p2, x2, y2) end
-      if w then t:SetWidth(w) end
-      if h then t:SetHeight(h) end
-      t:Hide()
-      list[#list + 1] = t
-    end
-    local i = inset
-    T("TOPLEFT", i, -i, "TOPRIGHT", -i, -i, nil, 1); T("BOTTOMLEFT", i, i, "BOTTOMRIGHT", -i, i, nil, 1)
-    T("TOPLEFT", i, -i, "BOTTOMLEFT", i, i, 1); T("TOPRIGHT", -i, -i, "BOTTOMRIGHT", -i, i, 1)
-    if corner then
-      T("TOPLEFT", i, -i, nil, nil, nil, corner, corner); T("TOPRIGHT", -i, -i, nil, nil, nil, corner, corner)
-      T("BOTTOMLEFT", i, i, nil, nil, nil, corner, corner); T("BOTTOMRIGHT", -i, i, nil, nil, nil, corner, corner)
-    end
-    return list
-  end
-  row.threatBox, row.dispelBox = Box(0), Box(1, 3)
+  row.threatBox, row.dispelBox = NewBox(cues, "OVERLAY"), NewBox(cues, "OVERLAY", 3)
+  for _, t in ipairs(row.threatBox) do t:Hide() end
+  for _, t in ipairs(row.dispelBox) do t:Hide() end
   row.cues = cues
   -- health number (setting): small and quiet at the right end of the bar
   local hpText = top:CreateFontString(nil, "OVERLAY")
@@ -459,7 +440,11 @@ function Row:Build()
     self.boxClip:SetFrameLevel(self.cues:GetFrameLevel())
     local bw, bh = self.bar:GetWidth(), self.bar:GetHeight()
     local bc = NewContainer(self.boxClip, "TOPLEFT", 1)
-    Group(bc, "dispelBox", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitBox(b, colorMap, bw, bh) end)
+    self.boxButtons = {}
+    Group(bc, "dispelBox", "HARMFUL", 1, { includeDispelTypes = types }, function(b)
+      InitBox(b, colorMap, bw, bh)
+      self.boxButtons[b] = true
+    end)
     self.boxC = bc
   end
   if CcOn() then -- crowd control: the faded icon strip under the name
@@ -654,6 +639,14 @@ function Row:Draw(unit, fake, pickSel, seed)
     if thr and not aggro and not fake and UnitThreatSituation then
       local ok, st = pcall(UnitThreatSituation, unit)
       aggro = ok and Plain(st) and st ~= nil and st >= 2
+    end
+    -- dispel box: one pixel in while the threat box takes the edge, else out on the edge
+    local inset = aggro and 1 or 0
+    if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
+    for b in pairs(self.boxButtons or {}) do
+      if b.box and b.inset ~= inset then
+        if pcall(PlaceBox, b.box, inset) then b.inset = inset end
+      end
     end
     local rc = THREAT.red
     for _, t in ipairs(self.threatBox) do

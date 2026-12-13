@@ -286,29 +286,41 @@ local function InitDot(b, colorMap)
   })
 end
 
--- The inner dispel box (the game colors each piece): 1px frame one pixel in, plus corner squares
+-- Inner box pieces: top, bottom, left, right edge (1px), then 4 corner squares; inset px from the bar edge.
+-- The dispel box sits 1px in while the red threat box is on the edge, and on the edge otherwise.
+local function PlaceBox(list, i)
+  local P = {
+    { "TOPLEFT", i, -i, "TOPRIGHT", -i, -i }, { "BOTTOMLEFT", i, i, "BOTTOMRIGHT", -i, i },
+    { "TOPLEFT", i, -i, "BOTTOMLEFT", i, i }, { "TOPRIGHT", -i, -i, "BOTTOMRIGHT", -i, i },
+    { "TOPLEFT", i, -i }, { "TOPRIGHT", -i, -i }, { "BOTTOMLEFT", i, i }, { "BOTTOMRIGHT", -i, i },
+  }
+  for k, t in ipairs(list) do
+    local p = P[k]
+    t:ClearAllPoints()
+    t:SetPoint(p[1], p[2], p[3])
+    if p[4] then t:SetPoint(p[4], p[5], p[6]) end
+  end
+end
+local function NewBox(parent, layer, corner) -- the pieces, sized; placed with PlaceBox
+  local list = {}
+  for k = 1, corner and 8 or 4 do
+    local t = parent:CreateTexture(nil, layer)
+    t:SetColorTexture(1, 1, 1, 1)
+    t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- 1px lines must never vanish
+    if k <= 2 then t:SetHeight(1) elseif k <= 4 then t:SetWidth(1) else t:SetSize(corner, corner) end
+    list[k] = t
+  end
+  PlaceBox(list, 0)
+  return list
+end
+
+-- The inner dispel box (the game colors each piece)
 local function InitBox(b, colorMap, w, h)
   b:SetSize(w, h)
   b:EnableMouse(false)
   b:ClearIcon()
   b:ClearDispelTypeTextures()
-  if not b.box then
-    b.box = {}
-    local function T(p1, x1, y1, p2, x2, y2, tw, th)
-      local t = b:CreateTexture(nil, "OVERLAY")
-      t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- 1px lines must never vanish
-      t:SetColorTexture(1, 1, 1, 1)
-      t:SetPoint(p1, x1, y1)
-      if p2 then t:SetPoint(p2, x2, y2) end
-      if tw then t:SetWidth(tw) end
-      if th then t:SetHeight(th) end
-      b.box[#b.box + 1] = t
-    end
-    T("TOPLEFT", 1, -1, "TOPRIGHT", -1, -1, nil, 1); T("BOTTOMLEFT", 1, 1, "BOTTOMRIGHT", -1, 1, nil, 1)
-    T("TOPLEFT", 1, -1, "BOTTOMLEFT", 1, 1, 1); T("TOPRIGHT", -1, -1, "BOTTOMRIGHT", -1, 1, 1)
-    T("TOPLEFT", 1, -1, nil, nil, nil, 3, 3); T("TOPRIGHT", -1, -1, nil, nil, nil, 3, 3)
-    T("BOTTOMLEFT", 1, 1, nil, nil, nil, 3, 3); T("BOTTOMRIGHT", -1, 1, nil, nil, nil, 3, 3)
-  end
+  if not b.box then b.box = NewBox(b, "OVERLAY", 3); b.inset = 0 end
   for _, t in ipairs(b.box) do
     b:AddDispelTypeTexture(t, {
       showIcon = false, showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
@@ -459,4 +471,4 @@ end
 ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
 ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
 ns.Group, ns.DropContainer, ns.HotRemaining, ns.InitCC = Group, DropContainer, HotRemaining, InitCC
-ns.HotAmount, ns.HotDebug, ns.InitBox = HotAmount, HotDebug, InitBox
+ns.HotAmount, ns.HotDebug, ns.InitBox, ns.PlaceBox, ns.NewBox = HotAmount, HotDebug, InitBox, PlaceBox, NewBox

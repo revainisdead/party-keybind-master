@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Dispel inner box goes out to the bar edge when there is no threat box; with the red threat box it sits one
+  pixel inside it, as before.
 - TEST RAID follows the HoTs switch: on MINE it shows only the HoTs your class casts (druid: Rejuvenation,
   Regrowth, Lifebloom; priest: Renew, Shield), ALL shows everyone's. The test heal forecast counts only yours.
 - Fixed: settings tiles sometimes missing one side of their outline (1px edges rounded away at some UI
