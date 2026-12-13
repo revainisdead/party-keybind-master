@@ -37,8 +37,7 @@ Plain pushes to `main` never upload anything.
    - **Main category: Raid Frames.** Additional categories: **Unit Frames** and **Healer**.
      CurseForge has no separate "party frames" category. Grid2 uses exactly these three
      (Unit Frames, Raid Frames, Healer), so people looking for Grid-style frames find it there.
-   - **License:** pick one. MIT is the common choice for open source; Does It Die uses MIT.
-     "All Rights Reserved" if you'd rather not allow copies.
+   - **License:** MIT (matches the repo's `LICENSE` file).
    - **Logo / avatar:** any square image (the Rejuvenation icon works for now).
 3. Save. New projects can wait for moderation before they're public. That's normal; uploads still work.
 4. Open the project's page: the right-hand **About Project** box shows the **Project ID** (a number).

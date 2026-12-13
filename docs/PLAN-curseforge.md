@@ -106,6 +106,6 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 
 ## Open decisions
 
-- License (MIT vs All Rights Reserved).
+- ~~License~~: MIT (`LICENSE`).
 - Also publish to Wago / WoWInterface? (Same workflow, just more secrets.)
 - Ship `TestData.lua`? Current answer: yes — TEST mode is a user-facing feature.
