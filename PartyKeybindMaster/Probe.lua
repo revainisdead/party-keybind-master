@@ -312,14 +312,42 @@ do
     Try("UnitHealthPercent(unit, false, curve 0-100):GetRGB red", function() return (UnitHealthPercent(unit, false, c100):GetRGB()) end)
     Try("curve 0-1:Evaluate(UnitHealthPercent) red", function() return (c1:Evaluate(UnitHealthPercent(unit)):GetRGB()) end)
     Try("curve 0-100:Evaluate(UnitHealthPercent) red", function() return (c100:Evaluate(UnitHealthPercent(unit)):GetRGB()) end)
-    testBar = testBar or CreateFrame("StatusBar", nil, UIParent)
-    Try("status bar accepts that color", function()
-      local col = UnitHealthPercent(unit, false, c1)
-      testBar:SetStatusBarColor(col:GetRGB())
-      return "accepted"
-    end)
-    Out("  -> Run on someone at full health and someone under 25%, in combat. If 'red' is 1 for the hurt one")
-    Out("     (or SECRET) and the bar accepts it, a low-health color can work in combat.")
+    -- where could a hidden color (or a hidden alpha) go? Each sink is tried on its own.
+    if not testBar then
+      testBar = CreateFrame("StatusBar", nil, UIParent)
+      testBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+      testBar.tex = testBar:CreateTexture(nil, "ARTWORK")
+      testBar.fs = testBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      testBar:Hide()
+    end
+    local function Sink(label, f)
+      local ok, e = pcall(function()
+        local col = UnitHealthPercent(unit, false, c1)
+        f(col)
+      end)
+      Out("  " .. label .. ": " .. (ok and "|cff55ff55ACCEPTED|r" or ("|cffff5555refused|r " .. tostring(e):sub(1, 70))))
+    end
+    Out(" Where a hidden color can go:")
+    Sink("bar:SetStatusBarColor(r,g,b)", function(col) testBar:SetStatusBarColor(col:GetRGB()) end)
+    Sink("bar:GetStatusBarTexture():SetVertexColor", function(col) testBar:GetStatusBarTexture():SetVertexColor(col:GetRGB()) end)
+    Sink("texture:SetVertexColor", function(col) testBar.tex:SetVertexColor(col:GetRGB()) end)
+    Sink("texture:SetColorTexture", function(col) testBar.tex:SetColorTexture(col:GetRGB()) end)
+    Sink("fontString:SetTextColor", function(col) testBar.fs:SetTextColor(col:GetRGB()) end)
+    Sink("texture:SetVertexColor(colorObject)", function(col) testBar.tex:SetVertexColor(col) end)
+    Sink("bar:SetStatusBarColor(colorObject)", function(col) testBar:SetStatusBarColor(col) end)
+    -- or a red overlay whose ALPHA comes from a curve (1 under 25%, 0 above)
+    if C_CurveUtil.CreateCurve then
+      local ok, e = pcall(function()
+        local ac = C_CurveUtil.CreateCurve()
+        ac:SetType(Enum.LuaCurveType.Step)
+        ac:AddPoint(0, 1); ac:AddPoint(0.25, 0)
+        local a = UnitHealthPercent(unit, false, ac)
+        Say("UnitHealthPercent(unit, false, alpha curve)", true, a)
+        testBar.tex:SetAlpha(a)
+      end)
+      Out("  texture:SetAlpha(hidden alpha): " .. (ok and "|cff55ff55ACCEPTED|r" or ("|cffff5555refused|r " .. tostring(e):sub(1, 70))))
+    else Has("C_CurveUtil.CreateCurve", false) end
+    Out("  -> Any ACCEPTED line means a low-health color can work. Paste this back.")
   end
 
   -- PROBE button in the settings window's title bar: a small menu runs each probe, no macros needed
