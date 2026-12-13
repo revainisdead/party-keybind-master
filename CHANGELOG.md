@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: settings tiles sometimes missing one side of their outline (1px edges rounded away at some UI
+  scales). Tile widths are whole pixels now and thin lines are never snapped away (also the inner boxes).
 - Target arrow is big now: as tall as the row, about 30px long, with a dark outline, pulsing bright to dim
   and nudging toward your target so it is obvious mid-fight.
 - Missing health is darker (near-black, solid) with a thin gray rim around each bar: more contrast, and it no

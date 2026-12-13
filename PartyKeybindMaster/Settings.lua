@@ -156,6 +156,9 @@ local function Tile(parent, w, h, label, art, tip)
   t.edges = {}
   local function E(p1, p2, ew, eh)
     local e = t:CreateTexture(nil, "BORDER")
+    -- 1px lines: don't let pixel snapping round them away at odd UI scales (edges went missing)
+    e:SetSnapToPixelGrid(false)
+    e:SetTexelSnappingBias(0)
     e:SetPoint(p1); e:SetPoint(p2)
     if ew then e:SetWidth(ew) else e:SetHeight(eh) end
     t.edges[#t.edges + 1] = e
@@ -233,7 +236,7 @@ local function Section(key, heading, height, visible)
 end
 local function Choices(s, list, setting) -- one row of picture tiles, pick one
   local n, gap = #list, 8
-  local w = (UI_W - 24 - gap * (n - 1)) / n
+  local w = math.floor((UI_W - 24 - gap * (n - 1)) / n)
   s.tiles = {}
   for i, ch in ipairs(list) do
     local t = Tile(s, w, 60, ch.label, ch.art or ch.value, ch.tip)
@@ -281,7 +284,7 @@ local detail = Section("detail", "PRESETS", 204, ShowRows)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS
-  local w = (UI_W - 24 - gap * (n - 1)) / n
+  local w = math.floor((UI_W - 24 - gap * (n - 1)) / n)
   for i, p in ipairs(DETAIL_PRESETS) do
     local t = Tile(detail, w, 26, p.label, nil, p.tip .. " Sets the switches below; change any of them to make it your own.")
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
@@ -320,7 +323,7 @@ local TIMER_SWITCHES = {
 local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local tiles = {}
   local gap = 6
-  local w = (UI_W - 24 - gap) / 2
+  local w = math.floor((UI_W - 24 - gap) / 2)
   for i, sw in ipairs(list) do
     local t = Tile(sec, w, 22, sw.label, nil, sw.tip)
     t:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + gap), y0 - math.floor((i - 1) / 2) * 26)
@@ -403,7 +406,7 @@ end
 dispelSec.presets = {}
 do
   local gap = 8
-  local w = (UI_W - 24 - gap * (#PRESETS - 1)) / #PRESETS
+  local w = math.floor((UI_W - 24 - gap * (#PRESETS - 1)) / #PRESETS)
   for i, p in ipairs(PRESETS) do
     local t = Tile(dispelSec, w, 44, p.label, nil, p.tip)
     t.label:ClearAllPoints()
@@ -420,7 +423,7 @@ do
   caption:SetText("or pick exactly which ones:")
   caption:SetTextColor(0.8, 0.8, 0.8)
   dispelSec.kinds = {}
-  w = (UI_W - 24 - gap * 3) / 4
+  w = math.floor((UI_W - 24 - gap * 3) / 4)
   for i, k in ipairs(DISPEL_ORDER) do
     local t = Tile(dispelSec, w, 40, k:upper(), nil, "Show the dot for " .. k .. ". Click to flip.")
     t.label:ClearAllPoints()
@@ -439,7 +442,7 @@ local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end
 -- (shared state: ns.S)
 local keycaps = {}
 for i, which in ipairs({ "up", "down" }) do
-  local w = (UI_W - 24 - 8) / 2
+  local w = math.floor((UI_W - 24 - 8) / 2)
   local cap = Tile(keys, w, 26, "", nil,
     "Click, then press the key you want. Esc cancels. Can't be changed in combat.")
   cap:SetPoint("TOPLEFT", (i - 1) * (w + 8), -36)

@@ -296,6 +296,7 @@ local function InitBox(b, colorMap, w, h)
     b.box = {}
     local function T(p1, x1, y1, p2, x2, y2, tw, th)
       local t = b:CreateTexture(nil, "OVERLAY")
+      t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- 1px lines must never vanish
       t:SetColorTexture(1, 1, 1, 1)
       t:SetPoint(p1, x1, y1)
       if p2 then t:SetPoint(p2, x2, y2) end
