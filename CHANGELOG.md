@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- CC TIMER setting (Detail section, under HoT TIMERS): CLOCK SWIPE over the crowd-control strip (default),
+  or NUMBERS: the strip a bit shorter with the seconds left in a small dark box at its right end.
 - PROBE button in the /pkm window's title bar: a small menu runs Probe, Probe Auras, Probe Heals and the new
   Probe Low Health (also `/pkm probe health`), no macros needed. Output opens in the copy window.
 - Names are white with a dark shadow (reads better on the bars and over crowd-control icons).

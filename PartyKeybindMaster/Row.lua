@@ -6,7 +6,7 @@ local ICON, ICON_STEP, TIMER_SIZE, DOT_ROOM, ThreatPctColor, OFF = ns.ICON, ns.I
 local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.IndicatorsOn, ns.HotsMode, ns.HotsMax, ns.ForecastOn, ns.Plain, ns.PRIORITY_SET
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
-local CC_SET, InitCC = ns.CC_SET, ns.InitCC
+local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
 local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15 } -- paladin: pinker, apart from priest white
@@ -57,8 +57,18 @@ function Row.New(slot)
   row.ccFrame, row.top = cc, top
   -- drawn crowd control (TEST mode / clients without containers); in combat a container draws it
   row.cc = cc:CreateTexture(nil, "ARTWORK")
-  row.cc:SetAllPoints()
+  row.cc:SetPoint("TOPLEFT") -- right end set in Layout (room for the number box, CC TIMER: NUMBERS)
   row.cc:SetAlpha(0.65)
+  row.ccNumBg = cc:CreateTexture(nil, "BACKGROUND")
+  row.ccNumBg:SetPoint("TOPRIGHT")
+  row.ccNumBg:SetPoint("BOTTOMRIGHT")
+  row.ccNumBg:SetWidth(CC_NUM_W)
+  row.ccNumBg:SetColorTexture(0, 0, 0, 0.75)
+  row.ccNumBg:Hide()
+  row.ccNum = cc:CreateFontString(nil, "OVERLAY")
+  row.ccNum:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
+  row.ccNum:SetPoint("CENTER", row.ccNumBg, "CENTER", 1, 0)
+  row.ccNum:Hide()
   row.cc:Hide()
   row.cc.cd = CreateFrame("Cooldown", nil, cc, "CooldownFrameTemplate")
   row.cc.cd:SetAllPoints(row.cc)
@@ -173,7 +183,9 @@ function Row:Layout()
     local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
     self.ccW = math.min(nameEnd, w)
     self.ccFrame:SetWidth(self.ccW)
-    local band = math.min(0.84, 0.84 * CC_H / self.ccW)
+    local numW = CcTimerStyle() == "numbers" and CC_NUM_W or 0
+    self.cc:SetPoint("BOTTOMRIGHT", -numW, 0)
+    local band = math.min(0.84, 0.84 * CC_H / (self.ccW - numW))
     self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
     self.cc:SetTexCoord(unpack(self.ccCoord))
     self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
@@ -229,7 +241,7 @@ function Row:Build()
     local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
-      InitCC(b, w, h, coord)
+      InitCC(b, w, h, coord, CcTimerStyle() == "numbers", CC_NUM_W)
       -- the game shows/hides this icon itself and won't let us hook it: ns.Timers checks it each tick
       self.ccButtons = self.ccButtons or {}
       self.ccButtons[b] = true
@@ -360,7 +372,8 @@ function Row:Draw(unit, fake, pickSel, seed)
   local ccOn = shown and ind and cc ~= nil and pcall(self.cc.SetTexture, self.cc, cc[1])
   self.cc:SetShown(ccOn and true or false)
   self.cc.exp, self.cc.dur = ccOn and cc[2] or nil, ccOn and cc[3] or nil
-  if not ccOn then self.cc.cd:Hide() end
+  if not ccOn then self.cc.cd:Hide(); self.ccNum:Hide() end
+  self.ccNumBg:SetShown(ccOn and CcTimerStyle() == "numbers" or false)
   self:UpdateCCSpot()
   for k, tex in ipairs(self.hots) do
     if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then

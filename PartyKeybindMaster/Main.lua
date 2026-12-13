@@ -4,7 +4,7 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, cycle, buttons, MINI_W, Extra, box = ns.Report, ns.cycle, ns.buttons, ns.MINI_W, ns.Extra, ns.box
 local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
 local names, Check, DetectContainers, DropContainer = ns.names, ns.Check, ns.DetectContainers, ns.DropContainer
-local UpdateMarker, YouFirst, Plain = ns.UpdateMarker, ns.YouFirst, ns.Plain
+local UpdateMarker, YouFirst, Plain, CcTimerStyle = ns.UpdateMarker, ns.YouFirst, ns.Plain, ns.CcTimerStyle
 
 local function ApplyLayout()
   local bw = MINI_W + Extra()
@@ -87,14 +87,29 @@ function ns.Timers()
   for _, row in ipairs(all) do
     if row.bar:IsShown() then row:UpdateForecast() end
     pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
-    local cc = row.cc -- drawn crowd control: clock swipe (TEST: a loop of -exp seconds)
+    local cc = row.cc -- drawn crowd control: swipe or number (TEST: a loop of -exp seconds)
     if cc:IsShown() and cc.exp then
       local exp, dur = cc.exp, cc.dur
-      cc.cd:SetShown(pcall(function()
-        if exp < 0 then cc.cd:SetCooldown(now - (now % -exp), -exp)
-        elseif dur and dur > 0 then cc.cd:SetCooldown(exp - dur, dur)
-        else error("no duration") end
-      end))
+      if CcTimerStyle() == "numbers" then
+        cc.cd:Hide()
+        local left = Check(function()
+          if exp < 0 then return -exp - (now % -exp) end
+          if exp == 0 then return nil end
+          return exp - now
+        end, nil)
+        row.ccNum:SetShown(left ~= nil and left > 0)
+        if left and left > 0 then
+          row.ccNum:SetText(left >= 60 and (math.ceil(left / 60) .. "m") or math.ceil(left))
+          if left <= 3 then row.ccNum:SetTextColor(1, 0.3, 0.3) else row.ccNum:SetTextColor(1, 1, 1) end
+        end
+      else
+        row.ccNum:Hide()
+        cc.cd:SetShown(pcall(function()
+          if exp < 0 then cc.cd:SetCooldown(now - (now % -exp), -exp)
+          elseif dur and dur > 0 then cc.cd:SetCooldown(exp - dur, dur)
+          else error("no duration") end
+        end))
+      end
     end
     for _, tex in ipairs(row.hots) do
       local left

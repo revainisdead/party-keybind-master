@@ -225,24 +225,49 @@ local function InitIcon(b, gold)
   end
 end
 
--- Crowd control: the spell's icon stretched over the whole health bar, faded to 65%, behind the
--- name, with the clock swipe (clear, darkening as it runs out). coord = icon crop for the bar shape.
-local function InitCC(b, w, h, coord)
+-- Crowd control: the spell's icon as a strip under the name, faded to 65%. CC TIMER: the clock
+-- swipe over it (clear, darkening as it runs out), or the icon a bit shorter with the seconds left
+-- in a small dark box at its right end. coord = icon crop for the strip shape.
+local function InitCC(b, w, h, coord, numbers, numW)
   b:SetSize(w, h)
-  b:SetAlpha(0.65)
+  b:SetAlpha(1)
   b:EnableMouse(false)
   b.icon = b.icon or b:CreateTexture(nil, "ARTWORK")
-  b.icon:SetAllPoints()
+  b.icon:ClearAllPoints()
+  b.icon:SetPoint("TOPLEFT")
+  b.icon:SetPoint("BOTTOMRIGHT", numbers and -numW or 0, 0)
+  b.icon:SetAlpha(0.65)
   b.icon:SetTexCoord(unpack(coord))
   b:SetIcon(b.icon)
-  b.cd = b.cd or CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
-  b.cd:SetAllPoints(b.icon)
-  b.cd:SetDrawEdge(false)
-  b.cd:SetHideCountdownNumbers(true)
-  b.cd:SetReverse(true)
-  b.cd:Show()
-  b:ClearDurationText()
-  b:SetDurationCooldown(b.cd)
+  b.numBg = b.numBg or b:CreateTexture(nil, "BACKGROUND")
+  b.numBg:ClearAllPoints()
+  b.numBg:SetPoint("TOPRIGHT")
+  b.numBg:SetPoint("BOTTOMRIGHT")
+  b.numBg:SetWidth(numW)
+  b.numBg:SetColorTexture(0, 0, 0, 0.75)
+  b.numBg:SetShown(numbers)
+  if not b.timer then
+    b.timer = b:CreateFontString(nil, "OVERLAY")
+    b.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
+    b.timer:SetMaxLines(1)
+  end
+  b.timer:ClearAllPoints()
+  b.timer:SetPoint("CENTER", b.numBg, "CENTER", 1, 0)
+  if numbers then
+    if b.cd then b.cd:Hide(); b:ClearDurationCooldown() end
+    b.timer:Show()
+    b:SetDurationText(b.timer, TimerOptions())
+  else
+    b.cd = b.cd or CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    b.cd:SetAllPoints(b.icon)
+    b.cd:SetDrawEdge(false)
+    b.cd:SetHideCountdownNumbers(true)
+    b.cd:SetReverse(true)
+    b.cd:Show()
+    b:ClearDurationText()
+    b.timer:Hide()
+    b:SetDurationCooldown(b.cd)
+  end
 end
 
 local function InitDot(b, colorMap)

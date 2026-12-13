@@ -90,6 +90,9 @@ local function HotsMode() local d = Detail(); return d == "clean" and "off" or d
 local function HotsMax() return Detail() == "full" and 5 or 3 end
 local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
+-- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its right end
+local function CcTimerStyle() return PKM_DB and PKM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
+local CC_NUM_W = 11 -- width of that number box
 local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
@@ -122,6 +125,7 @@ ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, 
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.Detail, ns.IndicatorsOn, ns.HotsMode = OFF, Detail, IndicatorsOn, HotsMode
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
+ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
 ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidVertical = RaidOn, ShowRows, MarkStyle, RaidVertical
 ns.YouFirst = YouFirst
 ns.PointerStyle, ns.names, ns.Plain, ns.Check = PointerStyle, names, Plain, Check

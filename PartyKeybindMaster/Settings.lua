@@ -5,6 +5,7 @@ local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.G
 local Extra, box, bg, DISPEL, DISPEL_ORDER, CLASS_DISPELS = ns.Extra, ns.box, ns.bg, ns.DISPEL, ns.DISPEL_ORDER, ns.CLASS_DISPELS
 local THREAT, IndicatorsOn, ForecastOn, TimerStyle, ShowBox, RaidOn = ns.THREAT, ns.IndicatorsOn, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.RaidOn
 local ShowRows, PointerStyle, ApplyLayout, raid, Refresh = ns.ShowRows, ns.PointerStyle, ns.ApplyLayout, ns.raid, ns.Refresh
+local CcTimerStyle = ns.CcTimerStyle
 
 -- ==================== Settings window (/pkm) ====================
 -- Rule: a few clear choices, each one visibly changes the screen right away.
@@ -291,10 +292,33 @@ timerBtn:SetScript("OnClick", function()
   PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
   ns.Changed()
 end)
+-- Sub-toggle: how the crowd-control strip shows time left. Picture = a CC strip, swiped or with a number box.
+local ccTimerBtn = Tile(detail, UI_W - 24, 30, "", nil,
+  "Crowd control (stun, fear, sheep...) under the name: the clock swipe over it, or the strip a bit shorter with the seconds left in a small box at its end.")
+ccTimerBtn:SetPoint("TOPLEFT", 0, -156)
+ccTimerBtn.art:ClearAllPoints()
+ccTimerBtn.art:SetPoint("LEFT", 8, 0)
+ccTimerBtn.art:SetSize(40, 16)
+Rect(ccTimerBtn.art, 0, 1, 40, 14, { 0.85, 0.6, 0.35 })
+ccTimerBtn.strip = Rect(ccTimerBtn.art, 0, 9, 40, 6, { 1, 0.85, 0.3 })
+ccTimerBtn.shortStrip = Rect(ccTimerBtn.art, 0, 9, 30, 6, { 1, 0.85, 0.3 })
+ccTimerBtn.box = Rect(ccTimerBtn.art, 30, 7, 10, 8, { 0, 0, 0 }, 0.85)
+ccTimerBtn.num = ccTimerBtn.art:CreateFontString(nil, "OVERLAY")
+ccTimerBtn.num:SetFont(STANDARD_TEXT_FONT, 7, "OUTLINE")
+ccTimerBtn.num:SetPoint("TOPLEFT", 30, -7)
+ccTimerBtn.num:SetSize(10, 8)
+ccTimerBtn.num:SetText("4")
+ccTimerBtn.swipe = Rect(ccTimerBtn.art, 0, 9, 20, 6, { 0, 0, 0 }, 0.6)
+ccTimerBtn.label:ClearAllPoints()
+ccTimerBtn.label:SetPoint("LEFT", ccTimerBtn.art, "RIGHT", 10, 0)
+ccTimerBtn:SetScript("OnClick", function()
+  PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
+  ns.Changed()
+end)
 -- Sub-toggle: HoT forecast. Picture = a health bar with a green "still to come" part after it.
 local fcBtn = Tile(detail, UI_W - 24, 30, "", nil,
   "After the health: bright green = what your HoTs will still heal, pale green = heals being cast on them. Reaches the end = they'll be topped off.")
-fcBtn:SetPoint("TOPLEFT", 0, -156)
+fcBtn:SetPoint("TOPLEFT", 0, -190)
 fcBtn.art:ClearAllPoints()
 fcBtn.art:SetPoint("LEFT", 8, 0)
 fcBtn.art:SetSize(40, 16)
@@ -565,10 +589,16 @@ UpdateUI = function()
   Paint(testBtn, COLORS.test, S.testing)
   priBtn:SetShown(IndicatorsOn())
   timerBtn:SetShown(IndicatorsOn())
+  ccTimerBtn:SetShown(IndicatorsOn())
+  Paint(ccTimerBtn, COLORS.detail, true)
+  local ccNum = CcTimerStyle() == "numbers"
+  ccTimerBtn.label:SetText("CC TIMER: " .. (ccNum and "NUMBERS" or "CLOCK SWIPE"))
+  ccTimerBtn.strip:SetShown(not ccNum); ccTimerBtn.swipe:SetShown(not ccNum)
+  ccTimerBtn.shortStrip:SetShown(ccNum); ccTimerBtn.box:SetShown(ccNum); ccTimerBtn.num:SetShown(ccNum)
   fcBtn:SetShown(IndicatorsOn())
   Paint(fcBtn, COLORS.detail, ForecastOn())
   fcBtn.label:SetText("HEAL FORECAST: " .. (ForecastOn() and "ON" or "OFF"))
-  detail:SetHeight(IndicatorsOn() and 188 or 84)
+  detail:SetHeight(IndicatorsOn() and 222 or 84)
   Paint(timerBtn, COLORS.detail, true)
   local sw = TimerStyle() == "swipe"
   timerBtn.label:SetText("HoT TIMERS: " .. (sw and "CLOCK SWIPE" or "NUMBERS"))
