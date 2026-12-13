@@ -14,6 +14,13 @@ events:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- ===== Blizzard's own party / raid frames: hidden while ours are on screen (BLIZZARD FRAMES) =====
 -- Same way Grid2 does it: parent them to a hidden frame, stop their events, re-hide if shown.
 -- Can't be undone without /reload (the game's frames don't come back cleanly), and only out of combat.
+function ns.SetDispels(t) -- a new set for this class (DISPEL presets)
+  local class = select(2, UnitClass("player")) or "?"
+  PTM_DB.dispelByClass = PTM_DB.dispelByClass or {}
+  PTM_DB.dispelByClass[class] = t
+  PTM_DB.dispel = t
+end
+
 local hidden = CreateFrame("Frame")
 hidden:Hide()
 local done = {}
@@ -94,11 +101,17 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.pointerMark = PTM_DB.pointerMark == "arrow" and "arrow" or "box"
   PTM_DB.targetSide = PTM_DB.targetSide == "left" and "left" or "right"
   PTM_DB.blizzHide = ns.BlizzHide()
-  if not PTM_DB.dispel then -- first run: what your class can remove, or everything
-    local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
-    PTM_DB.dispel = {}
-    for _, k in ipairs(DISPEL_ORDER) do PTM_DB.dispel[k] = mine == nil or mine[k] == true end
+  -- dispels are picked per class: a priest gets priest kinds, the druid keeps druid kinds.
+  -- First time on a class: what that class can remove (or everything if it can't remove any).
+  local class = select(2, UnitClass("player")) or "?"
+  if type(PTM_DB.dispelByClass) ~= "table" then PTM_DB.dispelByClass = {} end
+  if type(PTM_DB.dispelByClass[class]) ~= "table" then
+    local mine = CLASS_DISPELS[class]
+    local t = {}
+    for _, k in ipairs(DISPEL_ORDER) do t[k] = (mine == nil or mine[k] == true) or nil end
+    PTM_DB.dispelByClass[class] = t
   end
+  PTM_DB.dispel = PTM_DB.dispelByClass[class] -- the same table: edits save under this class
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_LOGIN" then
     ns.PrepareRaid() -- create the raid cells first, so the aura containers get built for them

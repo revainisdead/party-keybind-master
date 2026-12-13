@@ -63,7 +63,7 @@ local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end 
 local function CellH() return GridMode() and GRID_H or (ns.CcOn and ns.CcOn() and 24 or 20) end -- crowd control on: a bit taller
 local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
 -- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
-local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.8, 0.45, 0.1 }, Poison = { 0.1, 0.6, 0.1 } }
+local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.78, 0.74, 0.12 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
 
 -- What each class can remove; used for the "MY CLASS" dispel preset

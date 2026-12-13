@@ -473,7 +473,7 @@ do
     t.art:SetHeight(20)
     Dots(t.art, p.set())
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
-    t:SetScript("OnClick", function() PTM_DB.dispel = p.set(); ns.Changed() end)
+    t:SetScript("OnClick", function() ns.SetDispels(p.set()); ns.Changed() end)
     t.preset = p
     dispelSec.presets[i] = t
   end
@@ -736,7 +736,7 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Dot + inner box: something to dispel" },
   { slot = "curse", t = "Purple: Curse" },
   { slot = "magic", t = "Blue: Magic" },
-  { slot = "disease", t = "Brown-orange: Disease" },
+  { slot = "disease", t = "Sickly yellow: Disease" },
   { slot = "poison", t = "Green: Poison" },
   { head = "Faded spell icon behind the name" },
   { c = { 0.6, 0.6, 0.6 }, t = "Crowd control: stun, fear, sheep..." },

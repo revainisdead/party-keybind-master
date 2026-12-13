@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: the dispel dot / box showed kinds you didn't pick (a Disease dot with only Curse + Poison on). Kinds
+  you don't care about are now invisible.
+- DISPELS YOU CARE ABOUT is saved per class: a priest starts with priest kinds, your druid keeps druid kinds.
+- Disease is now sickly yellow (was brown-orange, too close to the druid class color).
 - New BLIZZARD FRAMES section: the game's own party frames and raid frames (and its raid manager tab) are
   hidden while this addon's frames are on screen. HIDE ALL (default), HIDE PARTY, or KEEP (needs a /reload
   to bring them back). Not touched in GRID2 mode. Changes wait until combat ends.

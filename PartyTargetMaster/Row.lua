@@ -492,8 +492,11 @@ function Row:Build()
   sig = table.concat(sig, "|")
   if sig == self.builtSig then return end
   self.builtSig = sig
+  -- The game doesn't apply our includeDispelTypes filter (a Disease dot showed with only Curse + Poison
+  -- picked), so kinds you didn't pick get a fully transparent color: their dot and box can't be seen.
   local colorMap = {}
-  for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
+  for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = care[k] and 1 or 0 } end
+  for _, k in ipairs({ "None", "Enrage", "Bleed" }) do colorMap[k] = { r = 0, g = 0, b = 0, a = 0 } end
   DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
   self.iconC, self.dotC, self.ccC = nil, nil, nil
   self.boxButtons = {}
