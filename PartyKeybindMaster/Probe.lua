@@ -264,7 +264,7 @@ do
       if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
       return tostring(v)
     end
-    Out("|cff88ccffPKM buffs|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. ((ns.MatchingPreset() or {}).key or "custom")
+    Out("|cffff9933PKM DEBUG|r |cff88ccffauras|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. ((ns.MatchingPreset() or {}).key or "custom")
       .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     local printed = {}
