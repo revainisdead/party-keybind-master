@@ -265,10 +265,10 @@ end)
 
 local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
 Choices(show, {
-  { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
+  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
   { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
   { value = "pointer", label = "GRID2", tip = "No extra window. A gold marker shows the selected group right on your Grid2 raid frames." },
-  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
+  { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
 }, "show")
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
