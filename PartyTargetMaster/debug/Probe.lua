@@ -482,8 +482,28 @@ do
     Out("  members per group (+ = the key stops there): " .. table.concat(line, " "))
     local shownCells = 0
     for _, row in ipairs(ns.previewCells or {}) do if row.slot:IsShown() then shownCells = shownCells + 1 end end
-    Out(("  raid: frame shown=%s, TEST cells shown=%d, groups in use=%s"):format(tostring(ns.raid and ns.raid:IsShown()),
-      shownCells, tostring(ns.S.raidN)))
+    Out(("  raid: frame shown=%s, TEST cells shown=%d, groups in use=%s, groups per row=%s"):format(tostring(ns.raid and ns.raid:IsShown()),
+      shownCells, tostring(ns.S.raidN), tostring(ns.RaidPerRow and ns.RaidPerRow())))
+    if ns.raid then
+      local ok, txt = pcall(function()
+        return ("frame left=%d bottom=%d w=%d h=%d scale=%.2f, screen w=%d"):format(ns.raid:GetLeft() or -1, ns.raid:GetBottom() or -1,
+          ns.raid:GetWidth(), ns.raid:GetHeight(), ns.raid:GetEffectiveScale(), UIParent:GetWidth())
+      end)
+      Out("  raid " .. (ok and txt or ("error " .. tostring(txt))))
+    end
+    for g = 1, 8 do -- each group's TEST cells: how many are drawn, where the first one is, and if it's on screen
+      local n, first = 0, nil
+      for _, row in ipairs(ns.previewCells or {}) do
+        if row.group == g and row.slot:IsShown() then n = n + 1; first = first or row end
+      end
+      if first then
+        local ok, txt = pcall(function()
+          return ("visible=%s left=%s top=%s alpha=%.2f name=%s"):format(tostring(first.slot:IsVisible()), tostring(math.floor(first.slot:GetLeft() or -1)),
+            tostring(math.floor(first.slot:GetTop() or -1)), first.slot:GetEffectiveAlpha(), tostring(first.name:GetText()))
+        end)
+        Out(("  raid TEST group %d: %d cells, first %s"):format(g, n, ok and txt or ("error " .. tostring(txt))))
+      end
+    end
     for i, row in ipairs(ns.petRows or {}) do
       local sl = row.slot
       local ok, txt = pcall(function()

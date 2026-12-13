@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- TEST: group 1 now has a hunter with a pet, so the sample pets show right away.
 
 ## [0.9.0-beta1] - 2026-12-13
 - SWITCH GROUP KEYS has a "?" next to its heading: hover it for ideas on binding the group keys and the
