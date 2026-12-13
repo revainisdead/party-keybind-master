@@ -2,6 +2,8 @@
 
 - `icon.svg`: source of the addon icon (an old wise master with the target medallion). Original art.
 - `icon-256.png`: preview render.
+- `icon-400.png`, `icon-1024.png`: CurseForge project avatar (square PNG, rendered straight from the SVG):
+  `rsvg-convert -w 400 -h 400 icon.svg -o icon-400.png` (same Docker line as below).
 - Build the game file (`PartyTargetMaster/Media/icon.tga`, 64x64, 32-bit, uncompressed):
 
 ```bash
