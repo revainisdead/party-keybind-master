@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Settings: TEST is one wide button across the top; below it, HOW IT WORKS starts the left column and the
+  settings fill the right.
 - Settings window has two columns (each as wide as before): left = how it works and how it looks, right =
   pointer, presets, options and dispels. Credit and version share the bottom line again.
 - RAID, groups side by side: now right to left, group 1 on the right end (stays put however many groups).

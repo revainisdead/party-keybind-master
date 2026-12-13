@@ -252,7 +252,8 @@ end
 -- Test: big and first. Fills the box with a fake raid so you can try keys and settings solo.
 -- Stays on until you click it off or enter combat.
 local testSec = Section("test", "TEST", 84, function() return true end)
-local testBtn = Tile(testSec, UI_W - 24, 60, "", nil,
+testSec.outer:SetWidth(UI_W * 2 - 36) -- TEST spans the whole window, above both columns
+local testBtn = Tile(testSec, UI_W * 2 - 36, 60, "", nil,
   "Fake raid groups so you can cycle groups, click rows and try every setting while solo. Turns off by itself when combat starts.")
 testBtn:SetPoint("TOPLEFT", 0, -22)
 testBtn.art:ClearAllPoints()
@@ -611,17 +612,23 @@ widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
 widthHint:SetText("width: wider = longer names")
 
 -- Like settings together: the big idea and its keys first, then try it, how it looks, what it shows
--- Two columns: left = how it works and how it looks; right = what the rows show
+-- TEST across the top, then two columns: left = how it works, keys and how it looks;
+-- right = what the rows show
 local COLUMNS = {
-  { "intro", "test", "keys", "show", "box", "raid" },
+  { "intro", "keys", "show", "box", "raid" },
   { "pointer", "detail", "timing", "dispel" },
 }
 local function Layout()
   local byKey = {}
   for _, s in ipairs(sections) do byKey[s.key] = s end
-  local lowest = -30
+  local test = byKey.test
+  test.outer:ClearAllPoints()
+  test.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, -30)
+  test.outer:SetHeight(test.openH)
+  local top = -30 - test.openH - 8
+  local lowest = top
   for c, order in ipairs(COLUMNS) do
-    local y = -30
+    local y = top
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
