@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- "made by Zrash Forever" in the bottom-left of the settings window; addon list author is Zrash Forever.
 - Low health glow (new switch in PRESETS, on in Tank / Healer / Full): a pulsing red glow around anyone
   under 25% health. Works with the health the game hides from addons: the game itself draws the answer,
   no number is read. Color changeable in the COLOR KEY (TEST RAID: Dreg, Sneaky, Leafy show it).

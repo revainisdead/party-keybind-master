@@ -75,6 +75,9 @@ local version = BUILD:find("^@") and (getMeta and getMeta("PartyKeybindMaster", 
 local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 stamp:SetPoint("BOTTOMRIGHT", -10, 6)
 stamp:SetText(version)
+local credit = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+credit:SetPoint("BOTTOMLEFT", 10, 6)
+credit:SetText("made by Zrash Forever")
 ns.StampText = function()
   stamp:SetText(version .. "  |  icons: " .. (S.USE_CONTAINERS and "|cff55ff55game|r" or "|cffff5555addon|r"))
 end
