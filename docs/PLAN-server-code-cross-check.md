@@ -85,7 +85,7 @@ never sends anything anywhere (it can't).
 the check. That's the motivated 1%; see "Why a lock that can be picked is still worth having".
 
 **Step up, if needed:** tie packs to the buyer's BattleTag so a shared pack is refused. Not now:
-[ideas/battletag_signing_idea.md](ideas/battletag_signing_idea.md).
+[ideas/battletag-signing-idea.md](ideas/battletag-signing-idea.md).
 
 ## Open questions (when this wakes up)
 
