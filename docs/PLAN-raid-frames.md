@@ -18,7 +18,7 @@ Two ways to use the addon:
   outline on your target. Every Detail / Dispel setting applies to the box and the raid frames alike.
 - In a party (not a raid), group 1 shows you and your party. Solo, it shows just you.
 - **Selected group:** a gold box around it, or a gold arrow beside it (POINTER STYLE: BOX / ARROW).
-- **RAID LAYOUT: VERTICAL** (each group is a column) or **HORIZONTAL** (each group is a row).
+- **GROUPS PER ROW** 1-8 (was VERTICAL / HORIZONTAL): groups right to left, group 1 top-right.
 - SIZE & PLACE: the size -/+, the width -/+ and MOVE apply to whichever is shown, the box or the raid frames.
 - TEST RAID draws the fake raid in the raid frames too.
 - **You are member 1 of your own group** (box, PKM1-5 and raid frames), like in a party. Your group's

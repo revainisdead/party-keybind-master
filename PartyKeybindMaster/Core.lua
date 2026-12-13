@@ -182,9 +182,9 @@ local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
 local function YouFirst() return not PKM_DB or PKM_DB.show == "box" or PKM_DB.show == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
--- RAID LAYOUT: members always stack top to bottom inside a group (a 5-man stack). "vertical"
--- (default) = group stacks one under another; "horizontal" = group stacks side by side.
-local function RaidVertical() return not PKM_DB or PKM_DB.raidLayout ~= "horizontal" end
+-- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
+-- left, this many per row, then the next row (1 = stacked, 8 = one long row)
+local function RaidPerRow() local n = PKM_DB and tonumber(PKM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
 local function PointerStyle()
   if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
   return "off"
@@ -213,6 +213,6 @@ ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn 
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
 ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
-ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidVertical = RaidOn, ShowRows, MarkStyle, RaidVertical
+ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidPerRow = RaidOn, ShowRows, MarkStyle, RaidPerRow
 ns.YouFirst = YouFirst
 ns.PointerStyle, ns.names, ns.Plain, ns.Check = PointerStyle, names, Plain, Check

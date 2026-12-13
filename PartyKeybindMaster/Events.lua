@@ -17,6 +17,7 @@ events:SetScript("OnEvent", function(_, event)
   PKM_DB.down = PKM_DB.down or DEFAULTS.down
   PKM_DB.scale = PKM_DB.scale or 1
   PKM_DB.show = PKM_DB.show or "box"
+  PKM_DB.raidPerRow, PKM_DB.raidLayout = ns.RaidPerRow(), nil -- groups per row replaced vertical/horizontal
   PKM_DB.detail, PKM_DB.forecast, PKM_DB.priorityBuffs = nil, nil, nil -- now in PKM_DB.parts (pre-release: no migration)
   if type(PKM_DB.parts) ~= "table" then
     PKM_DB.parts = {}

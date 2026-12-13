@@ -363,12 +363,27 @@ local function SwitchState(key) -- lit?, label
   return Part(key) and true or false, nil
 end
 
--- Raid frames: how the group stacks are arranged (RAID mode only)
-local raidSec = Section("raid", "RAID LAYOUT", 84, RaidOn)
-Choices(raidSec, {
-  { value = "vertical", label = "VERTICAL", tip = "Group stacks one under another." },
-  { value = "horizontal", label = "HORIZONTAL", tip = "Group stacks side by side." },
-}, "raidLayout")
+-- Raid frames: how many groups side by side before the next row (RAID mode only).
+-- One row of number tiles works like a slider: 1 = stacked, 8 = one long row. Group 1 top-right.
+local raidSec = Section("raid", "GROUPS PER ROW", 72, RaidOn)
+do
+  local gap = 4
+  local w = math.floor((UI_W - 24 - gap * 7) / 8)
+  raidSec.tiles, raidSec.setting = {}, "raidPerRow"
+  for n = 1, 8 do
+    local tip = n == 1 and "One group per row: groups stacked top to bottom."
+      or n == 8 and "All 8 groups side by side in one row."
+      or (n .. " groups side by side, then the next row below.")
+    local t = Tile(raidSec, w, 28, tostring(n), nil, tip .. " Group 1 stays in the top-right corner.")
+    t:SetPoint("TOPLEFT", (n - 1) * (w + gap), -22)
+    t.value = n
+    t:SetScript("OnClick", function() PKM_DB.raidPerRow = n; ns.Changed() end)
+    raidSec.tiles[n] = t
+  end
+  local cap = raidSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  cap:SetPoint("TOPLEFT", 0, -55)
+  cap:SetText("1 = stacked, 8 = one long row. Group 1 top-right.")
+end
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
 Choices(pointer, {

@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- RAID LAYOUT is now GROUPS PER ROW, 1 to 8 (a row of number tiles): 1 = stacked, 8 = one long row, 4 = two
+  rows of 4, and so on. Groups run right to left, group 1 always top-right. Replaces vertical / horizontal.
 - Box and raid frames keep their top-right corner when you change SIZE, BOX WIDTH or GRID, so they grow in
   place instead of jumping around (raid group 1 sits in that corner). Re-save your spot once with MOVE.
 - Fixed: the raid MOVE overlay covered all 8 group slots (huge green area) and the empty slots kept the frame

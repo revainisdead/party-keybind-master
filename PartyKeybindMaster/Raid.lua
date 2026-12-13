@@ -4,7 +4,7 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Row = ns.Row
 local cycle, MINI_W, cells, previewCells = ns.cycle, ns.MINI_W, ns.cells, ns.previewCells
 local CellW, CellH = ns.CellW, ns.CellH
-local RaidOn, MarkStyle, RaidVertical, names = ns.RaidOn, ns.MarkStyle, ns.RaidVertical, ns.names
+local RaidOn, MarkStyle, RaidPerRow, names = ns.RaidOn, ns.MarkStyle, ns.RaidPerRow, ns.names
 
 -- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
 -- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
@@ -110,10 +110,11 @@ do
   local function CellPos(g, i)
     local cw, ch = CellW(), CellH()
     local my = -4 - (i - 1) * (ch + 1) -- members: always top to bottom
-    if RaidVertical() then return 4, my - (g - 1) * (5 * (ch + 1) + RAID_GAP) end -- groups under each other
-    -- groups side by side, right to left: group 1 on the right end, where it stays however many
-    -- groups the raid has (and right next to where the party box usually sits)
-    return 4 + (8 - g) * (cw + RAID_GAP), my
+    -- GROUPS PER ROW side by side, right to left, then the next row below: group 1 always in the
+    -- top-right corner, where it stays however many groups the raid has (1 per row = stacked)
+    local per = RaidPerRow()
+    local col, row = (g - 1) % per, math.floor((g - 1) / per)
+    return 4 + (per - 1 - col) * (cw + RAID_GAP), my - row * (5 * (ch + 1) + RAID_GAP)
   end
 
   function ns.LayoutRaid()
@@ -126,7 +127,6 @@ do
     if InCombatLockdown() then return end
     raid:SetScale(PKM_DB and PKM_DB.scale or 1)
     ns.PlacePos(raid, PKM_DB and PKM_DB.raidPos)
-    local vert = RaidVertical()
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
       h:SetAttribute("cellH", CellH())
@@ -138,8 +138,9 @@ do
       h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
     local stackH = 5 * (CellH() + 1)
-    if vert then raid:SetSize(cw + 8, 8 * stackH + 7 * RAID_GAP + 8)
-    else raid:SetSize(8 * cw + 7 * RAID_GAP + 8, stackH + 8) end
+    local per = RaidPerRow()
+    local rows = math.ceil(8 / per)
+    raid:SetSize(per * cw + (per - 1) * RAID_GAP + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
   end
 
   -- Your own group lists you first (by name list) when the addon draws the frames; every other
@@ -213,13 +214,16 @@ do
       local _, y5 = CellPos(gg, 5)
       return x, x + cw, y, y5 - CellH()
     end
-    -- background: around groups 1 to the highest in use (they may run right to left)
-    local l1, r1, _, b1 = GroupRect(lastG)
-    local lL, rL, _, bL = GroupRect(1)
-    local left = math.min(l1, lL) - 4
+    -- background: around groups 1 to the highest in use (right to left, maybe over several rows)
+    local left, right, bottom = math.huge, -math.huge, 0
+    for gg = 1, lastG do
+      local gl, gr, _, gb = GroupRect(gg)
+      left, right, bottom = math.min(left, gl), math.max(right, gr), math.min(bottom, gb)
+    end
+    left = left - 4
     raidBg:ClearAllPoints()
     raidBg:SetPoint("TOPLEFT", raid, "TOPLEFT", left, 0)
-    raidBg:SetSize(math.max(r1, rL) + 4 - left, -math.min(b1, bL) + 4)
+    raidBg:SetSize(right + 4 - left, -bottom + 4)
     -- the empty slots (groups not in use) may go off screen; only the groups must stay on it
     if not InCombatLockdown() then
       pcall(raid.SetClampRectInsets, raid, left, 0, 0, math.max(0, raid:GetHeight() - raidBg:GetHeight()))
