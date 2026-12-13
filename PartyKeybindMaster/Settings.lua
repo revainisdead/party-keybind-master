@@ -22,6 +22,7 @@ local COLORS = {
   intro   = { 1.00, 0.82, 0.00 }, -- gold: how it works + target keys
   box     = { 0.25, 0.85, 0.80 }, -- teal
   dispel  = { 1.00, 0.40, 0.80 }, -- pink
+  timing  = { 0.85, 0.85, 0.90 }, -- silver: timer style
   raid    = { 1.00, 0.55, 0.30 }, -- orange
   test    = { 1.00, 0.25, 0.25 }, -- red
 }
@@ -273,7 +274,7 @@ Choices(show, {
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
 -- Flip a switch yourself and no preset lights up any more: the heading says "custom".
-local detail = Section("detail", "PRESETS", 204, ShowRows)
+local detail = Section("detail", "PRESETS", 178, ShowRows)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS
@@ -304,16 +305,19 @@ local SWITCHES = {
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+}
+-- Timer style: how things count down. A taste, not part of what a preset shows, so its own section.
+local TIMER_SWITCHES = {
   { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch." },
   { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch." },
 }
-detail.switches = {}
-do
+local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
+  local tiles = {}
   local gap = 6
   local w = (UI_W - 24 - gap) / 2
-  for i, sw in ipairs(SWITCHES) do
-    local t = Tile(detail, w, 22, sw.label, nil, sw.tip)
-    t:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + gap), -70 - math.floor((i - 1) / 2) * 26)
+  for i, sw in ipairs(list) do
+    local t = Tile(sec, w, 22, sw.label, nil, sw.tip)
+    t:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + gap), y0 - math.floor((i - 1) / 2) * 26)
     local mark = t:CreateTexture(nil, "ARTWORK")
     mark:SetSize(6, 10)
     mark:SetPoint("LEFT", 6, 0)
@@ -329,9 +333,13 @@ do
       ns.Changed()
     end)
     t.sw = sw
-    detail.switches[i] = t
+    tiles[i] = t
   end
+  return tiles
 end
+detail.switches = BuildSwitches(detail, SWITCHES, -70)
+local timing = Section("timing", "TIMERS", 50, function() return ShowRows() and (HotsMode() ~= "off" or CcOn()) end)
+timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
   if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
@@ -588,7 +596,7 @@ widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
 widthHint:SetText("width: wider = longer names")
 
 -- Like settings together: the big idea and its keys first, then try it, how it looks, what it shows
-local ORDER = { "intro", "test", "keys", "show", "box", "raid", "pointer", "detail", "dispel" }
+local ORDER = { "intro", "test", "keys", "show", "box", "raid", "pointer", "detail", "timing", "dispel" }
 local function Layout()
   local y = -30
   local byKey = {}
@@ -752,7 +760,10 @@ UpdateUI = function()
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
   detail.hint:SetText(match and "" or "|cffbbbbbbcustom|r")
-  for _, t in ipairs(detail.switches) do
+  local allSwitches = {}
+  for _, t in ipairs(detail.switches) do allSwitches[#allSwitches + 1] = t end
+  for _, t in ipairs(timing.switches) do allSwitches[#allSwitches + 1] = t end
+  for _, t in ipairs(allSwitches) do
     local on, label = SwitchState(t.sw.key)
     Paint(t, COLORS.detail, on)
     t.mark:SetAlpha(on and 1 or 0.3)
