@@ -760,14 +760,19 @@ UpdateUI = function()
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
   detail.hint:SetText(match and "" or "|cffbbbbbbcustom|r")
-  local allSwitches = {}
-  for _, t in ipairs(detail.switches) do allSwitches[#allSwitches + 1] = t end
-  for _, t in ipairs(timing.switches) do allSwitches[#allSwitches + 1] = t end
-  for _, t in ipairs(allSwitches) do
+  for _, t in ipairs(detail.switches) do
     local on, label = SwitchState(t.sw.key)
     Paint(t, COLORS.detail, on)
     t.mark:SetAlpha(on and 1 or 0.3)
     if label then t.label:SetText(label) end
+  end
+  -- Timer tiles always have a value (swipe or numbers), so they are always lit; the label says which.
+  -- A tile whose feature is off (no HoTs / no crowd control) is hidden: nothing to time.
+  for _, t in ipairs(timing.switches) do
+    local applies, label = SwitchState(t.sw.key)
+    t:SetShown(applies)
+    Paint(t, COLORS.timing, true)
+    t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
   testBtn.sub:SetText(S.testing and "Fake groups loaded." or "Click to load fake raid groups.")
