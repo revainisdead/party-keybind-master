@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- RAID groups back in normal order (1, 2, 3... left to right), pushed against the right edge: the top-right
+  spot holds the last group in use; when a new group joins it takes that spot and the others shift one left.
+  (Replaces the right-to-left order.) Shifts happen out of combat.
 - Settings changes are much lighter: aura containers (new game frames) are only rebuilt when something they
   depend on changed, and only for frames on screen (before: all 40 raid cells + 5 rows got new ones on every
   click, even unseen, which froze the game and piled up).

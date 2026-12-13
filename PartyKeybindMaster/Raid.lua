@@ -110,11 +110,16 @@ do
   local function CellPos(g, i)
     local cw, ch = CellW(), CellH()
     local my = -4 - (i - 1) * (ch + 1) -- members: always top to bottom
-    -- GROUPS PER ROW side by side, right to left, then the next row below: group 1 always in the
-    -- top-right corner, where it stays however many groups the raid has (1 per row = stacked)
-    local per = RaidPerRow()
-    local col, row = (g - 1) % per, math.floor((g - 1) / per)
-    return 4 + (per - 1 - col) * (cw + RAID_GAP), my - row * (5 * (ch + 1) + RAID_GAP)
+    -- Groups in normal order (1, 2, 3... left to right, GROUPS PER ROW per row, then the next row),
+    -- pushed against the right edge: the frame's top-right corner holds the last group in use.
+    -- A new group takes that spot and the others shift one to the left (1 per row = stacked).
+    local per, n = RaidPerRow(), math.max(1, S.raidN or 8)
+    local step = cw + RAID_GAP
+    if g > n then return 4 + (per - 1 + g - n) * step, my end -- not in use (only seen mid-fight, fixed after)
+    local row = math.floor((g - 1) / per)
+    local inRow = math.min(per, n - row * per) -- groups in this row
+    local col = (g - 1) % per
+    return 4 + (per - inRow + col) * step, my - row * (5 * (ch + 1) + RAID_GAP)
   end
 
   function ns.LayoutRaid()
@@ -209,6 +214,8 @@ do
         end
       end
     end
+    -- groups in use changed: shift the groups (positions only change out of combat; LayoutRaid knows)
+    if lastG ~= S.raidN and not InCombatLockdown() then S.raidN = lastG; ns.LayoutRaid() end
     local cw = CellW()
     local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
       local x, y = CellPos(gg, 1)
