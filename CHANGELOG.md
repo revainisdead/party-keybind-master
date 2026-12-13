@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Designer: every target marker style that sits beside the row also comes as a "(glow)" version, listed
+  right under it (Arrow (glow), Chevrons (glow)...): the same shape with a soft glow behind it.
 - Settings: Size and Width are step sliders now (click a stop, drag along the line, or - / +), in a SIZE
   section. MOVE sits right of TEST at the top: the two most used buttons, side by side (grayed out when
   none of this addon's frames are on screen).
