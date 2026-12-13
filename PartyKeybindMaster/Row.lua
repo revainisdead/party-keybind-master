@@ -6,6 +6,7 @@ local ICON, ICON_STEP, TIMER_SIZE, DOT_ROOM, ThreatPctColor, OFF = ns.ICON, ns.I
 local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.IndicatorsOn, ns.HotsMode, ns.HotsMax, ns.ForecastOn, ns.Plain, ns.PRIORITY_SET
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
+local CC_SET, InitCC = ns.CC_SET, ns.InitCC
 
 -- Row class: one row's visuals on a unit button (the box rows and every raid frame cell are Rows):
 -- threat strip, health bar with heal forecast, name, HoT icons, dispel square, target outline.
@@ -31,7 +32,8 @@ function Row.New(slot)
   row.threat:SetPoint("LEFT", slot, "LEFT", 2, 0)
   local bar = CreateFrame("StatusBar", nil, slot)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  -- layers, bottom to top: dark back (slot) < heal forecast < health fill, name, icons (bar)
+  -- layers, bottom to top: dark back (slot) < heal forecast < health fill (bar) < crowd control
+  -- icon (cc) < name and HoT icons (top) < target outline (ring)
   local back = slot:CreateTexture(nil, "BACKGROUND")
   back:SetAllPoints(bar)
   back:SetColorTexture(0.12, 0.12, 0.12, 1)
@@ -40,7 +42,25 @@ function Row.New(slot)
   fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
-  local name = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  local cc = CreateFrame("Frame", nil, bar)
+  cc:SetAllPoints(bar)
+  cc:SetFrameLevel(slot:GetFrameLevel() + 3)
+  local top = CreateFrame("Frame", nil, bar)
+  top:SetAllPoints(bar)
+  top:SetFrameLevel(slot:GetFrameLevel() + 4)
+  row.ccFrame, row.top = cc, top
+  -- drawn crowd control (TEST mode / clients without containers); in combat a container draws it
+  row.cc = cc:CreateTexture(nil, "ARTWORK")
+  row.cc:SetAllPoints()
+  row.cc:SetAlpha(0.65)
+  row.cc:Hide()
+  row.cc.cd = CreateFrame("Cooldown", nil, cc, "CooldownFrameTemplate")
+  row.cc.cd:SetAllPoints(row.cc)
+  row.cc.cd:SetDrawEdge(false)
+  row.cc.cd:SetHideCountdownNumbers(true)
+  row.cc.cd:SetReverse(true)
+  row.cc.cd:Hide()
+  local name = top:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   name:SetPoint("LEFT", bar, "LEFT", 3, 0)
   name:SetJustifyH("LEFT")
   name:SetWordWrap(false)
@@ -66,21 +86,21 @@ function Row.New(slot)
   row.dispel:SetSize(8, 8)
   row.dispel:SetPoint("RIGHT", slot, "RIGHT", -2, 0)
   for k = 1, MAX_ICON do
-    local t = bar:CreateTexture(nil, "OVERLAY", nil, 1)
+    local t = top:CreateTexture(nil, "OVERLAY", nil, 1)
     t:SetSize(ICON, ICON)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t:Hide()
-    t.gold = bar:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
+    t.gold = top:CreateTexture(nil, "OVERLAY", nil, 0) -- gold frame = priority buff
     t.gold:SetPoint("TOPLEFT", t, -1, 1)
     t.gold:SetPoint("BOTTOMRIGHT", t, 1, -1)
     t.gold:SetColorTexture(1, 0.82, 0, 1)
     t.gold:Hide()
     -- seconds left, drawn on the icon; yellow then red as it runs out (refresh soon!)
-    t.timer = bar:CreateFontString(nil, "OVERLAY")
+    t.timer = top:CreateFontString(nil, "OVERLAY")
     t.timer:SetFont(STANDARD_TEXT_FONT, TIMER_SIZE, "OUTLINE")
     t.timer:SetPoint("CENTER", t, "CENTER", 1, 0)
     t.timer:SetDrawLayer("OVERLAY", 7)
-    t.cd = CreateFrame("Cooldown", nil, bar, "CooldownFrameTemplate") -- clock swipe style
+    t.cd = CreateFrame("Cooldown", nil, top, "CooldownFrameTemplate") -- clock swipe style
     t.cd:SetAllPoints(t)
     t.cd:SetDrawEdge(false)
     t.cd:SetHideCountdownNumbers(true)
@@ -91,7 +111,7 @@ function Row.New(slot)
   -- selected = green outline drawn on top of everything in the row
   local ring = CreateFrame("Frame", nil, slot)
   ring:SetAllPoints(slot)
-  ring:SetFrameLevel(slot:GetFrameLevel() + 5)
+  ring:SetFrameLevel(slot:GetFrameLevel() + 8)
   local function Edge(p1, p2, w, h)
     local t = ring:CreateTexture(nil, "OVERLAY")
     t:SetColorTexture(0, 1, 0, 1)
@@ -141,6 +161,10 @@ function Row:Layout()
     self.bar:SetSize(w, 16)
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
+    -- crowd control icon: cut a band from the middle of the square icon so it fills the bar unsquashed
+    local band = math.min(0.84, 0.84 * 16 / w)
+    self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
+    self.cc:SetTexCoord(unpack(self.ccCoord))
     self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
     self.name:ClearAllPoints()
     self.name:SetPoint("LEFT", self.bar, "LEFT", 3, 0)
@@ -159,9 +183,10 @@ function Row:Build()
   local care = PKM_DB and PKM_DB.dispel or {}
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
-  DropContainer(self.iconC); DropContainer(self.dotC)
-  self.iconC, self.dotC = nil, nil
-  self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.bar)
+  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
+  self.iconC, self.dotC, self.ccC = nil, nil, nil
+  self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.top)
+  self.iconClip:SetFrameLevel(self.top:GetFrameLevel() + 1)
   self.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
   self.iconClip:SetSize(maxn * ICON_STEP, ICON)
   self:PlaceIcons()
@@ -188,6 +213,12 @@ function Row:Build()
     Group(c, "dispel", "HARMFUL", 1, { includeDispelTypes = types }, function(b) InitDot(b, colorMap) end)
     self.dotC = c
   end
+  if IndicatorsOn() then -- crowd control: one big faded icon behind the name
+    local w, h, coord = self.bar:GetWidth(), self.bar:GetHeight(), self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
+    local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
+    Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b) InitCC(b, w, h, coord) end)
+    self.ccC = c
+  end
   self:Bind()
 end
 
@@ -196,7 +227,7 @@ function Row:Bind()
   if not self or not S.USE_CONTAINERS then return end
   local unit = self.slot:GetAttribute("unit")
   if S.testing or not unit then unit = "none" end
-  for _, c in ipairs({ self.iconC, self.dotC }) do
+  for _, c in ipairs({ self.iconC, self.dotC, self.ccC }) do
     if c then
       if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end
       c:SetShown(unit ~= "none")
@@ -230,7 +261,7 @@ end
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
 function Row:Draw(unit, fake, pickSel, seed)
   local mode, maxn, ind = HotsMode(), HotsMax(), IndicatorsOn()
-  local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming
+  local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming, cc
   if fake then
     name, class, hp, max = fake[1], fake[2], fake[3], 100
     threat = fake[6] and ThreatPctColor(fake[6])
@@ -248,6 +279,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     selected = pickSel
     self.fakeHot = fake[4] and #fake[4] > 0 and math.min(100 - hp, 9 * #fake[4]) or nil -- fake HoT forecast
     incoming = hp < 60 and 10 or nil -- fake incoming cast
+    if fake[7] then cc = { fake[7], -(8 + seed % 5) } end -- looping test crowd control
   elseif not S.testing and unit and UnitExists(unit) then
     self.fakeHot = nil
     name, class = UnitName(unit), select(2, UnitClass(unit))
@@ -256,8 +288,8 @@ function Row:Draw(unit, fake, pickSel, seed)
     selected = UnitIsUnit(unit, "target")
     if not Plain(selected) then selected = false end
     if (ind or mode ~= "off") and not S.USE_CONTAINERS then
-      local ok, h, k, _, ex, du = pcall(Scan, unit)
-      if ok then hots, kinds, exps, durs = h, k, ex, du end
+      local ok, h, k, _, ex, du, c = pcall(Scan, unit)
+      if ok then hots, kinds, exps, durs, cc = h, k, ex, du, c end
     end
     if ind then threat = ThreatColor(unit) end
     if UnitGetIncomingHeals then incoming = UnitGetIncomingHeals(unit) end -- may be hidden: no math
@@ -292,6 +324,11 @@ function Row:Draw(unit, fake, pickSel, seed)
     end
     self.dispel:SetColorTexture(unpack(DISPEL[DotKind(kinds) or ""] or OFF)) -- gray = nothing to dispel
   end
+  -- drawn crowd control (containers draw their own); the swipe is set in ns.Timers
+  local ccOn = shown and ind and cc ~= nil and pcall(self.cc.SetTexture, self.cc, cc[1])
+  self.cc:SetShown(ccOn and true or false)
+  self.cc.exp, self.cc.dur = ccOn and cc[2] or nil, ccOn and cc[3] or nil
+  if not ccOn then self.cc.cd:Hide() end
   for k, tex in ipairs(self.hots) do
     if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
       tex:Show()

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Crowd control: when a member is stunned, feared, sheeped, sapped, slept or charmed, the spell's icon
+  is stretched over their health bar at 65%, behind the name, with the clock swipe counting it down.
+  Only crowd control (explicit list, every rank); other debuffs never show. Follows the Detail indicators.
 - Code: split into files that share the addon namespace (Core, Spells, Auras, Secure, Row, Box, Marker,
   Raid, Main, Settings, Probe, Events); the only globals left are the saved variables and the slash command.
   Box rows and raid cells are `Row` objects (`Row.New`, `row:Layout/Build/Bind/Draw`).

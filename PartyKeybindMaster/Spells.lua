@@ -60,12 +60,46 @@ local HOT_IDS = {
   366155, -- Reversion
   355941, -- Dream Breath
 }
+-- Crowd control (stun, fear, polymorph, sleep, charm, sap...): shown as a big faded icon behind the
+-- name. Only these; other debuffs never show. Roots and silences are left out on purpose.
+local CC_IDS = {
+  853, 5588, 5589, 10308,         -- Hammer of Justice
+  20066, 20170,                   -- Repentance, Seal of Justice stun
+  118, 12824, 12825, 12826, 28270, 28271, 28272, -- Polymorph (sheep, cow, turtle, pig)
+  5782, 6213, 6215,               -- Fear
+  5484, 17928,                    -- Howl of Terror
+  6789, 17925, 17926,             -- Death Coil
+  6358,                           -- Seduction
+  710, 18647,                     -- Banish
+  8122, 8124, 10888, 10890,       -- Psychic Scream
+  605, 10911, 10912,              -- Mind Control
+  15269,                          -- Blackout
+  6770, 2070, 11297,              -- Sap
+  1776, 1777, 8629, 11285, 11286, -- Gouge
+  2094,                           -- Blind
+  408, 8643,                      -- Kidney Shot
+  1833,                           -- Cheap Shot
+  5246,                           -- Intimidating Shout
+  7922, 20253, 20614, 20615,      -- Charge / Intercept stun
+  12809, 12798, 5530,             -- Concussion Blow, Revenge stun, Mace stun
+  2637, 18657, 18658,             -- Hibernate
+  5211, 6798, 8983,               -- Bash
+  9005, 9823, 9827,               -- Pounce
+  16922, 12355,                   -- Starfire stun, Impact
+  19503,                          -- Scatter Shot
+  3355, 14308, 14309,             -- Freezing Trap
+  19386, 24132, 24133,            -- Wyvern Sting
+  24394,                          -- Intimidation
+  20549,                          -- War Stomp
+  4068, 19769,                    -- Iron Grenade, Thorium Grenade
+  19408, 18431, 22686,            -- Panic (Magmadar), Bellowing Roar (Onyxia, Nefarian)
+}
 local function IDSet(ids)
   local t = {}
   for _, id in ipairs(ids) do t[id] = true end
   return t
 end
-local PRIORITY_SET, HOT_SET = IDSet(PRIORITY_IDS), IDSet(HOT_IDS)
+local PRIORITY_SET, HOT_SET, CC_SET = IDSet(PRIORITY_IDS), IDSet(HOT_IDS), IDSet(CC_IDS)
 
 -- Spell IDs -> set of spell names, built on first use. Names cover every rank and
 -- every client language; IDs this client doesn't have are skipped.
@@ -84,7 +118,7 @@ local function NameSet(ids)
     return set[name] == true
   end
 end
-local inPriority, inHots = NameSet(PRIORITY_IDS), NameSet(HOT_IDS)
+local inPriority, inHots, inCC = NameSet(PRIORITY_IDS), NameSet(HOT_IDS), NameSet(CC_IDS)
 local function IsPriority(name) return inPriority(name) == true end
 
 -- Buff i on unit (with an aura filter) -> found, name, icon, source, duration, auraInstanceID
@@ -115,3 +149,4 @@ end
 -- exports
 ns.HOT_IDS, ns.PRIORITY_SET, ns.HOT_SET, ns.inHots = HOT_IDS, PRIORITY_SET, HOT_SET, inHots
 ns.BuffAt, ns.ShortOrExempt, ns.IsPri = BuffAt, ShortOrExempt, IsPri
+ns.CC_SET, ns.inCC = CC_SET, inCC

@@ -522,6 +522,8 @@ local KEY = {
   { c = DISPEL.Magic, t = "Blue: Magic" },
   { c = DISPEL.Disease, t = "Brown-orange: Disease" },
   { c = DISPEL.Poison, t = "Green: Poison" },
+  { head = "Faded spell icon behind the name" },
+  { c = { 0.6, 0.6, 0.6 }, t = "Crowd control: stun, fear, sheep..." },
 }
 local ly = -28
 for _, e in ipairs(KEY) do
@@ -541,6 +543,7 @@ for _, e in ipairs(KEY) do
   end
   ly = ly - 16
 end
+legend:SetHeight(-ly + 10) -- fits the key
 
 S.unlocked = false
 local SetUnlocked

@@ -3,7 +3,7 @@ local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local DISPEL, DISPEL_ORDER, ICON, TIMER_SIZE, THREAT, ThreatPctColor = ns.DISPEL, ns.DISPEL_ORDER, ns.ICON, ns.TIMER_SIZE, ns.THREAT, ns.ThreatPctColor
 local HotsMode, TimerStyle, Plain, Check, HOT_SET, inHots = ns.HotsMode, ns.TimerStyle, ns.Plain, ns.Check, ns.HOT_SET, ns.inHots
-local BuffAt, ShortOrExempt, IsPri = ns.BuffAt, ns.ShortOrExempt, ns.IsPri
+local BuffAt, ShortOrExempt, IsPri, inCC = ns.BuffAt, ns.ShortOrExempt, ns.IsPri, ns.inCC
 
 -- Two passes, so we never have to read who cast a buff (this client can hide that):
 --  1) "HELPFUL|PLAYER|RAID": the game itself returns only buffs YOU cast that can go on
@@ -56,6 +56,7 @@ end
 
 local function Scan(unit, log)
   local pri, mine, others, kinds = {}, {}, {}, {}
+  local cc -- { icon, exp, dur } of the first crowd control on the unit
   local function Add(list, icon, exp, dur) list[#list + 1] = { icon, exp, dur } end
   local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   local wantOthers = HotsMode() == "all"
@@ -101,17 +102,21 @@ local function Scan(unit, log)
   end)
   Pass("debuffs", function()
     for i = 1, 40 do
-      local kind
+      local kind, name, icon, dur, exp
       if getAura then
         local a = getAura(unit, i, "HARMFUL")
         if not a then break end
-        kind = a.dispelName
+        kind, name, icon, dur, exp = a.dispelName, a.name, a.icon, a.duration, a.expirationTime
       else
-        local n, _, _, k = UnitDebuff(unit, i)
+        local n, ic, _, k, d, ex = UnitDebuff(unit, i)
         if not n then break end
-        kind = k
+        kind, name, icon, dur, exp = k, n, ic, d, ex
       end
       if kind ~= nil and Plain(kind) and DISPEL[kind] then kinds[kind] = true end
+      if not cc and icon ~= nil and Check(function() return inCC(name) == true end, false) then
+        cc = { icon, exp, dur }
+        Note("debuffs", i, name, nil, dur, "SHOWN as crowd control")
+      end
       Note("debuffs", i, nil, nil, nil, "dispel type " .. ((kind == nil and "none") or (Plain(kind) and kind) or "SECRET"))
     end
   end)
@@ -120,7 +125,7 @@ local function Scan(unit, log)
   for _, e in ipairs(others) do pri[#pri + 1] = e end
   local icons, exps, durs = {}, {}, {}
   for k, e in ipairs(pri) do icons[k], exps[k], durs[k] = e[1], e[2], e[3] end
-  return icons, kinds, npri, exps, durs
+  return icons, kinds, npri, exps, durs, cc
 end
 
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
@@ -218,6 +223,26 @@ local function InitIcon(b, gold)
     b.timer:Show()
     b:SetDurationText(b.timer, TimerOptions())
   end
+end
+
+-- Crowd control: the spell's icon stretched over the whole health bar, faded to 65%, behind the
+-- name, with the clock swipe (clear, darkening as it runs out). coord = icon crop for the bar shape.
+local function InitCC(b, w, h, coord)
+  b:SetSize(w, h)
+  b:SetAlpha(0.65)
+  b:EnableMouse(false)
+  b.icon = b.icon or b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.icon:SetTexCoord(unpack(coord))
+  b:SetIcon(b.icon)
+  b.cd = b.cd or CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+  b.cd:SetAllPoints(b.icon)
+  b.cd:SetDrawEdge(false)
+  b.cd:SetHideCountdownNumbers(true)
+  b.cd:SetReverse(true)
+  b.cd:Show()
+  b:ClearDurationText()
+  b:SetDurationCooldown(b.cd)
 end
 
 local function InitDot(b, colorMap)
@@ -332,4 +357,4 @@ end
 -- exports
 ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
 ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
-ns.Group, ns.DropContainer, ns.HotRemaining = Group, DropContainer, HotRemaining
+ns.Group, ns.DropContainer, ns.HotRemaining, ns.InitCC = Group, DropContainer, HotRemaining, InitCC

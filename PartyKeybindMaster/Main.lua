@@ -52,8 +52,8 @@ function ns.Rebuild()
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     S.USE_CONTAINERS = false
     for _, row in ipairs(rows) do
-      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC)
-      row.iconC, row.dotC = nil, nil
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC)
+      row.iconC, row.dotC, row.ccC = nil, nil, nil
     end
   end
 end
@@ -86,6 +86,15 @@ function ns.Timers()
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
     if row.bar:IsShown() then row:UpdateForecast() end
+    local cc = row.cc -- drawn crowd control: clock swipe (TEST: a loop of -exp seconds)
+    if cc:IsShown() and cc.exp then
+      local exp, dur = cc.exp, cc.dur
+      cc.cd:SetShown(pcall(function()
+        if exp < 0 then cc.cd:SetCooldown(now - (now % -exp), -exp)
+        elseif dur and dur > 0 then cc.cd:SetCooldown(exp - dur, dur)
+        else error("no duration") end
+      end))
+    end
     for _, tex in ipairs(row.hots) do
       local left
       if tex.exp and tex:IsShown() then
