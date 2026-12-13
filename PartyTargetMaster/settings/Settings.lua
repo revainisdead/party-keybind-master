@@ -484,7 +484,7 @@ Choices(targetSec, {
 local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84, function() return ShowRows() or RaidOn() end)
 Choices(blizzSec, {
   { value = "both", art = "blizzBoth", label = "HIDE ALL", tip = "Hide the game's party frames and raid frames (and its raid manager tab) while this addon's frames show." },
-  { value = "party", art = "blizzParty", label = "HIDE PARTY", tip = "Hide only the game's party frames; keep its raid frames." },
+  { value = "party", art = "blizzParty", label = "RAID ONLY", tip = "Keep only the game's raid frames: its party frames are hidden." },
   { value = "keep", art = "blizzKeep", label = "KEEP", tip = "Keep the game's own frames. Switching back to KEEP needs a /reload to bring them back." },
 }, "blizzHide")
 
