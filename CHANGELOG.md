@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- HOW IT WORKS section first in the window (gold, foldable): "Tab through raid groups" in one line, plus
+  SET UP TARGET KEYS 1-5, a popup that explains /click PKM1-5, makes all 5 macros in one click, and has the
+  drag-to-bar tiles and keybind steps. The heading says whether target keys are ready. The old TARGET MACROS
+  section moved into that popup. SWITCH GROUP KEYS now sits right under TEST, above the look and size settings.
 - Probe is now DEBUG (orange): the title-bar button opens "DEBUG testing tools" (Client values, Auras, Heals,
   Low health); output headers and the copy window say PKM DEBUG. `/pkm debug` works like `/pkm probe`.
 - Settings window reworked: sections fold away (click a heading; remembered) and like settings sit together

@@ -19,7 +19,7 @@ local COLORS = {
   detail  = { 0.35, 0.90, 0.45 }, -- green
   pointer = { 1.00, 0.75, 0.20 }, -- amber
   keys    = { 0.75, 0.50, 1.00 }, -- purple
-  macros  = { 0.85, 0.85, 0.90 }, -- silver
+  intro   = { 1.00, 0.82, 0.00 }, -- gold: how it works + target keys
   box     = { 0.25, 0.85, 0.80 }, -- teal
   dispel  = { 1.00, 0.40, 0.80 }, -- pink
   raid    = { 1.00, 0.55, 0.30 }, -- orange
@@ -459,20 +459,56 @@ local function CreateTargetMacros()
   print("PKM: target macros ready. Drag them from the settings window onto your bar.")
 end
 
-local macroSec = Section("macros", "TARGET GROUP MEMBERS 1-5", 74, function() return true end)
-local makeBtn = Tile(macroSec, UI_W - 24, 40, "CREATE TARGET MACROS", nil,
-  "Makes 5 macros (PKM 1 - PKM 5). Each targets that member of your selected group. Then drag them onto your action bar and bind 1-5 to them.")
-makeBtn:SetPoint("TOPLEFT", 0, -22)
+-- Target keys setup: a popup that explains the /click PKM1-5 macros and makes them in one click
+local setup = CreateFrame("Frame", "PKMSetup", UIParent, "BasicFrameTemplateWithInset")
+setup:SetSize(UI_W + 40, 330)
+setup:SetPoint("CENTER")
+setup:SetFrameStrata("DIALOG")
+setup:SetToplevel(true)
+setup:SetMovable(true)
+setup:SetClampedToScreen(true)
+setup:EnableMouse(true)
+setup:RegisterForDrag("LeftButton")
+setup:SetScript("OnDragStart", setup.StartMoving)
+setup:SetScript("OnDragStop", setup.StopMovingOrSizing)
+setup:Hide()
+tinsert(UISpecialFrames, "PKMSetup")
+do
+  local t = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  t:SetPoint("TOP", 0, -6)
+  t:SetText("Target keys 1-5")
+end
+local SETUP_W = UI_W + 40 - 28
+local function Para(anchor, text, font, gap)
+  local fs = setup:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+  fs:SetPoint("TOPLEFT", anchor, anchor == setup and "TOPLEFT" or "BOTTOMLEFT", anchor == setup and 14 or 0, -(gap or 8))
+  fs:SetWidth(SETUP_W)
+  fs:SetJustifyH("LEFT")
+  fs:SetWordWrap(true)
+  fs:SetText(text)
+  return fs
+end
+local p1 = Para(setup, "PKM1 to PKM5 are hidden buttons. |cffffd100/click PKM1|r targets member 1 of the group "
+  .. "you're on, |cffffd100/click PKM2|r member 2, and so on. Your Next / Previous group keys switch the group, "
+  .. "so the same five keys reach everyone in the raid, like party frames.", nil, 32)
+local s1 = Para(p1, "|cffffd1001.|r Make the five macros (PKM 1 - PKM 5):", "GameFontNormal", 12)
+local makeBtn = Tile(setup, SETUP_W, 30, "CREATE ALL 5 MACROS", nil,
+  "Makes 5 macros, PKM 1 - PKM 5, each just /click PKM1 ... PKM5. Uses account macro slots, or character slots if those are full.")
+makeBtn:SetPoint("TOPLEFT", s1, "BOTTOMLEFT", 0, -6)
 makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
+local madeText = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+madeText:SetPoint("LEFT", makeBtn, "LEFT", 8, 0)
+madeText:SetText("|cff55ff55All 5 macros are ready.|r")
+local s2 = Para(makeBtn, "|cffffd1002.|r Drag each one onto your action bar:", "GameFontNormal", 12)
 local macroTiles = {}
 do
   local gap = 6
-  local w = (UI_W - 24 - gap * 4) / 5
+  local w = (SETUP_W - gap * 4) / 5
   for i = 1, 5 do
-    local t = Tile(macroSec, w, 40, "", nil, "Drag onto your action bar. Targets member " .. i .. " of the selected group.")
-    t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
+    local t = Tile(setup, w, 36, "", nil, "Drag onto your action bar. Targets member " .. i .. " of the selected group.")
+    t:SetPoint("TOPLEFT", s2, "BOTTOMLEFT", (i - 1) * (w + gap), -6)
     local ic = t:CreateTexture(nil, "ARTWORK")
-    ic:SetSize(28, 28)
+    ic:SetSize(26, 26)
     ic:SetPoint("CENTER")
     ic:SetTexture("Interface\\Icons\\" .. MACRO_ICON)
     ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -489,7 +525,31 @@ do
     t:SetScript("OnClick", Pick)
     macroTiles[i] = t
   end
-  macroSec.hint:SetText("|cff999999drag to your bar|r")
+end
+local s3 = Para(macroTiles[1], "|cffffd1003.|r Bind keys to those bar buttons (Esc > Options > Keybindings), "
+  .. "for example 1-5 or F1-F5.", "GameFontNormal", 12)
+Para(s3, "|cff999999Tip: |cffffd100/click PKM1|r|cff999999 can be the first line of any macro, e.g. "
+  .. "|cffffd100/click PKM1|r |cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows themselves are real "
+  .. "unit buttons too: click, @mouseover macros and Clique work on them.|r", nil, 10)
+
+-- How it works: the addon's big idea, first thing in the window. Folds away once you know it.
+local intro = Section("intro", "HOW IT WORKS", 112, function() return true end)
+do
+  local big = intro:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  big:SetPoint("TOPLEFT", 0, -22)
+  big:SetText("Tab through raid groups")
+  big:SetTextColor(1, 1, 1)
+  local txt = intro:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  txt:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -4)
+  txt:SetWidth(UI_W - 24)
+  txt:SetJustifyH("LEFT")
+  txt:SetWordWrap(true)
+  txt:SetText("Your group keys step through groups 1-8. Target keys 1-5 always hit members 1-5 of the group "
+    .. "you're on, so your party-style binds work in any raid.")
+  intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET KEYS 1-5", nil,
+    "How the /click PKM1-5 macros work, and one click to make all five.")
+  intro.setupBtn:SetPoint("TOPLEFT", 0, -82)
+  intro.setupBtn:SetScript("OnClick", function() setup:SetShown(not setup:IsShown()) end)
 end
 
 -- Box: size and position, both change the box live
@@ -515,8 +575,8 @@ local widthHint = boxSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"
 widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
 widthHint:SetText("width: wider = longer names")
 
--- Like settings together: try it, how it looks, what it shows, then keys
-local ORDER = { "test", "show", "box", "raid", "pointer", "detail", "dispel", "keys", "macros" }
+-- Like settings together: the big idea and its keys first, then try it, how it looks, what it shows
+local ORDER = { "intro", "test", "keys", "show", "box", "raid", "pointer", "detail", "dispel" }
 local function Layout()
   local y = -30
   local byKey = {}
@@ -619,10 +679,13 @@ UpdateUI = function()
   testBtn.sub:SetText(S.testing and "Fake groups loaded." or "Click to load fake raid groups.")
   local have = true
   for i = 1, 5 do have = have and HaveMacro(i) end
-  makeBtn:SetShown(not have)
-  Paint(makeBtn, COLORS.macros, true)
-  macroSec.hint:SetShown(have)
-  for _, t in ipairs(macroTiles) do t:SetShown(have); Paint(t, COLORS.macros, true); t.art:SetAlpha(1) end
+  Paint(makeBtn, COLORS.intro, not have)
+  makeBtn.label:SetShown(not have)
+  makeBtn:EnableMouse(not have)
+  madeText:SetShown(have)
+  for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
+  Paint(intro.setupBtn, COLORS.intro, not have)
+  intro.hint:SetText(have and "|cff55ff55target keys ready|r" or "|cffffaa33target keys not set up|r")
   sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
