@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Roles: tanks get Blizzard's tank shield before their name; healers get a thin blue mana strip over the
+  bottom of their health bar (live, like health). Role = what they picked (tank / healer / damage), else the
+  raid's Main Tank mark. Follows the Detail indicators. TEST RAID has tanks and healers to show it.
 - HEAL FORECAST is one see-through mint-green section (your HoTs + incoming heals, "are they safe?"), drawn
   as a single shaded layer so there is no seam; mint keeps it apart from hunter green.
 - Own-HoT forecast fixes: reads Forever tooltips worded "830 damage over 15 sec"; tracks members by their

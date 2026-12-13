@@ -86,6 +86,7 @@ function ns.Timers()
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
     if row.bar:IsShown() then row:UpdateForecast() end
+    row:UpdatePower()
     pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
     local cc = row.cc -- drawn crowd control: swipe or number (TEST: a loop of -exp seconds)
     if cc:IsShown() and cc.exp then
@@ -150,7 +151,7 @@ function ns.Timers()
 end
 
 local watch = CreateFrame("Frame")
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
@@ -203,7 +204,7 @@ local function RefreshInner()
       if fake then
         local e = fake[i]
         if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class
-          e = { UnitName("player"), select(2, UnitClass("player")), e[3], e[4], e[5], e[6], e[7] }
+          e = { UnitName("player"), select(2, UnitClass("player")), e[3], e[4], e[5], e[6], e[7], e[8], e[9] }
         end
         names[g][i] = e
       else names[g][i] = u and UnitName(u) end

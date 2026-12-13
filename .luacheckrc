@@ -7,6 +7,7 @@ globals = { "PKM_DB", "PKM_TestGroups", "SLASH_PKM1", "SlashCmdList", "UISpecial
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
+  "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax",
   "C_Seasons", "UnitIsDeadOrGhost", "UnitGUID", "CombatLogGetCurrentEventInfo", "GetSpellBonusHealing", "IsPlayerSpell",
   "IsSpellKnown", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
   "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",
