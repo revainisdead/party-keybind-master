@@ -7,6 +7,9 @@ local IndicatorsOn, HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.Indi
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC = ns.CC_SET, ns.InitCC
+-- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
+-- to peach / beige that way, so they get (almost) their true color.
+local LIGHTEN = { DRUID = 0.1, WARRIOR = 0 }
 local CC_H = 8 -- crowd control strip height: the middle of the 16px bar, health stays visible above and below
 
 -- Row class: one row's visuals on a unit button (the box rows and every raid frame cell are Rows):
@@ -321,7 +324,8 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.forecast:SetShown(fcOn)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
     self:UpdateForecast()
-    self.bar:SetStatusBarColor(c.r, c.g, c.b) -- the exact class color (names are white now, no need to lighten)
+    local w = LIGHTEN[class] or 0.4 -- class color blended toward white: soft, modern look
+    self.bar:SetStatusBarColor(c.r + (1 - c.r) * w, c.g + (1 - c.g) * w, c.b + (1 - c.b) * w)
     self.name:SetTextColor(1, 1, 1) -- white, with a dark shadow so it reads on bright bars and CC icons
     if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
     self:FitName(name)
