@@ -153,8 +153,8 @@ local function DetectContainers()
   if not C_Secrets then S.containerWhy = "no C_Secrets on this client"; return false end
   local ok, e = pcall(function()
     local f = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
-    f:SetUnit("none")
     f:Hide()
+    f:SetEnabled(false) -- an enabled container at "none" collects every unit's auras
   end)
   S.containerWhy = ok and "ok" or tostring(e)
   return ok
@@ -354,6 +354,9 @@ end
 
 local function NewContainer(parent, anchor, hdir)
   local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+  -- born enabled at unit "none", where it collects every unit's auras: off until Row:Bind gives it a unit
+  c:Hide()
+  c:SetEnabled(false)
   c:SetAllPoints(parent)
   c:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
   c:SetFlowLayoutMaximumLineSize(parent:GetWidth())

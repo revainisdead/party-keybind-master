@@ -577,11 +577,25 @@ function Row:Bind()
   if not self or not S.USE_CONTAINERS then return end
   local unit = self.slot:GetAttribute("unit")
   if S.testing or not unit then unit = "none" end
+  -- A container left enabled without a real unit collects EVERY unit's auras (enemies too), so:
+  -- no unit = disabled and hidden; a unit = enable first, then none -> unit, then hide/show so it
+  -- re-registers (the order EnjoyLoseControlForever uses). Our own record, not c:GetUnit().
   for _, c in ipairs({ self.iconC, self.dotC, self.ccC }) do
     if c then
-      if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end
-      c:SetShown(unit ~= "none")
-      c:SetEnabled(unit ~= "none")
+      if unit == "none" then
+        c:SetEnabled(false)
+        c:Hide()
+        c.ptmUnit = nil
+      elseif c.ptmUnit ~= unit then
+        c:SetEnabled(true)
+        c:SetUnit("none")
+        c:SetUnit(unit)
+        c:Hide()
+        c:Show()
+        c.ptmUnit = unit
+      else
+        c:UpdateAllAuras()
+      end
     end
   end
 end

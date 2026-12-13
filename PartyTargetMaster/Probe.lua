@@ -360,6 +360,32 @@ do
     Out("  -> Any ACCEPTED line means a low-health color can work. Paste this back.")
   end
 
+  -- Containers: which unit each row's aura containers follow (wrong unit = auras shown on the wrong row)
+  local function ProbeContainers()
+    Out("|cffff9933PTM DEBUG|r |cff88ccffcontainers|r" .. (InCombatLockdown() and ", IN COMBAT" or ""))
+    Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
+    Out("  in use: " .. tostring(S.USE_CONTAINERS) .. (S.containerWhy and (" (" .. S.containerWhy .. ")") or ""))
+    local function One(label, row)
+      local u = row.slot:GetAttribute("unit")
+      local parts = {}
+      for _, k in ipairs({ "iconC", "dotC", "ccC" }) do
+        local c = row[k]
+        if c then
+          local okU, gu = pcall(c.GetUnit, c)
+          local okE, en = pcall(c.IsEnabled, c)
+          parts[#parts + 1] = ("%s=%s/game:%s %s %s"):format(k:sub(1, -2), tostring(c.ptmUnit),
+            okU and tostring(gu) or "?", c:IsShown() and "shown" or "hidden", okE and (en and "on" or "off") or "?")
+        end
+      end
+      Out(("  %s unit=%s (%s): %s"):format(label, tostring(u), tostring(u and UnitName(u)),
+        #parts > 0 and table.concat(parts, ", ") or "no containers"))
+    end
+    for i, row in ipairs(ns.rows or {}) do One("row " .. i, row) end
+    local n = 0
+    for _, row in pairs(ns.cells or {}) do if row.iconC or row.dotC or row.ccC then n = n + 1 end end
+    Out("  raid cells with containers: " .. n)
+  end
+
   -- DEBUG button in the settings window's title bar: testing tools (the probes), no macros needed.
   -- Clearly labeled as debug so their chat/copy-window output is never mistaken for normal messages.
   do
@@ -368,6 +394,7 @@ do
       { "Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
       { "Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
       { "Low health", ProbeHealth, "Can a low-health color work in combat? Try a hurt target" },
+      { "Containers", ProbeContainers, "Which unit each row's debuff/HoT icons follow" },
     }
     local btn = CreateFrame("Button", nil, ui, "UIPanelButtonTemplate")
     btn:SetSize(52, 18)
@@ -417,6 +444,7 @@ do
     if cmd == "debug" then cmd = "probe" end -- /ptm debug ... = /ptm probe ...
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
     if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
+    if cmd == "probe" and arg:match("^containers") then return Copyable(ProbeContainers, "") end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window

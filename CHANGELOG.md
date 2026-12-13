@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: debuffs, crowd control and HoTs of one unit (even enemies, e.g. a warrior's Charge stun) showed on
+  every row. The game's icon lists collect every unit's auras until they're tied to a unit; they now start
+  switched off and are tied to their member properly. New DEBUG item: Containers (which unit each row follows).
 - Fixed: the inner dispel box showed on every row (blue / green / purple) with nothing to dispel, and was wider
   than the bar. It now hangs on the dispel dot itself: it shows only when the dot does, in the same color, and
   always fits the bar. New image Media/box.tga (restart the game once, not just /reload).
