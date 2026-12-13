@@ -9,8 +9,9 @@ local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Gro
 local CC_SET, InitCC = ns.CC_SET, ns.InitCC
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
-local LIGHTEN = { DRUID = 0.1, WARRIOR = 0 }
-local CC_H = 8 -- crowd control strip height: the middle of the 16px bar, health stays visible above and below
+local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15 } -- paladin: pinker, apart from priest white
+local CC_H = 7 -- crowd control strip: lower half of the bar; the name moves up into the top half while it shows
+local NAME_UP = 4 -- how far the name moves up while crowd-controlled
 
 -- Row class: one row's visuals on a unit button (the box rows and every raid frame cell are Rows):
 -- threat strip, health bar with heal forecast, name, HoT icons, dispel square, target outline.
@@ -47,7 +48,7 @@ function Row.New(slot)
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
   local cc = CreateFrame("Frame", nil, bar) -- a strip through the middle of the name area (width in Layout)
-  cc:SetPoint("LEFT", bar)
+  cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 1)
   cc:SetHeight(CC_H)
   cc:SetFrameLevel(slot:GetFrameLevel() + 3)
   local top = CreateFrame("Frame", nil, bar)
@@ -177,7 +178,7 @@ function Row:Layout()
     self.cc:SetTexCoord(unpack(self.ccCoord))
     self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
     self.name:ClearAllPoints()
-    self.name:SetPoint("LEFT", self.bar, "LEFT", 3, 0)
+    self.name:SetPoint("LEFT", self.bar, "LEFT", 3, self.ccShown and NAME_UP or 0)
     -- name area: fixed (about 6 letters) when icons follow it, so icons line up; BOX WIDTH adds room
     self.nameMax = HotsMode() == "off" and (w - 6) or (NAME_W + Extra())
     self.name:SetWidth(self.nameMax)
@@ -195,6 +196,7 @@ function Row:Build()
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
   DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
   self.iconC, self.dotC, self.ccC = nil, nil, nil
+  self.ccButtons = {}
   self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.top)
   self.iconClip:SetFrameLevel(self.top:GetFrameLevel() + 1)
   self.iconClip:SetClipsChildren(true) -- extra icons never spill onto the name
@@ -226,13 +228,36 @@ function Row:Build()
   if IndicatorsOn() then -- crowd control: one big faded icon behind the name
     local w, h, coord = self.ccW or self.bar:GetWidth(), CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
-    Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b) InitCC(b, w, h, coord) end)
+    Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
+      InitCC(b, w, h, coord)
+      if not b.pkmHooked then -- the game shows/hides this icon itself (even in combat): follow it
+        b.pkmHooked = true
+        b:HookScript("OnShow", function() self:UpdateCCSpot() end)
+        b:HookScript("OnHide", function() self:UpdateCCSpot() end)
+      end
+      self.ccButtons = self.ccButtons or {}
+      self.ccButtons[b] = true
+    end)
     self.ccC = c
   end
   self:Bind()
 end
 
 -- Point a self's containers at its unit (or nothing, in TEST mode / empty slot)
+-- Two stacked boxes while crowd-controlled: name in the top half, CC strip under it.
+-- Otherwise the name sits in the middle as usual.
+function Row:UpdateCCSpot()
+  local on = self.cc:IsShown()
+  for b in pairs(self.ccButtons or {}) do
+    local ok, v = pcall(b.IsVisible, b)
+    if ok and Plain(v) and v then on = true end
+  end
+  if on == self.ccShown then return end
+  self.ccShown = on
+  self.name:ClearAllPoints()
+  self.name:SetPoint("LEFT", self.bar, "LEFT", 3, on and NAME_UP or 0)
+end
+
 function Row:Bind()
   if not self or not S.USE_CONTAINERS then return end
   local unit = self.slot:GetAttribute("unit")
@@ -340,6 +365,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.cc:SetShown(ccOn and true or false)
   self.cc.exp, self.cc.dur = ccOn and cc[2] or nil, ccOn and cc[3] or nil
   if not ccOn then self.cc.cd:Hide() end
+  self:UpdateCCSpot()
   for k, tex in ipairs(self.hots) do
     if shown and mode ~= "off" and k <= maxn and hots and hots[k] ~= nil and pcall(tex.SetTexture, tex, hots[k]) then
       tex:Show()
