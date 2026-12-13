@@ -23,7 +23,7 @@ events:SetScript("OnEvent", function(_, event)
     PKM_DB.parts = {}
     for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PKM_DB.parts[k] = v end -- HEALER
   end
-  PKM_DB.collapsed = PKM_DB.collapsed or {}
+  PKM_DB.collapsed = {} -- every section starts open; folding lasts for this session
   PKM_DB.colors = PKM_DB.colors or {}
   ns.ApplyColors()
   PKM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)

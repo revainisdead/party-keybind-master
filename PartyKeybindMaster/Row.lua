@@ -419,6 +419,17 @@ function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
   local hl = BigDefOn()
   local care = PKM_DB and PKM_DB.dispel or {}
+  -- Building containers is the expensive part of a settings change (new game frames each time):
+  -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
+  local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),
+    tostring(GridMode()), math.floor(self.ccW or 0), math.floor(self.bar:GetWidth() + 0.5), math.floor(self.bar:GetHeight() + 0.5) }
+  for _, k in ipairs(ns.DISPEL_ORDER) do
+    local c = DISPEL[k]
+    sig[#sig + 1] = (care[k] and "1" or "0") .. string.format("%.2f,%.2f,%.2f", c[1], c[2], c[3])
+  end
+  sig = table.concat(sig, "|")
+  if sig == self.builtSig then return end
+  self.builtSig = sig
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = 1 } end
   DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC); DropContainer(self.boxC)

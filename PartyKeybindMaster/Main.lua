@@ -37,8 +37,9 @@ ApplyLayout()
 -- (Re)build every row's containers for the current settings. Cheap; runs on settings changes.
 local function BuildContainers()
   if not S.USE_CONTAINERS then return end
-  for _, row in ipairs(rows) do row:Build() end
-  for _, row in pairs(cells) do row:Build() end
+  -- only frames that are on screen; the others build when their mode is turned on (that's a settings change too)
+  if ShowBox() then for _, row in ipairs(rows) do row:Build() end end
+  if ns.RaidOn() then for _, row in pairs(cells) do row:Build() end end
 end
 
 -- If the container API misbehaves, fall back to the manual drawing instead of breaking the box
@@ -58,8 +59,8 @@ function ns.Rebuild()
     Report("aura containers failed, using fallback icons: " .. tostring(e))
     S.USE_CONTAINERS = false
     for _, row in ipairs(rows) do
-      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC)
-      row.iconC, row.dotC, row.ccC = nil, nil, nil
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC); pcall(DropContainer, row.boxC)
+      row.iconC, row.dotC, row.ccC, row.boxC, row.builtSig = nil, nil, nil, nil, nil
     end
   end
 end
