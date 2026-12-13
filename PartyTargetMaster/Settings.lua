@@ -450,7 +450,8 @@ Choices(blizzSec, {
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
-local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and DispelOn() end)
+-- Always there while rows show: with the Dispel dot off (e.g. TANK preset) it shows NONE, grayed out.
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, ShowRows)
 local myClassName, myClass = UnitClass("player")
 local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
 local function ClassSet()
@@ -930,8 +931,19 @@ UpdateUI = function()
     Paint(cap, COLORS.keys, S.waiting == which)
     cap.label:SetText(S.waiting == which and "press a key..." or PTM_DB[which])
   end
-  for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PTM_DB.dispel, t.preset.set())) end
-  for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PTM_DB.dispel[t.kind] == true) end
+  -- Dispel dot off in PRESETS (TANK, CLEAN): the section stays, showing NONE, grayed and unclickable
+  local dOn = DispelOn()
+  for _, t in ipairs(dispelSec.presets) do
+    Paint(t, COLORS.dispel, dOn and SameSet(PTM_DB.dispel, t.preset.set()) or (not dOn and not next(t.preset.set())))
+    t:EnableMouse(dOn)
+    t:SetAlpha(dOn and 1 or 0.45)
+  end
+  for _, t in ipairs(dispelSec.kinds) do
+    Paint(t, DISPEL[t.kind], dOn and PTM_DB.dispel[t.kind] == true)
+    t:EnableMouse(dOn)
+    t:SetAlpha(dOn and 1 or 0.45)
+  end
+  dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r")
   Paint(testBtn, COLORS.test, S.testing)
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end

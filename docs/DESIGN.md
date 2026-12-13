@@ -21,6 +21,8 @@ actually use. That is bad design and **PTM never does it.**
    Style only appears when a pointer is on; the color key only appears when the box has colors.
    That's for whole sections. A single setting inside a shown section is **grayed out and
    unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed.
+   Presets never add or remove sections: a section tied to a switch (DISPELS YOU CARE ABOUT and the
+   Dispel dot) stays where it is and grays out, showing NONE, while the switch is off.
 6. **Presets drive the individual switches, visibly.** When a few related on/off choices are
    worth keeping (dispel kinds), put presets on top and the individual switches right below.
    Clicking a preset flips the switches where you can see it; flipping a switch lights whichever

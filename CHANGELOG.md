@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- DISPELS YOU CARE ABOUT no longer disappears with the TANK (or CLEAN) preset: it stays in place, shows
+  NONE, and is grayed out while the Dispel dot is off. Your picks come back when the dot is on again.
 - Designer: every target marker style that sits beside the row also comes as a "(glow)" version, listed
   right under it (Arrow (glow), Chevrons (glow)...): the same shape with a soft glow behind it.
 - Settings: Size and Width are step sliders now (click a stop, drag along the line, or - / +), in a SIZE
