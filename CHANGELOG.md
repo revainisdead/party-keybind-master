@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Low health glow (new switch in PRESETS, on in Tank / Healer / Full): a pulsing red glow around anyone
+  under 25% health. Works with the health the game hides from addons: the game itself draws the answer,
+  no number is read. Color changeable in the COLOR KEY (TEST RAID: Dreg, Sneaky, Leafy show it).
 - New small TIMER STYLE section (foldable) under PRESETS: "HoT timers" and "CC timer" moved there. They are a
   matter of taste, not part of what a preset shows. Both tiles always show (the label says swipe or numbers); a tile is grayed out and unclickable while its
   feature (HoTs / crowd control) is off.

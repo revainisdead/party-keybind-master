@@ -89,10 +89,11 @@ end
 local OFF = { 0.15, 0.15, 0.15 }
 local TARGET_COLOR = { 0, 1, 0 } -- outline on your target
 local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast (mint)
+local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
 -- so everything that draws with them picks the new color up; PKM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
-  target = TARGET_COLOR, forecast = FORECAST_COLOR,
+  target = TARGET_COLOR, forecast = FORECAST_COLOR, danger = DANGER_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
   curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
 }
@@ -111,16 +112,16 @@ end
 --   pointerMark: box (default) / arrow
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
 -- flip a part yourself and no preset matches ("custom"). PKM_DB.parts holds the switches.
-local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef" }
+local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp" }
 local DETAIL_PRESETS = {
   { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
-    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false } },
+    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = false } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true } },
   { key = "healer", label = "HEALER", tip = "Everything a healer needs, with up to 3 of YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true } },
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers. Up to 5.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true, lowHp = true } },
 }
 local function Parts() return PKM_DB and PKM_DB.parts or DETAIL_PRESETS[3].parts end
 local function Part(k) return Parts()[k] end
@@ -131,6 +132,7 @@ local function CcOn() return Part("cc") == true end
 local function DispelOn() return Part("dispel") == true end
 local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
+local function LowHpOn() return Part("lowHp") == true end
 local function HotsMode() local h = Part("hots"); return (h == "mine" or h == "all") and h or "off" end
 local function HotsMax() return HotsMode() == "all" and 5 or 3 end
 local function AnyDetail() -- anything besides name and health (the color key shows then)
@@ -180,6 +182,7 @@ ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH
 ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, ICON, ICON_STEP
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
+ns.LowHpOn, ns.DANGER_COLOR = LowHpOn, DANGER_COLOR
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset

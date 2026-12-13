@@ -9,6 +9,8 @@ local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.Mana
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
+local LowHpOn = ns.LowHpOn
+local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
 local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15 } -- paladin: pinker, apart from priest white
@@ -193,6 +195,41 @@ function Row.New(slot)
   Edge("TOPLEFT", "BOTTOMLEFT", 2); Edge("TOPRIGHT", "BOTTOMRIGHT", 2)
   ring:Hide()
   row.ring = ring
+  -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
+  -- the answer (the Does It Die trick): an invisible bar LOW_STRETCH times the health bar's width,
+  -- right end on the health bar's right end, max = health (hidden), value = 25% of max health.
+  -- Its fill only reaches the visible window (the health bar, clipped) when 25% >= health; the glow
+  -- rides on the fill's end, so it slides in under 25% and sits off-window (clipped away) above.
+  local lowClip = CreateFrame("Frame", nil, slot)
+  lowClip:SetAllPoints(bar)
+  lowClip:SetClipsChildren(true)
+  lowClip:SetFrameLevel(slot:GetFrameLevel() + 7) -- over name and icons, under the target outline
+  local low = CreateFrame("StatusBar", nil, lowClip)
+  low:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+  low:GetStatusBarTexture():SetAlpha(0)
+  low:SetPoint("TOPRIGHT"); low:SetPoint("BOTTOMRIGHT")
+  local glow = CreateFrame("Frame", nil, low)
+  glow:SetPoint("TOPRIGHT", low:GetStatusBarTexture(), "TOPRIGHT")
+  glow:SetPoint("BOTTOMRIGHT", low:GetStatusBarTexture(), "BOTTOMRIGHT")
+  row.lowTex = {}
+  local function Glow(p1, p2, w, h, fade) -- solid 1px edge, or a soft band fading inward
+    local t = glow:CreateTexture(nil, "OVERLAY")
+    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t:SetPoint(p1); t:SetPoint(p2)
+    if w then t:SetWidth(w) else t:SetHeight(h) end
+    t.fade = fade
+    row.lowTex[#row.lowTex + 1] = t
+  end
+  Glow("TOPLEFT", "TOPRIGHT", nil, 1); Glow("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+  Glow("TOPLEFT", "BOTTOMLEFT", 1); Glow("TOPRIGHT", "BOTTOMRIGHT", 1)
+  Glow("TOPLEFT", "TOPRIGHT", nil, 5, "down"); Glow("BOTTOMLEFT", "BOTTOMRIGHT", nil, 5, "up")
+  local pulse = glow:CreateAnimationGroup()
+  pulse:SetLooping("BOUNCE")
+  local a = pulse:CreateAnimation("Alpha")
+  a:SetFromAlpha(1); a:SetToAlpha(0.45); a:SetDuration(0.6)
+  pulse:Play()
+  low:Hide()
+  row.low, row.lowGlow = low, glow
   return row
 end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -281,6 +318,17 @@ function Row:Layout()
     local tc, fc = ns.TARGET_COLOR, ns.FORECAST_COLOR -- colors from the color key
     for _, e in ipairs(self.ringEdges) do e:SetColorTexture(tc[1], tc[2], tc[3], 1) end
     self.fcShade:SetVertexColor(fc[1], fc[2], fc[3], 0.55)
+    self.low:SetWidth(w * LOW_STRETCH)
+    self.lowGlow:SetWidth(w)
+    local dc = ns.DANGER_COLOR
+    for _, t in ipairs(self.lowTex) do
+      if t.fade then
+        local solid, clear = CreateColor(dc[1], dc[2], dc[3], 0.7), CreateColor(dc[1], dc[2], dc[3], 0)
+        if t.fade == "down" then t:SetGradient("VERTICAL", clear, solid) else t:SetGradient("VERTICAL", solid, clear) end
+      else
+        t:SetVertexColor(dc[1], dc[2], dc[3], 1)
+      end
+    end
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
     -- a band from the middle of the square icon, so it fills the strip unsquashed
@@ -494,7 +542,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
-  if not shown then self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  if not shown then self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.fcShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
@@ -513,6 +561,13 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
     self:UpdateForecast()
     self:UpdatePower()
+    local dead = not fake and UnitIsDeadOrGhost(unit)
+    if not Plain(dead) then dead = false end
+    local lowOn = LowHpOn() and not dead and pcall(function()
+      self.low:SetMinMaxValues(0, hp) -- hp may be hidden: the bar takes it, Lua never compares it
+      self.low:SetValue(max * LOW_PCT)
+    end)
+    self.low:SetShown(lowOn and true or false)
     local w = LIGHTEN[class] or 0.4 -- class color blended toward white: soft, modern look
     self.bar:SetStatusBarColor(c.r + (1 - c.r) * w, c.g + (1 - c.g) * w, c.b + (1 - c.b) * w)
     self.name:SetTextColor(1, 1, 1) -- white, with a dark shadow so it reads on bright bars and CC icons

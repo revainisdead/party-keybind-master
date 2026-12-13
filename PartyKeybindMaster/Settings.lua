@@ -274,7 +274,7 @@ Choices(show, {
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
 -- Flip a switch yourself and no preset lights up any more: the heading says "custom".
-local detail = Section("detail", "PRESETS", 178, ShowRows)
+local detail = Section("detail", "PRESETS", 204, ShowRows)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS
@@ -305,6 +305,7 @@ local SWITCHES = {
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+  { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
 }
 -- Timer style: how things count down. A taste, not part of what a preset shows, so its own section.
 local TIMER_SWITCHES = {
@@ -633,6 +634,7 @@ local SLOTS = ns.COLOR_SLOTS
 local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
   { slot = "target", t = "Green outline = targeted" },
+  { slot = "danger", t = "Red pulsing glow = under 25% health" },
   { head = "Thin strip on left: threat on the mob" },
   { slot = "threatLow", t = "Gray: under 50%" },
   { slot = "threatYellow", t = "Yellow: 50-75%" },

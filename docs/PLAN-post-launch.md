@@ -1,6 +1,6 @@
 # Plan: After launch (support, rewards, content)
 
-**Status: planned.** Starts once the addon is live on CurseForge (see
+**Status: planned.** Donations: PayPal. Content packs: an idea for the future, not public. Starts once the addon is live on CurseForge (see
 [instructions/curseforge-release.md](instructions/curseforge-release.md)). License: **MIT** (`LICENSE`).
 
 Ground rules, from Blizzard's UI Add-On Development Policy (applies to WoW Forever):
@@ -15,13 +15,13 @@ Everything below stays inside those rules.
 
 ## 1. Donations: on CurseForge only, never in the game
 
-- Pick **one** platform: Ko-fi (no fees on one-off tips, simplest), GitHub Sponsors (0% fee, good for
-  developers), or Patreon (monthly, best if part 3 grows into regular content).
+- Platform: **PayPal** (decided). A PayPal.Me link or a PayPal donate button link; CurseForge's
+  donation field accepts PayPal directly.
 - Put the link in the **CurseForge project settings** (the donation field shows a button on the project page)
   and one line at the **end** of the CurseForge description: *"Free forever. If it saves your raid, you can
-  buy me a coffee: <link>"*.
+  donate via PayPal: <link>"*.
 - **Never** in the addon itself: no button, no message, no "/pkm donate". A test before each release:
-  `grep -ri "donat\|ko-fi\|patreon" PartyKeybindMaster/` must find nothing.
+  `grep -ri "donat\|paypal" PartyKeybindMaster/` must find nothing.
 - Optional: the same line in the GitHub README. A repo page isn't in the game, so it's within the rules; skip it
   if you'd rather keep it to CurseForge only.
 
@@ -40,6 +40,9 @@ Everything below stays inside those rules.
 - Later: the same workflow can also publish to Wago and WoWInterface (more reach, one secret each).
 
 ## 3. Content infusion: a reason to come back (the RestedXP / Zygor idea, done safely)
+
+**Internal idea only.** Not mentioned anywhere public (README, CurseForge page, changelog, in game)
+until it is actually built and shipped. No promises of future packs.
 
 **How they do it:** the addon is free and the *content* loading into it (leveling routes) is sold separately.
 Blizzard tolerates it but has never formally approved it, and it's debated again since the WoW Forever launch.
@@ -85,6 +88,5 @@ packs** are curated data sets that make the frames smarter for a specific place 
 
 ## Open decisions
 
-- Donation platform (Ko-fi / GitHub Sponsors / Patreon).
 - Packs inside the main addon vs a separate optional project.
 - First pack: which raid or dungeon.
