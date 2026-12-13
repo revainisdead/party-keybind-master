@@ -33,7 +33,7 @@ function Row.New(slot)
   local bar = CreateFrame("StatusBar", nil, slot)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
   -- layers, bottom to top: dark back (slot) < heal forecast < health fill (bar) < crowd control
-  -- icon (cc) < name and HoT icons (top) < target outline (ring)
+  -- icon over the name area (cc) < name and HoT icons (top) < target outline (ring)
   local back = slot:CreateTexture(nil, "BACKGROUND")
   back:SetAllPoints(bar)
   back:SetColorTexture(0.12, 0.12, 0.12, 1)
@@ -42,8 +42,9 @@ function Row.New(slot)
   fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
-  local cc = CreateFrame("Frame", nil, bar)
-  cc:SetAllPoints(bar)
+  local cc = CreateFrame("Frame", nil, bar) -- covers the name area only (sized in Layout)
+  cc:SetPoint("TOPLEFT", bar)
+  cc:SetPoint("BOTTOMLEFT", bar)
   cc:SetFrameLevel(slot:GetFrameLevel() + 3)
   local top = CreateFrame("Frame", nil, bar)
   top:SetAllPoints(bar)
@@ -161,8 +162,12 @@ function Row:Layout()
     self.bar:SetSize(w, 16)
     self.forecast:SetWidth(w) -- same scale as the health bar
     self.hotFc:SetWidth(w)
-    -- crowd control icon: cut a band from the middle of the square icon so it fills the bar unsquashed
-    local band = math.min(0.84, 0.84 * 16 / w)
+    -- crowd control icon: over the name area (bar start to where the name ends); a band from the
+    -- middle of the square icon, so it fills that space unsquashed
+    local nameEnd = 3 + (HotsMode() == "off" and (w - 6) or (NAME_W + Extra())) + 1
+    self.ccW = math.min(nameEnd, w)
+    self.ccFrame:SetWidth(self.ccW)
+    local band = math.min(0.84, 0.84 * 16 / self.ccW)
     self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
     self.cc:SetTexCoord(unpack(self.ccCoord))
     self.bar:SetPoint("LEFT", self.slot, "LEFT", on and 8 or 2, 0)
@@ -214,7 +219,7 @@ function Row:Build()
     self.dotC = c
   end
   if IndicatorsOn() then -- crowd control: one big faded icon behind the name
-    local w, h, coord = self.bar:GetWidth(), self.bar:GetHeight(), self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
+    local w, h, coord = self.ccW or self.bar:GetWidth(), self.bar:GetHeight(), self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
     Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b) InitCC(b, w, h, coord) end)
     self.ccC = c

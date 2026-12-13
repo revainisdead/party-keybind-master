@@ -4,7 +4,7 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, cycle, buttons, MINI_W, Extra, box = ns.Report, ns.cycle, ns.buttons, ns.MINI_W, ns.Extra, ns.box
 local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
 local names, Check, DetectContainers, DropContainer = ns.names, ns.Check, ns.DetectContainers, ns.DropContainer
-local UpdateMarker = ns.UpdateMarker
+local UpdateMarker, YouFirst, Plain = ns.UpdateMarker, ns.YouFirst, ns.Plain
 
 local function ApplyLayout()
   local bw = MINI_W + Extra()
@@ -154,11 +154,25 @@ local function RefreshInner()
   if S.testing then
     -- no real units: keys only move the on-screen highlight
   elseif IsInRaid() then
+    local you, mine, rname = YouFirst(), nil, {}
     for r = 1, GetNumGroupMembers() do
-      local _, _, g = GetRaidRosterInfo(r)
-      if g then table.insert(units[g], "raid" .. r) end
+      local u, nm, _, g = "raid" .. r, GetRaidRosterInfo(r)
+      if g then
+        rname[u] = nm
+        if you and UnitIsUnit(u, "player") then table.insert(units[g], 1, u); mine = g -- you first
+        else table.insert(units[g], u) end
+      end
     end
+    -- raid frames: your group's header lists you first too (by name; only changes out of combat)
+    local list = {}
+    for _, u in ipairs(mine and units[mine] or {}) do
+      local nm = rname[u]
+      if not (nm and Plain(nm)) then list = nil; break end
+      list[#list + 1] = nm
+    end
+    if ns.SortRaid then ns.SortRaid(list and mine, list and table.concat(list, ",")) end
   else
+    if ns.SortRaid then ns.SortRaid(nil) end
     units[1] = { "player" }
     for p = 1, GetNumSubgroupMembers() do table.insert(units[1], "party" .. p) end
   end

@@ -1,8 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- In a raid you are always member 1 of your own group (PKM1, the box and the RAID frames), like in a party.
+  With Grid2 on screen (GRID2 / BOTH) the raid's order is kept so the keys match Grid2's rows.
 - Crowd control: when a member is stunned, feared, sheeped, sapped, slept or charmed, the spell's icon
-  is stretched over their health bar at 65%, behind the name, with the clock swipe counting it down.
+  is stretched over the name area at 65%, behind the name, with the clock swipe counting it down.
   Only crowd control (explicit list, every rank); other debuffs never show. Follows the Detail indicators.
 - Code: split into files that share the addon namespace (Core, Spells, Auras, Secure, Row, Box, Marker,
   Raid, Main, Settings, Probe, Events); the only globals left are the saved variables and the slash command.

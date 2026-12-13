@@ -92,6 +92,9 @@ local function ForecastOn() return not PKM_DB or PKM_DB.forecast ~= false end
 local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
 local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
+-- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
+-- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PKM1-5 match Grid2's rows.
+local function YouFirst() return not PKM_DB or PKM_DB.show == "box" or PKM_DB.show == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
 -- RAID LAYOUT: members always stack top to bottom inside a group (a 5-man stack). "vertical"
@@ -120,4 +123,5 @@ ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM,
 ns.OFF, ns.Detail, ns.IndicatorsOn, ns.HotsMode = OFF, Detail, IndicatorsOn, HotsMode
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
 ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidVertical = RaidOn, ShowRows, MarkStyle, RaidVertical
+ns.YouFirst = YouFirst
 ns.PointerStyle, ns.names, ns.Plain, ns.Check = PointerStyle, names, Plain, Check

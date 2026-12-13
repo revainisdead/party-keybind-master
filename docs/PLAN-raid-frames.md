@@ -21,6 +21,9 @@ Two ways to use the addon:
 - **RAID LAYOUT: VERTICAL** (each group is a column) or **HORIZONTAL** (each group is a row).
 - SIZE & PLACE: the size -/+, the width -/+ and MOVE apply to whichever is shown, the box or the raid frames.
 - TEST RAID draws the fake raid in the raid frames too.
+- **You are member 1 of your own group** (box, PKM1-5 and raid frames), like in a party. Your group's
+  header switches to a name list (`sortMethod = NAMELIST`) with you first, out of combat. With Grid2
+  on screen the raid's index order is kept, so the keys match Grid2's rows.
 
 ## How it works
 

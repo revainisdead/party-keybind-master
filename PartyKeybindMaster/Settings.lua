@@ -595,7 +595,7 @@ UpdateUI = function()
   legend:SetShown(ShowRows() and IndicatorsOn())
   Layout()
 end
-function ns.Changed() ApplyLayout(); ns.Rebuild(); UpdateUI(); ns.Show() end
+function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show() end
 
 local function StopWaiting()
   S.waiting = nil

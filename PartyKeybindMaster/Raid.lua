@@ -137,6 +137,25 @@ do
     else raid:SetSize(8 * cw + 7 * RAID_GAP + 8, stackH + 8) end
   end
 
+  -- Your own group lists you first (by name list) when the addon draws the frames; every other
+  -- group (or all of them, with Grid2 on screen) keeps the raid's order. Out of combat only.
+  -- Attribute order matters: each change re-sorts, and no filter at all would show the whole raid.
+  function ns.SortRaid(ownG, nameList)
+    if InCombatLockdown() then return end
+    local function Set(h, k, v) if h:GetAttribute(k) ~= v then h:SetAttribute(k, v) end end
+    for g, h in ipairs(headers) do
+      if g == ownG and nameList then
+        Set(h, "nameList", nameList)
+        Set(h, "sortMethod", "NAMELIST")
+        Set(h, "groupFilter", nil)
+      else
+        Set(h, "groupFilter", tostring(g))
+        Set(h, "sortMethod", "INDEX")
+        Set(h, "nameList", nil)
+      end
+    end
+  end
+
   -- Pre-create every cell out of combat (5 per group), so nothing is built mid-fight
   function ns.PrepareRaid()
     if InCombatLockdown() then return end
