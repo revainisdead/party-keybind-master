@@ -338,7 +338,7 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   return tiles
 end
 detail.switches = BuildSwitches(detail, SWITCHES, -70)
-local timing = Section("timing", "TIMERS", 50, ShowRows)
+local timing = Section("timing", "TIMER STYLE", 50, ShowRows)
 timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
@@ -565,7 +565,7 @@ do
   txt:SetJustifyH("LEFT")
   txt:SetWordWrap(true)
   txt:SetText("Your group keys step through groups 1-8. Target macros 1-5 always hit members 1-5 of the group "
-    .. "you're on, so your party-style binds work in any raid.")
+    .. "you're on, so your party-style binds work in any dungeon and in any raid.")
   intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET MACROS 1-5", nil,
     "How the /click PKM1-5 macros work, and one click to make all five.")
   intro.setupBtn:SetPoint("TOPLEFT", 0, -82)

@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Unreleased]
-- New small TIMERS section (foldable) under PRESETS: "HoT timers" and "CC timer" moved there. They are a
+- New small TIMER STYLE section (foldable) under PRESETS: "HoT timers" and "CC timer" moved there. They are a
   matter of taste, not part of what a preset shows. Both tiles always show (the label says swipe or numbers); a tile is grayed out and unclickable while its
   feature (HoTs / crowd control) is off.
 - Custom colors: click any color in the COLOR KEY (target outline, threat stages, heal forecast, dispel kinds)
