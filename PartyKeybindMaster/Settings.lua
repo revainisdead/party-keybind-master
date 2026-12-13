@@ -296,16 +296,16 @@ end
 -- The switches: half-height tiles, two per line, each with a little swatch of what it draws
 local HOTS_NEXT = { off = "mine", mine = "all", all = "off" }
 local SWITCHES = {
-  { key = "threat", label = "THREAT STRIP", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
-  { key = "mana", label = "HEALER MANA", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
-  { key = "roles", label = "TANK SHIELD", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
-  { key = "cc", label = "CROWD CONTROL", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
-  { key = "dispel", label = "DISPEL DOT", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
-  { key = "forecast", label = "HEAL FORECAST", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
+  { key = "threat", label = "Threat strip", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
+  { key = "mana", label = "Healer mana", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
+  { key = "roles", label = "Tank shield", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
+  { key = "cc", label = "Crowd control", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
+  { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
+  { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
-  { key = "bigDef", label = "BIG DEFENSIVES FIRST", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
-  { key = "hotTimer", label = "HoT TIMERS", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch." },
-  { key = "ccTimer", label = "CC TIMER", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch." },
+  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+  { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch." },
+  { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch." },
 }
 detail.switches = {}
 do
@@ -333,9 +333,9 @@ do
   end
 end
 local function SwitchState(key) -- lit?, label
-  if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m:upper() end
-  if key == "hotTimer" then return HotsMode() ~= "off", "HoT TIMERS: " .. (TimerStyle() == "swipe" and "SWIPE" or "NUMBERS") end
-  if key == "ccTimer" then return CcOn(), "CC TIMER: " .. (CcTimerStyle() == "numbers" and "NUMBERS" or "SWIPE") end
+  if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
+  if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
+  if key == "ccTimer" then return CcOn(), "CC timer: " .. (CcTimerStyle() == "numbers" and "numbers" or "swipe") end
   return Part(key) == true, nil
 end
 
