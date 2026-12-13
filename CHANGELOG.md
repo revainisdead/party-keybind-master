@@ -2,9 +2,8 @@
 
 ## [Unreleased]
 - SWITCH GROUP KEYS has a "?" next to its heading: hover it for ideas on binding the group keys and the
-  target macros (1-5, or Alt-1 to Alt-5, or no keys at all: click / mouseover).
-- New one-line description (addon list, README): switch raid groups with one key, then target that
-  group's members your way: keybinds, clicks or mouseover.
+  target macros: a key / macro / member table (1 or Alt-1 = /click PTM1 = member 1 ...), or no keys at all.
+- New one-line description (addon list, README): "Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover."
 - Designer: "Side bar" is now just the bar; "Side bar (glow)" has its soft fade (the old Side bar look)
   instead of the generic glow.
 - Settings sections no longer fold (headings aren't clickable); the window shows everything at once.

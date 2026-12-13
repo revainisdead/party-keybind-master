@@ -1,6 +1,6 @@
 # Party Target Master
 
-**Switch raid groups with one key, then target that group's members your way: keybinds, clicks or mouseover.**
+**Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover.**
 
 A World of Warcraft addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested on
 Forever only; other WoW versions don't load it yet.

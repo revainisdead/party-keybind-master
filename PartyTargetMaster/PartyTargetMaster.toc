@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Party Target Master
-## Notes: Switch raid groups with one key, then target that group's members by key, click or mouseover. /ptm
+## Notes: Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover. /ptm
 ## Author: Zrash Forever
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon

@@ -284,7 +284,11 @@ local function HelpMark(s, head, lines)
     self.ring:SetAlpha(2)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(head)
-    for _, l in ipairs(lines) do GameTooltip:AddLine(l, 1, 1, 1, true) end
+    for _, l in ipairs(lines) do -- "text", { head = "gold heading" }, or { "left", "right" } (two columns)
+      if type(l) == "string" then GameTooltip:AddLine(l, 1, 1, 1, true)
+      elseif l.head then GameTooltip:AddLine(l.head, 1, 0.82, 0)
+      else GameTooltip:AddDoubleLine(l[1], l[2], 1, 1, 1, 1, 0.82, 0) end
+    end
     GameTooltip:Show()
   end)
   q:SetScript("OnLeave", function(self) self.ring:SetAlpha(1); GameTooltip:Hide() end)
@@ -554,14 +558,22 @@ end
 -- Keys: look like keycaps, click one then press the new key
 local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end)
 do -- "?" after the heading: ideas for binding the group keys and the target macros
-  local q = HelpMark(keys, "Ideas for your keys", {
-    "Group keys: any two keys your left hand reaches easily (e.g. Tab / Shift-Tab, or Q / E).",
+  local lines = {
+    { head = "1. Switch groups (the two keys below)" },
+    "Two keys your left hand reaches easily, e.g. Tab / Shift-Tab, or Q / E.",
     " ",
-    "Target macros PTM 1-5: a good idea is your 1-5 keys, so 1-5 target members 1-5 of the shown group.",
-    "Need 1-5 for spells? Alt-1 to Alt-5 (or F1-F5) work just as well.",
-    " ",
-    "No keys needed at all: you can also click the rows, or use @mouseover macros and Clique on them.",
-  })
+    { head = "2. Target the group's members (target macros)" },
+    "Bind each macro to a key. It always targets that member of the group you're on:",
+    { "|cff999999Key|r", "|cff999999Macro            Targets|r" },
+  }
+  for i = 1, 5 do
+    lines[#lines + 1] = { i .. "   or   Alt-" .. i, "/click PTM" .. i .. "     member " .. i }
+  end
+  lines[#lines + 1] = "Your 1-5 keys if they're free; Alt-1 to Alt-5 if your spells sit on 1-5."
+  lines[#lines + 1] = " "
+  lines[#lines + 1] = { head = "3. Or no keys at all" }
+  lines[#lines + 1] = "Click a row, or use @mouseover macros or Clique on the rows."
+  local q = HelpMark(keys, "Ideas for your keys", lines)
   keys.help = q
 end
 -- (shared state: ns.S)
