@@ -112,16 +112,17 @@ end
 --   pointerMark: box (default) / arrow
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
 -- flip a part yourself and no preset matches ("custom"). PKM_DB.parts holds the switches.
-local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText" }
+-- On/off parts (the PRESETS switches), plus hotsFrom ("mine"/"all", shown in OPTIONS) which FULL vs HEALER sets
+local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText", "hotsFrom" }
 local DETAIL_PRESETS = {
   { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
-    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = false, hpText = "off" } },
+    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = false, hpText = false, hotsFrom = "mine" } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = "off", bigDef = false, lowHp = true, hpText = "pct" } },
-  { key = "healer", label = "HEALER", tip = "Everything a healer needs, with up to 3 of YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "mine", bigDef = true, lowHp = true, hpText = "pct" } },
-  { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers. Up to 5.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = "all", bigDef = true, lowHp = true, hpText = "pct" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = true, hpText = true, hotsFrom = "mine" } },
+  { key = "healer", label = "HEALER", tip = "Everything a healer needs, with YOUR HoTs and shields.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, hotsFrom = "mine" } },
+  { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, hotsFrom = "all" } },
 }
 local function Parts() return PKM_DB and PKM_DB.parts or DETAIL_PRESETS[3].parts end
 local function Part(k) return Parts()[k] end
@@ -133,18 +134,22 @@ local function DispelOn() return Part("dispel") == true end
 local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
 local function LowHpOn() return Part("lowHp") == true end
-local function HpTextMode() local m = Part("hpText"); return (m == "pct" or m == "num") and m or "off" end
-local function HotsMode() local h = Part("hots"); return (h == "mine" or h == "all") and h or "off" end
-local function HotsMax() return HotsMode() == "all" and 5 or 3 end
+-- multi-choice options (OPTIONS section): health text style, whose HoTs, how many icons
+local function HpTextMode() if not Part("hpText") then return "off" end return PKM_DB and PKM_DB.hpStyle == "num" and "num" or "pct" end
+local function HotsMode() if not Part("hots") then return "off" end return Part("hotsFrom") == "all" and "all" or "mine" end
+local function HotsMax() local n = PKM_DB and tonumber(PKM_DB.maxHots) or 3; return math.max(1, math.min(MAX_ICON, n)) end
 local function AnyDetail() -- anything besides name and health (the color key shows then)
-  for _, k in ipairs(DETAIL_PARTS) do local v = Part(k); if v and v ~= "off" then return true end end
+  for _, k in ipairs(DETAIL_PARTS) do if k ~= "hotsFrom" and Part(k) then return true end end
   return false
 end
 local function MatchingPreset() -- the preset whose parts are exactly the current ones, or nil (custom)
   for _, p in ipairs(DETAIL_PRESETS) do
     local same = true
     local function N(v) if v == nil or v == "off" then return false end return v end -- unset = off
-    for _, k in ipairs(DETAIL_PARTS) do if N(p.parts[k]) ~= N(Part(k)) then same = false end end
+    for _, k in ipairs(DETAIL_PARTS) do
+      if k == "hotsFrom" and not Part("hots") then -- whose HoTs doesn't matter while HoTs are off
+      elseif N(p.parts[k]) ~= N(Part(k)) then same = false end
+    end
     if same then return p end
   end
 end

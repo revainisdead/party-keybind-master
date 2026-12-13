@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- PRESETS switches are on/off only. The multi-choice settings moved to OPTIONS (was TIMER STYLE): HoTs from
+  (mine / all), Max HoTs (1-5, new; default 3), HoT timers, CC timer, Health (% / number). Each is grayed out
+  while its part is off. HEALER vs FULL still differ by whose HoTs.
+- Fixed: "made by Zrash Forever" overlapped the version stamp; it now sits on its own line above it.
 - GRID: crowd control is a square icon in the bottom-right corner of the cell (full color; CC TIMER numbers
   sit on the icon). The health number moved up a little to clear it.
 - Health number on by default: % in Tank, Healer and Full (off in Clean).

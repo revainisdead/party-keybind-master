@@ -76,7 +76,7 @@ local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 stamp:SetPoint("BOTTOMRIGHT", -10, 6)
 stamp:SetText(version)
 local credit = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-credit:SetPoint("BOTTOMLEFT", 10, 6)
+credit:SetPoint("BOTTOMRIGHT", -10, 18) -- own line above the version stamp (they overlapped side by side)
 credit:SetText("made by Zrash Forever")
 ns.StampText = function()
   stamp:SetText(version .. "  |  icons: " .. (S.USE_CONTAINERS and "|cff55ff55game|r" or "|cffff5555addon|r"))
@@ -301,8 +301,6 @@ do
   caption:SetTextColor(0.8, 0.8, 0.8)
 end
 -- The switches: half-height tiles, two per line, each with a little swatch of what it draws
-local HOTS_NEXT = { off = "mine", mine = "all", all = "off" }
-local HPTEXT_NEXT = { off = "pct", pct = "num", num = "off" }
 local SWITCHES = {
   { key = "threat", label = "Threat strip", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
   { key = "mana", label = "Healer mana", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
@@ -310,15 +308,19 @@ local SWITCHES = {
   { key = "cc", label = "Crowd control", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
   { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
-  { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons: OFF, MINE (up to 3 of yours) or ALL (up to 5, other healers' too). Click to cycle." },
+  { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons after the name. Whose and how many: OPTIONS below." },
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
-  { key = "hpText", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar: OFF, % or NUMBER (12.3k). Click to cycle." },
+  { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
 }
--- Timer style: how things count down. A taste, not part of what a preset shows, so its own section.
+-- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
+-- grayed out while the part it belongs to is off.
 local TIMER_SWITCHES = {
+  { key = "hotsFrom", label = "HoTs from", c = { 0.35, 0.9, 0.45 }, tip = "Whose HoTs and shields show: only yours, or all healers'. Click to switch." },
+  { key = "maxHots", label = "Max HoTs", c = { 0.35, 0.9, 0.45 }, tip = "How many HoT icons at most: 1 to 5. Click to count up." },
   { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch. (Grayed out while HoTs are off in PRESETS.)" },
   { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch. (Grayed out while Crowd control is off in PRESETS.)" },
+  { key = "hpStyle", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health number as % or as the number (12.3k). Click to switch." },
 }
 local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local tiles = {}
@@ -335,8 +337,9 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
     t.label:ClearAllPoints()
     t.label:SetPoint("LEFT", 18, 0)
     t:SetScript("OnClick", function()
-      if sw.key == "hots" then PKM_DB.parts.hots = HOTS_NEXT[HotsMode()]
-      elseif sw.key == "hpText" then PKM_DB.parts.hpText = HPTEXT_NEXT[ns.HpTextMode()]
+      if sw.key == "hotsFrom" then PKM_DB.parts.hotsFrom = HotsMode() == "all" and "mine" or "all"
+      elseif sw.key == "maxHots" then PKM_DB.maxHots = ns.HotsMax() % ns.MAX_ICON + 1
+      elseif sw.key == "hpStyle" then PKM_DB.hpStyle = ns.HpTextMode() == "num" and "pct" or "num"
       elseif sw.key == "hotTimer" then PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
       elseif sw.key == "ccTimer" then PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
       else PKM_DB.parts[sw.key] = not Part(sw.key) end
@@ -348,14 +351,15 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   return tiles
 end
 detail.switches = BuildSwitches(detail, SWITCHES, -70)
-local timing = Section("timing", "TIMER STYLE", 50, ShowRows)
+local timing = Section("timing", "OPTIONS", 102, ShowRows)
 timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
-  if key == "hots" then local m = HotsMode(); return m ~= "off", "HoTs: " .. m end
-  if key == "hpText" then local m = ns.HpTextMode(); return m ~= "off", "Health: " .. (m == "pct" and "%" or m == "num" and "number" or "off") end
+  if key == "hotsFrom" then return HotsMode() ~= "off", "HoTs from: " .. (Part("hotsFrom") == "all" and "all" or "mine") end
+  if key == "maxHots" then return HotsMode() ~= "off", "Max HoTs: " .. ns.HotsMax() end
+  if key == "hpStyle" then return Part("hpText") and true or false, "Health: " .. ((PKM_DB and PKM_DB.hpStyle == "num") and "number" or "%") end
   if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
   if key == "ccTimer" then return CcOn(), "CC timer: " .. (CcTimerStyle() == "numbers" and "numbers" or "swipe") end
-  return Part(key) == true, nil
+  return Part(key) and true or false, nil
 end
 
 -- Raid frames: how the group stacks are arranged (RAID mode only)
@@ -627,7 +631,7 @@ local function Layout()
       s.outer:Hide()
     end
   end
-  ui:SetHeight(-y + 22) -- room under the last section for the version stamp
+  ui:SetHeight(-y + 34) -- room under the last section for the credit + version stamp lines
 end
 
 -- Color key, attached to the right; only shown when the box has colors to explain

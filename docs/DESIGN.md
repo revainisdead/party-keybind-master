@@ -29,8 +29,10 @@ actually use. That is bad design and **PKM never does it.**
    every section folds away by clicking its heading, so the window stays short as it grows.
    Detail follows rule 6: presets (Clean / Tank / Healer / Full) over half-height switches; when
    the switches match no preset, the heading says "custom" and nothing is lit.
-8. **No migrations before 1.0.** Until release, old saved settings are simply ignored.
-9. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
+8. **PRESETS switches are on/off only.** Anything with more than two states, or a matter of taste
+   (whose HoTs, how many, timer style, % or number), lives in OPTIONS, grayed out while its part is off.
+9. **No migrations before 1.0.** Until release, old saved settings are simply ignored.
+10. **Before adding a setting, ask:** can this be a sensible default instead? Can it fold into an
    existing mode? Would most players ever touch it? If the answer is default / yes / no, don't add it.
 
 ## Settings removed in the redesign (and where they went)
