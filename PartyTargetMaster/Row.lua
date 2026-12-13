@@ -518,6 +518,7 @@ function Row:Build()
       InitDot(b, colorMap, self.bar)
       self.boxButtons[b] = true
     end)
+    self.dotC = c
   end
   if CcOn() then -- crowd control: the faded icon strip under the name
     local grid = GridMode()
@@ -591,7 +592,8 @@ function Row:Bind()
   -- Row:CheckVis (each timer tick) re-binds when that changes. Same order as Grid2.
   local vis = unit ~= "none" and AuraVisible(unit)
   self.auraUnit, self.auraVis = unit, vis
-  for _, c in ipairs({ self.iconC, self.dotC, self.ccC }) do
+  for _, k in ipairs({ "iconC", "dotC", "ccC" }) do -- keys, not a list of frames: a nil must not end the loop
+    local c = self[k]
     if c then
       if vis then
         if c:GetUnit() ~= unit then c:SetUnit(unit) else c:UpdateAllAuras() end

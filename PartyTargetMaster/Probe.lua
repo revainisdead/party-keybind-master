@@ -374,7 +374,7 @@ do
         if c then
           local okU, gu = pcall(c.GetUnit, c)
           local okE, en = pcall(c.IsEnabled, c)
-          parts[#parts + 1] = ("%s=%s/game:%s %s %s"):format(k:sub(1, -2), tostring(c.ptmUnit),
+          parts[#parts + 1] = ("%s=%s/game:%s %s %s"):format(k:sub(1, -2), tostring(row.auraVis and row.auraUnit or "off"),
             okU and tostring(gu) or "?", c:IsShown() and "shown" or "hidden", okE and (en and "on" or "off") or "?")
         end
       end
@@ -388,9 +388,10 @@ do
       for b in pairs(row.boxButtons or {}) do
         n = n + 1
         local okV, v = pcall(b.IsVisible, b)
-        if okV and v then vis = vis + 1 end
+        if okV and issecretvalue and issecretvalue(v) then vis = "hidden from addons"
+        elseif okV and v and type(vis) == "number" then vis = vis + 1 end
       end
-      Out(("      dot buttons: %d made, %d visible; dot area %s"):format(n, vis, row.dotClip and (row.dotClip:IsVisible() and "visible" or "hidden") or "none"))
+      Out(("      dot buttons: %d made, %s visible; dot area %s"):format(n, tostring(vis), row.dotClip and (row.dotClip:IsVisible() and "visible" or "hidden") or "none"))
     end
     local n = 0
     for _, row in pairs(ns.cells or {}) do if row.iconC or row.dotC or row.ccC then n = n + 1 end end
