@@ -28,7 +28,7 @@ do
       tinsert(UISpecialFrames, "PKMCopyFrame")
       local t = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       t:SetPoint("TOP", 0, -6)
-      t:SetText("PKM probe  -  Ctrl+C to copy, Esc to close")
+      t:SetText("PKM DEBUG output (testing / bug reports)  -  Ctrl+C to copy, Esc to close")
       local sf = CreateFrame("ScrollFrame", nil, copyFrame, "UIPanelScrollFrameTemplate")
       sf:SetPoint("TOPLEFT", 12, -30)
       sf:SetPoint("BOTTOMRIGHT", -32, 10)
@@ -69,7 +69,7 @@ do
     end
     local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cff88ccffPKM probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
+    Out("|cffff9933PKM DEBUG|r |cff88ccffclient values|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     Has("issecretvalue exists", issecretvalue)
     Try("UnitHealth", function() return UnitHealth(unit) end)
@@ -128,7 +128,7 @@ do
     end
     local function Try(label, f, ...) local ok, v = pcall(f, ...); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cff88ccffPKM heals probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+    Out("|cffff9933PKM DEBUG|r |cff88ccffheals|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
       .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
 
@@ -296,7 +296,7 @@ do
     end
     local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cff88ccffPKM low-health probe|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+    Out("|cffff9933PKM DEBUG|r |cff88ccfflow health|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
       .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     Has("UnitHealthPercent", UnitHealthPercent)
@@ -360,33 +360,40 @@ do
     Out("  -> Any ACCEPTED line means a low-health color can work. Paste this back.")
   end
 
-  -- PROBE button in the settings window's title bar: a small menu runs each probe, no macros needed
+  -- DEBUG button in the settings window's title bar: testing tools (the probes), no macros needed.
+  -- Clearly labeled as debug so their chat/copy-window output is never mistaken for normal messages.
   do
     local items = {
-      { "Probe", Probe, "Which values this client hides from addons" },
-      { "Probe Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
-      { "Probe Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
-      { "Probe Low Health", ProbeHealth, "Can a low-health color work in combat? Try a hurt target" },
+      { "Client values", Probe, "Which values this client hides from addons" },
+      { "Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
+      { "Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
+      { "Low health", ProbeHealth, "Can a low-health color work in combat? Try a hurt target" },
     }
     local btn = CreateFrame("Button", nil, ui, "UIPanelButtonTemplate")
     btn:SetSize(52, 18)
     btn:SetPoint("TOPRIGHT", -26, -2)
-    btn:SetText("Probe")
+    btn:SetText("|cffff9933Debug|r")
     btn:SetNormalFontObject("GameFontNormalSmall")
     btn:SetHighlightFontObject("GameFontHighlightSmall")
     local menu = CreateFrame("Frame", nil, btn)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:SetPoint("TOPRIGHT", btn, "BOTTOMRIGHT", 0, -2)
-    menu:SetSize(130, #items * 20 + 6)
+    menu:SetSize(150, #items * 20 + 6 + 30)
     menu:EnableMouse(true)
     menu:Hide()
     local mbg = menu:CreateTexture(nil, "BACKGROUND")
     mbg:SetAllPoints()
     mbg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+    local head = menu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    head:SetPoint("TOPLEFT", 8, -6)
+    head:SetText("|cffff9933DEBUG|r  testing tools")
+    local sub = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    sub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
+    sub:SetText("output: copy it into bug reports")
     for k, it in ipairs(items) do
       local b = CreateFrame("Button", nil, menu)
-      b:SetSize(124, 20)
-      b:SetPoint("TOPLEFT", 3, -3 - (k - 1) * 20)
+      b:SetSize(144, 20)
+      b:SetPoint("TOPLEFT", 3, -33 - (k - 1) * 20)
       local hl = b:CreateTexture(nil, "HIGHLIGHT")
       hl:SetAllPoints()
       hl:SetColorTexture(1, 1, 1, 0.15)
@@ -407,6 +414,7 @@ do
   SlashCmdList.PKM = function(msg)
     msg = (msg or ""):lower()
     local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+    if cmd == "debug" then cmd = "probe" end -- /pkm debug ... = /pkm probe ...
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
     if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
@@ -414,7 +422,7 @@ do
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window
       print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
       print("  /pkm  - open / close settings")
-      print("  /pkm probe [unit]  - check which values this client hides from addons")
+      print("  /pkm debug (or probe) [unit]  - testing: which values this client hides from addons")
       print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
       print("  /pkm probe health [unit]  - can a low-health color work in combat")
