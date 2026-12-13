@@ -87,14 +87,14 @@ function Row.New(slot)
   -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
   local hf = CreateFrame("StatusBar", nil, fcClip)
   hf:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  hf:SetStatusBarColor(0.3, 1, 0.4, 0.6)
+  hf:SetStatusBarColor(0.7, 1, 0.7, 0.4)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   hf:Hide()
   row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
   fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  fc:SetStatusBarColor(0.3, 1, 0.4, 0.6) -- same green as the HoT part: one 'healing coming' section
+  fc:SetStatusBarColor(0.7, 1, 0.7, 0.4) -- same green as the HoT part: one 'healing coming' section
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()
