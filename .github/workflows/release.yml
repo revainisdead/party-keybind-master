@@ -21,6 +21,9 @@ jobs:
       - name: Lint (same Docker check as make check; a bad build never ships)
         run: scripts/check.sh
 
+      - name: Unit tests (same as make test)
+        run: scripts/test.sh
+
       - uses: BigWigsMods/packager@v2
         with:
           args: ${{ github.event_name == 'workflow_dispatch' && '-d' || '' }}
