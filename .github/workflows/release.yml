@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: write # lets the packager create the GitHub Release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # full history: the packager reads tags
 
@@ -32,3 +32,4 @@ jobs:
         with:
           name: package
           path: .release/*.zip
+          include-hidden-files: true # .release is a dot folder
