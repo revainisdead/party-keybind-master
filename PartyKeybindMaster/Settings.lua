@@ -536,7 +536,7 @@ local function Layout()
       s.outer:Hide()
     end
   end
-  ui:SetHeight(-y + 4)
+  ui:SetHeight(-y + 22) -- room under the last section for the version stamp
 end
 
 -- Color key, attached to the right; only shown when the box has colors to explain
