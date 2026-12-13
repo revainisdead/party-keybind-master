@@ -57,11 +57,11 @@ function Row.New(slot)
   row.ccFrame, row.top = cc, top
   -- drawn crowd control (TEST mode / clients without containers); in combat a container draws it
   row.cc = cc:CreateTexture(nil, "ARTWORK")
-  row.cc:SetPoint("TOPLEFT") -- right end set in Layout (room for the number box, CC TIMER: NUMBERS)
+  row.cc:SetPoint("BOTTOMRIGHT") -- left end set in Layout (room for the number box, CC TIMER: NUMBERS)
   row.cc:SetAlpha(0.65)
   row.ccNumBg = cc:CreateTexture(nil, "BACKGROUND")
-  row.ccNumBg:SetPoint("TOPRIGHT")
-  row.ccNumBg:SetPoint("BOTTOMRIGHT")
+  row.ccNumBg:SetPoint("TOPLEFT")
+  row.ccNumBg:SetPoint("BOTTOMLEFT")
   row.ccNumBg:SetWidth(CC_NUM_W)
   row.ccNumBg:SetColorTexture(0, 0, 0, 0.75)
   row.ccNumBg:Hide()
@@ -184,7 +184,7 @@ function Row:Layout()
     self.ccW = math.min(nameEnd, w)
     self.ccFrame:SetWidth(self.ccW)
     local numW = CcTimerStyle() == "numbers" and CC_NUM_W or 0
-    self.cc:SetPoint("BOTTOMRIGHT", -numW, 0)
+    self.cc:SetPoint("TOPLEFT", numW, 0)
     local band = math.min(0.84, 0.84 * CC_H / (self.ccW - numW))
     self.ccCoord = { 0.08, 0.92, 0.5 - band / 2, 0.5 + band / 2 }
     self.cc:SetTexCoord(unpack(self.ccCoord))

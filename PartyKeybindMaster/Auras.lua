@@ -227,22 +227,22 @@ end
 
 -- Crowd control: the spell's icon as a strip under the name, faded to 65%. CC TIMER: the clock
 -- swipe over it (clear, darkening as it runs out), or the icon a bit shorter with the seconds left
--- in a small dark box at its right end. coord = icon crop for the strip shape.
+-- in a small dark box at its left end. coord = icon crop for the strip shape.
 local function InitCC(b, w, h, coord, numbers, numW)
   b:SetSize(w, h)
   b:SetAlpha(1)
   b:EnableMouse(false)
   b.icon = b.icon or b:CreateTexture(nil, "ARTWORK")
   b.icon:ClearAllPoints()
-  b.icon:SetPoint("TOPLEFT")
-  b.icon:SetPoint("BOTTOMRIGHT", numbers and -numW or 0, 0)
+  b.icon:SetPoint("TOPLEFT", numbers and numW or 0, 0) -- number box on the left, icon after it
+  b.icon:SetPoint("BOTTOMRIGHT")
   b.icon:SetAlpha(0.65)
   b.icon:SetTexCoord(unpack(coord))
   b:SetIcon(b.icon)
   b.numBg = b.numBg or b:CreateTexture(nil, "BACKGROUND")
   b.numBg:ClearAllPoints()
-  b.numBg:SetPoint("TOPRIGHT")
-  b.numBg:SetPoint("BOTTOMRIGHT")
+  b.numBg:SetPoint("TOPLEFT")
+  b.numBg:SetPoint("BOTTOMLEFT")
   b.numBg:SetWidth(numW)
   b.numBg:SetColorTexture(0, 0, 0, 0.75)
   b.numBg:SetShown(numbers)

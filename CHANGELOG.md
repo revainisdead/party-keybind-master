@@ -4,7 +4,8 @@
 - Own-HoT forecast fixes: reads Forever tooltips worded "830 damage over 15 sec"; tracks members by their
   group unit instead of GUID (GUIDs can be hidden); Probe Heals now shows what's tracked and each tooltip match.
 - CC TIMER setting (Detail section, under HoT TIMERS): CLOCK SWIPE over the crowd-control strip (default),
-  or NUMBERS: the strip a bit shorter with the seconds left in a small dark box at its right end.
+  or NUMBERS: the strip a bit shorter with the seconds left in a small dark box at its left end.
+- TEST RAID: the "Me" slot shows your own name and class.
 - PROBE button in the /pkm window's title bar: a small menu runs Probe, Probe Auras, Probe Heals and the new
   Probe Low Health (also `/pkm probe health`), no macros needed. Output opens in the copy window.
 - Names are white with a dark shadow (reads better on the bars and over crowd-control icons).

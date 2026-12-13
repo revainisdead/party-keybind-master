@@ -200,7 +200,13 @@ local function RefreshInner()
     for i = 1, 5 do
       local u = units[g][i]
       cycle:SetAttribute("g" .. g .. "u" .. i, u)
-      if fake then names[g][i] = fake[i] else names[g][i] = u and UnitName(u) end
+      if fake then
+        local e = fake[i]
+        if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class
+          e = { UnitName("player"), select(2, UnitClass("player")), e[3], e[4], e[5], e[6], e[7] }
+        end
+        names[g][i] = e
+      else names[g][i] = u and UnitName(u) end
     end
   end
   local cur = cycle:GetAttribute("group") or 1
