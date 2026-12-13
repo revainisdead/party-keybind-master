@@ -87,14 +87,16 @@ function Row.New(slot)
   -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
   local hf = CreateFrame("StatusBar", nil, fcClip)
   hf:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  hf:SetStatusBarColor(0.7, 1, 0.7, 0.4)
+  -- solid: light green (0.7, 1, 0.7) at 40% over the dark back, pre-mixed. Two see-through bars
+  -- showed a line where they met (overlap = darker, gap = lighter); solid ones blend into one.
+  hf:SetStatusBarColor(0.35, 0.47, 0.35, 1)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   hf:Hide()
   row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
   fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  fc:SetStatusBarColor(0.7, 1, 0.7, 0.4) -- same green as the HoT part: one 'healing coming' section
+  fc:SetStatusBarColor(0.35, 0.47, 0.35, 1) -- same as the HoT part: one 'healing coming' section
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   fc:Hide()
@@ -295,8 +297,8 @@ function Row:UpdateForecast()
   if self.fcFrom ~= from then
     self.fcFrom = from
     self.forecast:ClearAllPoints()
-    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT")
-    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT")
+    self.forecast:SetPoint("TOPLEFT", from, "TOPRIGHT", -1, 0) -- 1px overlap: no gap line (solid, so no dark seam)
+    self.forecast:SetPoint("BOTTOMLEFT", from, "BOTTOMRIGHT", -1, 0)
   end
 end
 
