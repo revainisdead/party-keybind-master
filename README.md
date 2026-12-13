@@ -1,4 +1,4 @@
-## PARTY KEYBIND MASTER (PKM)
+## PARTY TARGET MASTER (PTM)
 
 # Goal: Keybind party groups in raid.
 
@@ -24,9 +24,9 @@ Description Helper:
     Keybinds to suggest:
     - 1: 
         /target party1  (pre-addon macro - only 1 group)
-        /click PKM1     (macro that lets addon do its job)
+        /click PTM1     (macro that lets addon do its job)
 
-    In game: /pkm -> "TARGET GROUP MEMBERS 1-5" -> CREATE TARGET MACROS,
+    In game: /ptm -> "TARGET GROUP MEMBERS 1-5" -> CREATE TARGET MACROS,
     then drag tiles 1-5 onto your action bar and bind your 1-5 keys to them.
 
 
@@ -40,10 +40,10 @@ Tech Reminder:
 
 | | |
 |---|---|
-| Addon folder | `PartyKeybindMaster/` (this is what ships) |
+| Addon folder | `PartyTargetMaster/` (this is what ships) |
 | Game flavor  | `_forever_` client, `## Interface: 16001` |
-| Saved vars   | `PKM_DB` |
-| Slash cmd    | `/pkm` |
+| Saved vars   | `PTM_DB` |
+| Slash cmd    | `/ptm` |
 
 ### Dev loop
 First time on a machine: `make docker-check` (Docker, Compose, make, rsync, WoW folder).

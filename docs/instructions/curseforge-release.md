@@ -11,7 +11,7 @@ git tag v1.0.0 && git push origin v1.0.0
         ▼
 GitHub Action "Release"
   1. lints the addon (scripts/check.sh, same as make check)
-  2. BigWigsMods/packager builds PartyKeybindMaster-v1.0.0.zip
+  2. BigWigsMods/packager builds PartyTargetMaster-v1.0.0.zip
      (fills in @project-version@, uses CHANGELOG.md as the release notes)
   3. uploads the zip to CurseForge and creates a GitHub Release with it
 ```
@@ -30,7 +30,7 @@ Plain pushes to `main` never upload anything.
 
 1. In the author portal: **Create Project** → game **World of Warcraft** → class **Addons**.
 2. Fill in:
-   - **Name:** Party Keybind Master
+   - **Name:** Party Target Master
    - **Summary:** something like *"Tab through raid groups: one key switches group, 1-5 target its
      members. Healer raid frames with HoTs, heal forecast, dispels, crowd control. WoW Forever."*
    - **Description:** can start from `README.md`.
@@ -59,7 +59,7 @@ gh secret set CF_API_KEY --repo revainisdead/party-keybind-master
 # paste the token when asked, Enter
 ```
 
-Add the Project ID to the TOC (`PartyKeybindMaster/PartyKeybindMaster.toc`), under `## Version`:
+Add the Project ID to the TOC (`PartyTargetMaster/PartyTargetMaster.toc`), under `## Version`:
 
 ```
 ## X-Curse-Project-ID: 123456
@@ -71,9 +71,9 @@ Add the Project ID to the TOC (`PartyKeybindMaster/PartyKeybindMaster.toc`), und
 
 1. GitHub → repo → **Actions** → **Release** → **Run workflow** (on `main`).
 2. When it finishes, open the run and download the **package** artifact
-   (`PartyKeybindMaster-<commit>-forever.zip`; a tagged build is named after the tag).
+   (`PartyTargetMaster-<commit>-forever.zip`; a tagged build is named after the tag).
 3. Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get one folder,
-   `PartyKeybindMaster`, with the `.lua` files and the `.toc` directly inside. `/reload` and check it loads.
+   `PartyTargetMaster`, with the `.lua` files and the `.toc` directly inside. `/reload` and check it loads.
 
 Or from the terminal: `gh workflow run release.yml` and then `gh run watch`.
 
@@ -107,7 +107,7 @@ it in the workflow.
 | Workflow fails at "Lint" | Same errors as `make check` locally. Fix them, then delete and re-push the tag: `git tag -d v1.0.0; git push origin :v1.0.0`. |
 | "No CurseForge project id" / nothing uploaded | `## X-Curse-Project-ID` missing from the TOC. |
 | 401 / 403 from CurseForge | Token wrong or revoked: generate a new one and run `gh secret set CF_API_KEY` again. |
-| Zip has a nested `PartyKeybindMaster/PartyKeybindMaster` folder | `.pkgmeta`'s `move-folders` line is wrong. |
+| Zip has a nested `PartyTargetMaster/PartyTargetMaster` folder | `.pkgmeta`'s `move-folders` line is wrong. |
 | File stuck "Under review" | First uploads are moderated by CurseForge. Wait. |
 
 ## Later (optional)

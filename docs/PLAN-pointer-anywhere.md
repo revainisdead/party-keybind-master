@@ -16,7 +16,7 @@ our party box or raid frames on screen. The addon then only:
 
 - WHAT YOU SEE already has **GRID2** (pointer only) and **BOTH** (box + pointer). The pointer
   (Marker.lua) finds frames only through `Grid2Frame.activatedFrames`, so it works with Grid2 only.
-- Target keys PKM1-5 don't care about frames at all: they target the cycle's group members by unit.
+- Target keys PTM1-5 don't care about frames at all: they target the cycle's group members by unit.
 
 ## What to build
 
@@ -45,7 +45,7 @@ Generic scan runs out of combat only (on roster change / settings change), cache
 Target key 3 must hit the **3rd frame they see** in the group, or the trick breaks. Our box sorts
 members; other frames sort their own way (by role, by name, by index).
 - Out of combat: read the found frames' screen positions, sort top-to-bottom (or left-to-right),
-  and set PKM1-5 to that order (same NAMELIST idea we use for our own raid frames).
+  and set PTM1-5 to that order (same NAMELIST idea we use for our own raid frames).
 - In combat the order can't change (secure), but frames don't reorder in combat either, except
   when someone joins/leaves. Then: re-sort right after combat, show a small "order off" hint until then.
 
@@ -68,5 +68,5 @@ members; other frames sort their own way (by role, by name, by index).
 
 1. Finder with the Grid2 + Blizzard adapters; Marker uses it.
 2. Rename GRID2 to POINTER ONLY, show "pointing at: ...".
-3. Order matching (PKM1-5 follow the visible order).
+3. Order matching (PTM1-5 follow the visible order).
 4. Generic adapter, then others on request.

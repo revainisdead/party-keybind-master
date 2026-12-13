@@ -82,7 +82,7 @@ the client allows it (Classic family). No other knobs.
 
 ## Steps
 
-0. **Probe** (extend `/pkm probe`): in combat on Forever, check whether these are readable:
+0. **Probe** (extend `/ptm probe`): in combat on Forever, check whether these are readable:
    own `UNIT_SPELLCAST_SUCCEEDED` spell ID and target, `GetSpellBonusHealing()`, aura `points`
    on your own HoT, `UnitGetIncomingHeals`, and `UnitGetDetailedHealPrediction` /
    `CreateUnitHealPredictionCalculator`. The answers decide how much of this plan is possible on Forever.

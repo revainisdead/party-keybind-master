@@ -1,16 +1,16 @@
--- Party Keybind Master: Secure (part of the addon; files share the "ns" table)
+-- Party Target Master: Secure (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 
-local cycle = CreateFrame("Button", "PKMNext", UIParent, "SecureHandlerClickTemplate")
+local cycle = CreateFrame("Button", "PTMNext", UIParent, "SecureHandlerClickTemplate")
 cycle:RegisterForClicks("AnyDown")
 
 local buttons = {}
 for i = 1, 5 do
-  local b = CreateFrame("Button", "PKM" .. i, UIParent, "SecureActionButtonTemplate")
+  local b = CreateFrame("Button", "PTM" .. i, UIParent, "SecureActionButtonTemplate")
   b:RegisterForClicks("AnyUp", "AnyDown")
   b:SetAttribute("type", "target")
-  b:SetAttribute("useOnKeyDown", false) -- lets a "/click PKM1" macro work
+  b:SetAttribute("useOnKeyDown", false) -- lets a "/click PTM1" macro work
   SecureHandlerSetFrameRef(cycle, "b" .. i, b)
   b:HookScript("PostClick", function()
     if S.testing then S.picked, S.pickedG = i, cycle:GetAttribute("group") or 1; ns.Show() end

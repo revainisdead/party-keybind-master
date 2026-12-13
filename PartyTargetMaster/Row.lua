@@ -1,4 +1,4 @@
--- Party Keybind Master: Row (part of the addon; files share the "ns" table)
+-- Party Target Master: Row (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, Extra, NAME_W, DISPEL, MAX_ICON = ns.Report, ns.Extra, ns.NAME_W, ns.DISPEL, ns.MAX_ICON
@@ -461,7 +461,7 @@ end
 function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
   local hl = BigDefOn()
-  local care = PKM_DB and PKM_DB.dispel or {}
+  local care = PTM_DB and PTM_DB.dispel or {}
   -- Building containers is the expensive part of a settings change (new game frames each time):
   -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
   local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),
@@ -639,7 +639,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     hots, npri = {}, 0
     local hl = BigDefOn()
     -- HoTs: MINE shows only the ones your class casts (big defensives first, from anyone, still show)
-    local owner, me = PKM_TestGroups.hotClass or {}, select(2, UnitClass("player"))
+    local owner, me = PTM_TestGroups.hotClass or {}, select(2, UnitClass("player"))
     local nMine = 0
     for _, h in ipairs(fake[4] or {}) do if hl and type(h) == "table" then npri = npri + 1; hots[npri] = h[1] end end
     for _, h in ipairs(fake[4] or {}) do

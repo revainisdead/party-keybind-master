@@ -1,4 +1,4 @@
--- Party Keybind Master: Auras (part of the addon; files share the "ns" table)
+-- Party Target Master: Auras (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local DISPEL, DISPEL_ORDER, ICON, TIMER_SIZE, THREAT, ThreatPctColor = ns.DISPEL, ns.DISPEL_ORDER, ns.ICON, ns.TIMER_SIZE, ns.THREAT, ns.ThreatPctColor
@@ -9,7 +9,7 @@ local BuffAt, ShortOrExempt, IsPri, inCC = ns.BuffAt, ns.ShortOrExempt, ns.IsPri
 --  1) "HELPFUL|PLAYER|RAID": the game itself returns only buffs YOU cast that can go on
 --     other players. HoTs and shields yes; racials and other self-only buffs no.
 --  2) "HELPFUL": everything, for priority buffs from anyone and (Full detail) others' HoTs.
--- log(pass, index, name, source, dur, verdict) is only used by /pkm probe auras.
+-- log(pass, index, name, source, dur, verdict) is only used by /ptm probe auras.
 -- In combat the game can refuse to hand secret auras to addons (it raises an error).
 -- Each pass runs on its own, so a refused pass doesn't take the others down, and a
 -- refused pass isn't retried until combat ends (no error spam, no wasted work).
@@ -132,7 +132,7 @@ end
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
 local function DotKind(kinds)
   if not kinds then return nil end
-  local care = PKM_DB and PKM_DB.dispel or {}
+  local care = PTM_DB and PTM_DB.dispel or {}
   for _, k in ipairs(DISPEL_ORDER) do
     if care[k] and kinds[k] then return k end
   end
@@ -370,7 +370,7 @@ end
 -- the tokens, so tracking is dropped then. The game won't say if a HoT is dispelled early.
 local HotRemaining -- (unit) -> remaining healing from your HoTs on that unit, or 0
 local HotAmount -- (spellID) -> total, seconds of its HoT part, from the tooltip
-local HotDebug -- () -> lines describing what's tracked (for /pkm probe heals)
+local HotDebug -- () -> lines describing what's tracked (for /ptm probe heals)
 do
   local mine = {} -- [group unit] = { [spell name] = { total, dur, exp } }
   local sentTo = {} -- [castGUID] = target name (from UNIT_SPELLCAST_SENT)

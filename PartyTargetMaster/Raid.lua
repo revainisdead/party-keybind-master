@@ -1,4 +1,4 @@
--- Party Keybind Master: Raid (part of the addon; files share the "ns" table)
+-- Party Target Master: Raid (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Row = ns.Row
@@ -14,7 +14,7 @@ local RaidOn, MarkStyle, RaidPerRow, names = ns.RaidOn, ns.MarkStyle, ns.RaidPer
 local raid -- the raid frames container (used by MOVE below)
 do
   local RAID_GAP = 6
-  raid = CreateFrame("Frame", "PKMRaid", UIParent)
+  raid = CreateFrame("Frame", "PTMRaid", UIParent)
   raid:SetSize(100, 100)
   raid:SetPoint("CENTER", 0, -120)
   raid:SetMovable(true)
@@ -42,7 +42,7 @@ do
     if S.USE_CONTAINERS then pcall(row.Build, row) end
   end
   for g = 1, 8 do
-    local h = CreateFrame("Frame", "PKMRaidGroup" .. g, raid, "SecureGroupHeaderTemplate")
+    local h = CreateFrame("Frame", "PTMRaidGroup" .. g, raid, "SecureGroupHeaderTemplate")
     h:SetAttribute("template", "SecureUnitButtonTemplate")
     h:SetAttribute("groupFilter", tostring(g))
     h:SetAttribute("showRaid", true)
@@ -60,9 +60,9 @@ do
       self:SetWidth(self:GetParent():GetAttribute("cellW") or 122)
       self:SetHeight(self:GetParent():GetAttribute("cellH") or 20)
       self:SetAttribute("*type1", "target")
-      self:GetParent():CallMethod("PKMInitCell", self:GetName())
+      self:GetParent():CallMethod("PTMInitCell", self:GetName())
     ]])
-    h.PKMInitCell = function(_, name) InitCell(_G[name]) end
+    h.PTMInitCell = function(_, name) InitCell(_G[name]) end
     h:Show()
     headers[g] = h
   end
@@ -131,8 +131,8 @@ do
     end
     if InCombatLockdown() then return end
     ns.EnsurePos(raid, "raidPos") -- before the scale/size change
-    raid:SetScale(PKM_DB and PKM_DB.scale or 1)
-    ns.PlacePos(raid, PKM_DB and PKM_DB.raidPos)
+    raid:SetScale(PTM_DB and PTM_DB.scale or 1)
+    ns.PlacePos(raid, PTM_DB and PTM_DB.raidPos)
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
       h:SetAttribute("cellH", CellH())

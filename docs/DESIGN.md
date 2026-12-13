@@ -3,7 +3,7 @@
 ## Settings: few, visible, felt
 
 Lots of addons give the user every setting imaginable, and maybe 1 in 10 is one they'd
-actually use. That is bad design and **PKM never does it.**
+actually use. That is bad design and **PTM never does it.**
 
 1. **Modes, not toggles.** Offer a few clearly different ways to use the addon
    ("Box", "Pointer", "Both"; "Clean", "Healer", "Full") instead of a dozen switches that

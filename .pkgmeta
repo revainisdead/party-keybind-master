@@ -1,5 +1,5 @@
 # BigWigsMods/packager settings (see docs/instructions/curseforge-release.md)
-package-as: PartyKeybindMaster
+package-as: PartyTargetMaster
 
 # Uploaded as each release's changelog on CurseForge (instead of the commit list).
 manual-changelog:
@@ -8,7 +8,7 @@ manual-changelog:
 
 # The addon lives in a subfolder; lift it to the zip root (no repo restructure needed).
 move-folders:
-  PartyKeybindMaster/PartyKeybindMaster: PartyKeybindMaster
+  PartyTargetMaster/PartyTargetMaster: PartyTargetMaster
 
 # Dev-only files stay out of the release zip.
 ignore:

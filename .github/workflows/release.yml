@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.0 (or v1.0.0-beta1) -> lint, build PartyKeybindMaster-v1.0.0.zip, upload it to
+# Push a tag like v1.0.0 (or v1.0.0-beta1) -> lint, build PartyTargetMaster-v1.0.0.zip, upload it to
 # CurseForge (project ID from X-Curse-Project-ID in the TOC, token from the CF_API_KEY secret) and
 # create a GitHub Release. "Run workflow" by hand = dry run: builds the zip, uploads nothing.
 on:

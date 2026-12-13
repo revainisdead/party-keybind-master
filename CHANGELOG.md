@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Renamed: **Party Target Master** (PTM). Target macros are now `/click PTM1` ... `/click PTM5`, settings `/ptm`.
+  Saved settings start fresh (pre-release). Old `/click PKM` macros need recreating (HOW IT WORKS > SET UP
+  TARGET MACROS > CREATE ALL 5 MACROS).
+- New original icon (five party rows + the target arrow), in the addon list and on the minimap button.
+- Minimap button sits on top of the map's edge and can be dragged around it (position remembered).
 - Designer: a new small window (button in the settings title bar) to pick how things look. First up, the
   TARGET MARKER style, with a live preview: Arrow (default), Chevrons, Triangle, Dot, Side bar, Brackets,
   Glow, Two-tone arrow. New files: Designer.lua, Styles/Sample.lua (restart the game once, not just /reload).
@@ -61,11 +66,11 @@
 - Custom colors: click any color in the COLOR KEY (target outline, threat stages, heal forecast, dispel kinds)
   and pick from a palette; it changes everywhere right away and is remembered. DEFAULTS puts them all back.
 - HOW IT WORKS section first in the window (gold, foldable): "Tab through raid groups" in one line, plus
-  SET UP TARGET MACROS 1-5, a popup that explains /click PKM1-5, makes all 5 macros in one click, and has the
+  SET UP TARGET MACROS 1-5, a popup that explains /click PTM1-5, makes all 5 macros in one click, and has the
   drag-to-bar tiles and keybind steps. The heading says whether target macros are ready. The old TARGET MACROS
   section moved into that popup. SWITCH GROUP KEYS now sits right under TEST, above the look and size settings.
 - Probe is now DEBUG (orange): the title-bar button opens "DEBUG testing tools" (Client values, Auras, Heals,
-  Low health); output headers and the copy window say PKM DEBUG. `/pkm debug` works like `/pkm probe`.
+  Low health); output headers and the copy window say PTM DEBUG. `/ptm debug` works like `/ptm probe`.
 - Settings window reworked: sections fold away (click a heading; remembered) and like settings sit together
   (test, how it looks, what it shows, keys). HOW MUCH DETAIL (now PRESETS) is presets CLEAN / TANK / HEALER / FULL on top
   of half-height switches (threat, healer mana, tank shield, crowd control, dispel dot, heal forecast, HoTs
@@ -84,12 +89,12 @@
 - CC TIMER setting (Detail section, under HoT TIMERS): CLOCK SWIPE over the crowd-control strip (default),
   or NUMBERS: the strip a bit shorter with the seconds left in a small dark box at its left end.
 - TEST RAID: the "Me" slot shows your own name and class.
-- PROBE button in the /pkm window's title bar: a small menu runs Probe, Probe Auras, Probe Heals and the new
-  Probe Low Health (also `/pkm probe health`), no macros needed. Output opens in the copy window.
+- PROBE button in the /ptm window's title bar: a small menu runs Probe, Probe Auras, Probe Heals and the new
+  Probe Low Health (also `/ptm probe health`), no macros needed. Output opens in the copy window.
 - Names are white with a dark shadow (reads better on the bars and over crowd-control icons).
 - Health bars: druid, warrior and paladin keep (almost) their true class color (orange, brown, pink); other
   classes stay lightened 40% toward white.
-- In a raid you are always member 1 of your own group (PKM1, the box and the RAID frames), like in a party.
+- In a raid you are always member 1 of your own group (PTM1, the box and the RAID frames), like in a party.
   With Grid2 on screen (GRID2 / BOTH) the raid's order is kept so the keys match Grid2's rows.
 - Crowd control: when a member is stunned, feared, sheeped, sapped, slept or charmed, the spell's icon
   is a strip in the lower half of the name area at 65%; the name moves up above it (two stacked boxes) and back when it ends, with the clock swipe counting it down.
@@ -105,14 +110,14 @@
   RAID LAYOUT, gold box or arrow on the selected group, TEST preview, MOVE.
 - Selected-group marker is gold everywhere (green means "your target"). POINTER tile renamed GRID2.
 - HEAL FORECAST (experimental, Detail section): green after the health bar = healing on its way, from
-  the game's incoming-heals value. `/pkm probe heals` checks what this client exposes.
+  the game's incoming-heals value. `/ptm probe heals` checks what this client exposes.
 - HoT icons line up in one column: names are cut to about 6 letters (no "..."). New BOX WIDTH -/+
   (Box size & place) stretches the box and health bars so longer names fit.
 - No gold frame on icons; the priority toggle is now BIG DEFENSIVES FIRST (first slot only).
 - HoT TIMERS setting (Detail section): NUMBERS or CLOCK SWIPE (the default UI's dark sweep).
   Numbers are plain again ("12", not "12s").
 - Threat strip by threat % on the mob: gray under 50, yellow 50+, orange 75+ (about to turn), red 100+.
-- Game client detection: the /pkm window shows a badge (WoW Forever, Retail, Classic, SoD, Hardcore,
+- Game client detection: the /ptm window shows a badge (WoW Forever, Retail, Classic, SoD, Hardcore,
   Anniversary, TBC, Wrath, Cata, Mists). Green = tested there, amber = untested; probe output names it too.
 - HoT and priority icons in combat: matched by explicit all-rank spell IDs (as Grid2 does) instead of
   Blizzard's RAID_IN_COMBAT category, which dropped Classic HoTs as soon as combat started.
@@ -127,7 +132,7 @@
 - Priority buffs (BoP, Divine Shield, Ice Block, Shield Wall, Pain Suppression, ...) show in the first
   icon slot with a gold frame, from anyone, any duration. Toggle: Detail → HIGHLIGHT PRIORITY BUFFS
   (shown for Healer/Full, on by default). Own list, matched by name.
-- Target macros: CREATE TARGET MACROS makes "PKM 1"-"PKM 5" (/click PKM1-5) in one click (account
+- Target macros: CREATE TARGET MACROS makes "PTM 1"-"PTM 5" (/click PTM1-5) in one click (account
   macros, or per-character if full); then drag the 1-5 tiles from settings onto your bar.
 - HoT icons: "yours" now comes from the game's own HELPFUL|PLAYER|RAID filter, so they show even when
   the client hides who cast a buff; self-only buffs (racials) no longer take icon slots.
@@ -135,13 +140,13 @@
   shows other healers' HoTs and shields only, not random short buffs.
 - Countdown seconds on every HoT icon; turns yellow at 6s and red at 3s. Test raid icons tick too.
 - Earth Shield shows even though it lasts minutes; long timers read as "9m".
-- /pkm probe and /pkm probe auras open a copy window (Ctrl+C), since chat can't be copied.
+- /ptm probe and /ptm probe auras open a copy window (Ctrl+C), since chat can't be copied.
 - Described as a WoW Forever addon (TOC notes, README).
 - Icons, countdowns and the dispel dot are drawn by Blizzard aura containers (like Grid2), so they
   keep working in combat when the client hides aura data. Game filters pick the buffs:
   BIG/EXTERNAL_DEFENSIVE (gold), PLAYER+RAID_IN_COMBAT (yours), !PLAYER (Full). TEST mode and
   clients without containers keep the manual drawing.
-- /pkm probe auras: shows each buff and why the box shows or skips it.
+- /ptm probe auras: shows each buff and why the box shows or skips it.
 - "What you see" order: Both, Box, Pointer.
 - TEST RAID: big red full-width button at the top of settings; box header shows TEST while on.
 - Dispels you care about: ALL / MY CLASS / NONE presets that visibly set four kind toggles
@@ -150,7 +155,7 @@
 
 ## 0.1.0 – pre-release (local only)
 - Cycle raid groups up/down with secure keybinds (default `` ` `` / `` SHIFT-` ``).
-- `PKM1`–`PKM5` secure buttons target the current group's members (`/click PKM1`).
+- `PTM1`–`PTM5` secure buttons target the current group's members (`/click PTM1`).
 - Mini box: class-colored health, threat strip, dispel dot, HoT icons.
 - Optional Grid2 box/arrow marker on the selected group.
-- TEST mode with fake raid data, settings window (`/pkm`), minimap button.
+- TEST mode with fake raid data, settings window (`/ptm`), minimap button.

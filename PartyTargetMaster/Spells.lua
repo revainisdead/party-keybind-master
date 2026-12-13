@@ -1,4 +1,4 @@
--- Party Keybind Master: Spells (part of the addon; files share the "ns" table)
+-- Party Target Master: Spells (part of the addon; files share the "ns" table)
 local _, ns = ...
 local Plain, Check = ns.Plain, ns.Check
 

@@ -39,21 +39,21 @@ fallback path, and on Classic-family clients the manual scan isn't blocked, so i
 Every `WOW_PROJECT_*` constant and `Enum.SeasonID` value is nil-guarded, since not all clients define them all.
 
 **Shown:**
-- A badge in the top-left corner of the `/pkm` window: green = tested on this client,
+- A badge in the top-left corner of the `/ptm` window: green = tested on this client,
   amber = untested ("may have bugs, please report").
-- Also on the `/pkm probe` first line, so pasted bug reports always say which client.
+- Also on the `/ptm probe` first line, so pasted bug reports always say which client.
 
 ## Steps
 
 1. ✅ Detect the client and show the badge (green = tested, amber = untested).
 2. **Retail test pass** (`make dev WOW_FLAVOR=_retail_`; tick "Load out of date AddOns"):
-   box, group cycling, PKM1-5, macros, containers, the HoT list (retail spell IDs are already in `HOT_IDS`).
+   box, group cycling, PTM1-5, macros, containers, the HoT list (retail spell IDs are already in `HOT_IDS`).
 3. **Classic Era / SoD / Anniversary test pass** (`WOW_FLAVOR=_classic_era_`, or `_anniversary_`):
    confirm the manual scan path works in combat, `UnitBuff` fallback, `GetSpellInfo` names,
    and the settings window (template names differ on old clients).
 4. **TOC per client.** When a client passes its test, add its interface number, either as one
    line, e.g. `## Interface: 16001, 120001, 11507`, or with per-client TOC files
-   (`PartyKeybindMaster_Mainline.toc`, `_Vanilla.toc`, ...). Don't add a client before it's been tested.
+   (`PartyTargetMaster_Mainline.toc`, `_Vanilla.toc`, ...). Don't add a client before it's been tested.
 5. Mark the client as tested in `TESTED` (in the Lua) so its badge turns green.
 6. **CurseForge**: the packager reads every TOC and tags the upload for those game versions
    (see `PLAN-curseforge.md`). Update its "Scope" section from "Forever only".

@@ -1,4 +1,4 @@
--- Party Keybind Master: Settings (part of the addon; files share the "ns" table)
+-- Party Target Master: Settings (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.GAME, ns.GAME_BUILD, ns.GAME_TESTED, ns.GameLabel, ns.WIDTHS
@@ -9,7 +9,7 @@ local DETAIL_PRESETS = ns.DETAIL_PRESETS
 local ShowRows, PointerStyle, ApplyLayout, raid, Refresh = ns.ShowRows, ns.PointerStyle, ns.ApplyLayout, ns.raid, ns.Refresh
 local CcTimerStyle = ns.CcTimerStyle
 
--- ==================== Settings window (/pkm) ====================
+-- ==================== Settings window (/ptm) ====================
 -- Rule: a few clear choices, each one visibly changes the screen right away.
 -- Every section has its own color and every choice is a little picture of what it does.
 -- See docs/DESIGN.md before adding anything here.
@@ -27,7 +27,7 @@ local COLORS = {
   test    = { 1.00, 0.25, 0.25 }, -- red
 }
 local UI_W = 300
-local ui = CreateFrame("Frame", "PKMWindow", UIParent, "BasicFrameTemplateWithInset")
+local ui = CreateFrame("Frame", "PTMWindow", UIParent, "BasicFrameTemplateWithInset")
 ui:SetSize(UI_W * 2 - 12, 400) -- two columns, each UI_W wide (sections keep their size)
 ui:SetPoint("CENTER")
 ui:SetFrameStrata("DIALOG")
@@ -38,10 +38,10 @@ ui:RegisterForDrag("LeftButton")
 ui:SetScript("OnDragStart", function(self) self:StartMoving() end)
 ui:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 ui:Hide()
-tinsert(UISpecialFrames, "PKMWindow") -- Esc closes it
+tinsert(UISpecialFrames, "PTMWindow") -- Esc closes it
 local title = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 title:SetPoint("TOP", 0, -6)
-title:SetText("Party Keybind Master")
+title:SetText("Party Target Master")
 -- Client badge, top-left of the title bar: green = tested here, amber = untested
 local gameBadge = CreateFrame("Frame", nil, ui)
 gameBadge:SetPoint("TOPLEFT", 6, -3)
@@ -63,7 +63,7 @@ gameBadge:SetScript("OnEnter", function(self)
   if GAME_TESTED then
     GameTooltip:AddLine("Tested on this client.", 0.6, 1, 0.6, true)
   else
-    GameTooltip:AddLine("Not tested on this client yet. It should mostly work; please report anything odd with /pkm probe.", 1, 0.8, 0.4, true)
+    GameTooltip:AddLine("Not tested on this client yet. It should mostly work; please report anything odd with /ptm probe.", 1, 0.8, 0.4, true)
   end
   GameTooltip:Show()
 end)
@@ -71,7 +71,7 @@ gameBadge:SetScript("OnLeave", function() GameTooltip:Hide() end)
 -- Build stamp: a dev deploy writes "dev <commit> <time>" here, so you can tell if /reload is needed
 local BUILD = "@dev-build@" -- scripts/deploy-local.sh replaces this in the deployed copy
 local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-local version = BUILD:find("^@") and (getMeta and getMeta("PartyKeybindMaster", "Version") or "?") or BUILD
+local version = BUILD:find("^@") and (getMeta and getMeta("PartyTargetMaster", "Version") or "?") or BUILD
 local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 stamp:SetPoint("BOTTOMRIGHT", -10, 6)
 stamp:SetText(version)
@@ -228,7 +228,7 @@ local function Section(key, heading, height, visible)
   s.hint:SetPoint("RIGHT", 0, 0)
   hb:SetScript("OnClick", function()
     if key == "test" then return end
-    PKM_DB.collapsed[key] = not PKM_DB.collapsed[key] or nil
+    PTM_DB.collapsed[key] = not PTM_DB.collapsed[key] or nil
     UpdateUI()
   end)
   sections[#sections + 1] = s
@@ -242,7 +242,7 @@ local function Choices(s, list, setting) -- one row of picture tiles, pick one
     local t = Tile(s, w, 60, ch.label, ch.art or ch.value, ch.tip)
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
     t.value = ch.value
-    t:SetScript("OnClick", function() PKM_DB[setting] = ch.value; ns.Changed() end)
+    t:SetScript("OnClick", function() PTM_DB[setting] = ch.value; ns.Changed() end)
     s.tiles[i] = t
   end
   s.setting = setting
@@ -265,7 +265,7 @@ testBtn.label:SetFontObject("GameFontNormalLarge")
 testBtn.sub = testBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 testBtn.sub:SetPoint("TOPLEFT", testBtn.label, "BOTTOMLEFT", 0, -4)
 testBtn:SetScript("OnClick", function()
-  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  if InCombatLockdown() then return print("PTM: leave combat first.") end
   S.testing, S.picked, S.pickedG = not S.testing, nil, nil
   Refresh()
   UpdateUI()
@@ -290,7 +290,7 @@ do
     local t = Tile(detail, w, 26, p.label, nil, p.tip .. " Sets the switches below; change any of them to make it your own.")
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
     t:SetScript("OnClick", function()
-      for k, v in pairs(p.parts) do PKM_DB.parts[k] = v end
+      for k, v in pairs(p.parts) do PTM_DB.parts[k] = v end
       ns.Changed()
     end)
     t.preset = p
@@ -338,12 +338,12 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
     t.label:ClearAllPoints()
     t.label:SetPoint("LEFT", 18, 0)
     t:SetScript("OnClick", function()
-      if sw.key == "hotsFrom" then PKM_DB.parts.hotsFrom = HotsMode() == "all" and "mine" or "all"
-      elseif sw.key == "maxHots" then PKM_DB.maxHots = ns.HotsMax() % ns.MAX_ICON + 1
-      elseif sw.key == "hpStyle" then PKM_DB.hpStyle = ns.HpTextMode() == "num" and "pct" or "num"
-      elseif sw.key == "hotTimer" then PKM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
-      elseif sw.key == "ccTimer" then PKM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
-      else PKM_DB.parts[sw.key] = not Part(sw.key) end
+      if sw.key == "hotsFrom" then PTM_DB.parts.hotsFrom = HotsMode() == "all" and "mine" or "all"
+      elseif sw.key == "maxHots" then PTM_DB.maxHots = ns.HotsMax() % ns.MAX_ICON + 1
+      elseif sw.key == "hpStyle" then PTM_DB.hpStyle = ns.HpTextMode() == "num" and "pct" or "num"
+      elseif sw.key == "hotTimer" then PTM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
+      elseif sw.key == "ccTimer" then PTM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
+      else PTM_DB.parts[sw.key] = not Part(sw.key) end
       ns.Changed()
     end)
     t.sw = sw
@@ -357,7 +357,7 @@ timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hotsFrom" then return HotsMode() ~= "off", "HoTs from: " .. (Part("hotsFrom") == "all" and "all" or "mine") end
   if key == "maxHots" then return HotsMode() ~= "off", "Max HoTs: " .. ns.HotsMax() end
-  if key == "hpStyle" then return Part("hpText") and true or false, "Health: " .. ((PKM_DB and PKM_DB.hpStyle == "num") and "number" or "%") end
+  if key == "hpStyle" then return Part("hpText") and true or false, "Health: " .. ((PTM_DB and PTM_DB.hpStyle == "num") and "number" or "%") end
   if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
   if key == "ccTimer" then return CcOn(), "CC timer: " .. (CcTimerStyle() == "numbers" and "numbers" or "swipe") end
   return Part(key) and true or false, nil
@@ -377,7 +377,7 @@ do
     local t = Tile(raidSec, w, 28, tostring(n), nil, tip .. " Group 1 stays in the top-right corner.")
     t:SetPoint("TOPLEFT", (n - 1) * (w + gap), -22)
     t.value = n
-    t:SetScript("OnClick", function() PKM_DB.raidPerRow = n; ns.Changed() end)
+    t:SetScript("OnClick", function() PTM_DB.raidPerRow = n; ns.Changed() end)
     raidSec.tiles[n] = t
   end
   local cap = raidSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -434,7 +434,7 @@ do
     t.art:SetHeight(20)
     Dots(t.art, p.set())
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -22)
-    t:SetScript("OnClick", function() PKM_DB.dispel = p.set(); ns.Changed() end)
+    t:SetScript("OnClick", function() PTM_DB.dispel = p.set(); ns.Changed() end)
     t.preset = p
     dispelSec.presets[i] = t
   end
@@ -451,7 +451,7 @@ do
     t.art:SetHeight(18)
     Rect(t.art, 29, 6, 10, 10, DISPEL[k])
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -90)
-    t:SetScript("OnClick", function() PKM_DB.dispel[k] = not PKM_DB.dispel[k] or nil; ns.Changed() end)
+    t:SetScript("OnClick", function() PTM_DB.dispel[k] = not PTM_DB.dispel[k] or nil; ns.Changed() end)
     t.kind = k
     dispelSec.kinds[i] = t
   end
@@ -475,15 +475,15 @@ for i, which in ipairs({ "up", "down" }) do
   keycaps[which] = cap
 end
 
--- Target macros: one click creates "/click PKM1".."PKM5" macros, then drag them from here to your bar
+-- Target macros: one click creates "/click PTM1".."PTM5" macros, then drag them from here to your bar
 local MACRO_ICON = "Spell_Nature_Rejuvenation"
-local function MacroName(i) return "PKM " .. i end
--- A macro for member i: ours ("PKM i"), or any macro of yours whose text has /click PKMi (your own
--- names and extra lines count, e.g. "/click PKM1" then "/cast Rejuvenation"). Returns its index or nil.
+local function MacroName(i) return "PTM " .. i end
+-- A macro for member i: ours ("PTM i"), or any macro of yours whose text has /click PTMi (your own
+-- names and extra lines count, e.g. "/click PTM1" then "/cast Rejuvenation"). Returns its index or nil.
 local function FindMacro(i)
   local own = GetMacroIndexByName(MacroName(i)) or 0
   if own > 0 then return own end
-  local want = "/click%s+pkm" .. i .. "%f[^%w]"
+  local want = "/click%s+ptm" .. i .. "%f[^%w]"
   for idx = 1, 150 do
     local ok, name, _, body = pcall(GetMacroInfo, idx)
     if ok and name and type(body) == "string" and body:lower():find(want) then return idx end
@@ -491,7 +491,7 @@ local function FindMacro(i)
 end
 local function HaveMacro(i) return FindMacro(i) ~= nil end
 local function CreateTargetMacros()
-  if InCombatLockdown() then return print("PKM: leave combat first.") end
+  if InCombatLockdown() then return print("PTM: leave combat first.") end
   local need = 0
   for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
   if need == 0 then return end
@@ -499,18 +499,18 @@ local function CreateTargetMacros()
   local perChar
   if account + need <= (MAX_ACCOUNT_MACROS or 36) then perChar = nil
   elseif character + need <= (MAX_CHARACTER_MACROS or 18) then perChar = 1
-  else return print("PKM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
+  else return print("PTM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
   for i = 1, 5 do
     if not HaveMacro(i) then
-      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PKM" .. i, perChar)
+      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PTM" .. i, perChar)
       if not ok then Report(e) end
     end
   end
-  print("PKM: target macros ready. Drag them from the settings window onto your bar.")
+  print("PTM: target macros ready. Drag them from the settings window onto your bar.")
 end
 
--- Target macros setup: a popup that explains the /click PKM1-5 macros and makes them in one click
-local setup = CreateFrame("Frame", "PKMSetup", UIParent, "BasicFrameTemplateWithInset")
+-- Target macros setup: a popup that explains the /click PTM1-5 macros and makes them in one click
+local setup = CreateFrame("Frame", "PTMSetup", UIParent, "BasicFrameTemplateWithInset")
 setup:SetSize(UI_W + 40, 330)
 setup:SetPoint("CENTER")
 setup:SetFrameStrata("DIALOG")
@@ -522,7 +522,7 @@ setup:RegisterForDrag("LeftButton")
 setup:SetScript("OnDragStart", setup.StartMoving)
 setup:SetScript("OnDragStop", setup.StopMovingOrSizing)
 setup:Hide()
-tinsert(UISpecialFrames, "PKMSetup")
+tinsert(UISpecialFrames, "PTMSetup")
 do
   local t = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   t:SetPoint("TOP", 0, -6)
@@ -538,12 +538,12 @@ local function Para(anchor, text, font, gap)
   fs:SetText(text)
   return fs
 end
-local p1 = Para(setup, "PKM1 to PKM5 are hidden buttons. |cffffd100/click PKM1|r targets member 1 of the group "
-  .. "you're on, |cffffd100/click PKM2|r member 2, and so on. Your Next / Previous group keys switch the group, "
+local p1 = Para(setup, "PTM1 to PTM5 are hidden buttons. |cffffd100/click PTM1|r targets member 1 of the group "
+  .. "you're on, |cffffd100/click PTM2|r member 2, and so on. Your Next / Previous group keys switch the group, "
   .. "so the same five keys reach everyone in the raid, like party frames.", nil, 32)
-local s1 = Para(p1, "|cffffd1001.|r Make the five macros (PKM 1 - PKM 5):", "GameFontNormal", 12)
+local s1 = Para(p1, "|cffffd1001.|r Make the five macros (PTM 1 - PTM 5):", "GameFontNormal", 12)
 local makeBtn = Tile(setup, SETUP_W, 30, "CREATE ALL 5 MACROS", nil,
-  "Makes 5 macros, PKM 1 - PKM 5, each just /click PKM1 ... PKM5. Uses account macro slots, or character slots if those are full.")
+  "Makes 5 macros, PTM 1 - PTM 5, each just /click PTM1 ... PTM5. Uses account macro slots, or character slots if those are full.")
 makeBtn:SetPoint("TOPLEFT", s1, "BOTTOMLEFT", 0, -6)
 makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
 local madeText = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -568,7 +568,7 @@ do
     t.label:SetShadowOffset(1, -1)
     t:RegisterForDrag("LeftButton")
     local function Pick()
-      if InCombatLockdown() then return print("PKM: leave combat first.") end
+      if InCombatLockdown() then return print("PTM: leave combat first.") end
       local idx = FindMacro(i)
       if idx then PickupMacro(idx) end
     end
@@ -579,8 +579,8 @@ do
 end
 local s3 = Para(macroTiles[1], "|cffffd1003.|r Bind keys to those bar buttons (Esc > Options > Keybindings), "
   .. "for example 1-5 or F1-F5.", "GameFontNormal", 12)
-Para(s3, "|cff999999Tip: |cffffd100/click PKM1|r|cff999999 can be the first line of any macro, e.g. "
-  .. "|cffffd100/click PKM1|r |cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows themselves are real "
+Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can be the first line of any macro, e.g. "
+  .. "|cffffd100/click PTM1|r |cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows themselves are real "
   .. "unit buttons too: click, @mouseover macros and Clique work on them.|r", nil, 10)
 
 -- How it works: the addon's big idea, first thing in the window. Folds away once you know it.
@@ -598,7 +598,7 @@ do
   txt:SetText("Your group keys step through groups 1-8. Target macros 1-5 always hit members 1-5 of the group "
     .. "you're on, so your party-style binds work in any dungeon and in any raid.")
   intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET MACROS 1-5", nil,
-    "How the /click PKM1-5 macros work, and one click to make all five.")
+    "How the /click PTM1-5 macros work, and one click to make all five.")
   intro.setupBtn:SetPoint("TOPLEFT", 0, -82)
   intro.setupBtn:SetScript("OnClick", function() setup:SetShown(not setup:IsShown()) end)
 end
@@ -647,7 +647,7 @@ local function Layout()
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
-        local folded = key ~= "test" and PKM_DB.collapsed and PKM_DB.collapsed[key]
+        local folded = key ~= "test" and PTM_DB.collapsed and PTM_DB.collapsed[key]
         s.outer:SetHeight(folded and 18 or s.openH)
         s:SetShown(not folded)
         s.arrow:SetText(key == "test" and "" or (folded and "+" or "-"))
@@ -725,7 +725,7 @@ do
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.5)
     b:SetScript("OnClick", function()
-      PKM_DB.colors[palette.slot] = { c[1], c[2], c[3] }
+      PTM_DB.colors[palette.slot] = { c[1], c[2], c[3] }
       palette:Hide()
       ns.ApplyColors()
       ns.Changed()
@@ -777,7 +777,7 @@ end
 local defaultsBtn = Tile(legend, 120, 20, "DEFAULTS", nil, "Put every color in the key back to the addon's colors.")
 defaultsBtn:SetPoint("TOP", legend, "TOP", 0, ly - 6)
 defaultsBtn:SetScript("OnClick", function()
-  wipe(PKM_DB.colors)
+  wipe(PTM_DB.colors)
   palette:Hide()
   ns.ApplyColors()
   ns.Changed()
@@ -788,20 +788,20 @@ legend:SetHeight(-ly + 10) -- fits the key
 S.unlocked = false
 local SetUnlocked
 UpdateUI = function()
-  if not PKM_DB then return end
+  if not PTM_DB then return end
   for _, s in ipairs(sections) do
     if s.tiles then
-      for _, t in ipairs(s.tiles) do Paint(t, s.color, PKM_DB[s.setting] == t.value) end
+      for _, t in ipairs(s.tiles) do Paint(t, s.color, PTM_DB[s.setting] == t.value) end
     end
   end
-  local needGrid = PKM_DB.show ~= "box" and not Grid2Frame
+  local needGrid = PTM_DB.show ~= "box" and not Grid2Frame
   show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
   for which, cap in pairs(keycaps) do
     Paint(cap, COLORS.keys, S.waiting == which)
-    cap.label:SetText(S.waiting == which and "press a key..." or PKM_DB[which])
+    cap.label:SetText(S.waiting == which and "press a key..." or PTM_DB[which])
   end
-  for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PKM_DB.dispel, t.preset.set())) end
-  for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PKM_DB.dispel[t.kind] == true) end
+  for _, t in ipairs(dispelSec.presets) do Paint(t, COLORS.dispel, SameSet(PTM_DB.dispel, t.preset.set())) end
+  for _, t in ipairs(dispelSec.kinds) do Paint(t, DISPEL[t.kind], PTM_DB.dispel[t.kind] == true) end
   Paint(testBtn, COLORS.test, S.testing)
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
@@ -832,7 +832,7 @@ UpdateUI = function()
   for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
-  sizeText:SetText(math.floor((PKM_DB.scale or 1) * 100 + 0.5) .. "%")
+  sizeText:SetText(math.floor((PTM_DB.scale or 1) * 100 + 0.5) .. "%")
   Paint(minus, COLORS.box, false)
   Paint(plus, COLORS.box, false)
   Paint(wMinus, COLORS.box, false)
@@ -842,7 +842,7 @@ UpdateUI = function()
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and AnyDetail())
   for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
-  Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PKM_DB.colors) ~= nil)
+  Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
 end
 function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show() end
@@ -854,7 +854,7 @@ local function StopWaiting()
 end
 for which, cap in pairs(keycaps) do
   cap:SetScript("OnClick", function()
-    if InCombatLockdown() then return print("PKM: leave combat first.") end
+    if InCombatLockdown() then return print("PTM: leave combat first.") end
     S.waiting = which
     ui:EnableKeyboard(true)
     UpdateUI()
@@ -867,10 +867,10 @@ ui:SetScript("OnKeyDown", function(_, key)
   if IsControlKeyDown() then key = "CTRL-" .. key end
   if IsAltKeyDown() then key = "ALT-" .. key end
   local other = S.waiting == "up" and "down" or "up"
-  if key == PKM_DB[other] then
-    return print("PKM: " .. key .. " is already used.")
+  if key == PTM_DB[other] then
+    return print("PTM: " .. key .. " is already used.")
   end
-  PKM_DB[S.waiting] = key
+  PTM_DB[S.waiting] = key
   StopWaiting()
   Refresh()
 end)
@@ -878,17 +878,17 @@ ui:EnableKeyboard(false)
 
 local SIZES = { 0.8, 1, 1.25, 1.5, 2 }
 local function Step(d)
-  local cur = PKM_DB.scale or 1
+  local cur = PTM_DB.scale or 1
   local idx = 2
   for i, v in ipairs(SIZES) do if v == cur then idx = i end end
-  PKM_DB.scale = SIZES[math.max(1, math.min(#SIZES, idx + d))]
+  PTM_DB.scale = SIZES[math.max(1, math.min(#SIZES, idx + d))]
   ns.Changed()
 end
 local function WidthStep(d)
   local idx = 1
-  local cur = PKM_DB.width or 0
+  local cur = PTM_DB.width or 0
   for i, v in ipairs(WIDTHS) do if v == cur then idx = i end end
-  PKM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
+  PTM_DB.width = WIDTHS[math.max(1, math.min(#WIDTHS, idx + d))]
   ns.Changed()
 end
 wMinus:SetScript("OnClick", function() WidthStep(-1) end)
@@ -917,7 +917,7 @@ function ns.BoxMove(start, target) -- target: the box (default) or the raid fram
     moveTarget:StopMovingOrSizing()
     moveTarget:SetUserPlaced(false) -- we save the spot ourselves; the game's layout cache must not move it
     local pos = ns.SavePos(moveTarget)
-    if moveTarget == box then PKM_DB.pos = pos else PKM_DB.raidPos = pos end
+    if moveTarget == box then PTM_DB.pos = pos else PTM_DB.raidPos = pos end
     ns.PlacePos(moveTarget, pos)
   end
 end

@@ -1,0 +1,114 @@
+-- Party Target Master: Events (part of the addon; files share the "ns" table)
+local _, ns = ...
+local S = ns.S -- shared state (TEST mode, picks, container status, ...)
+local DEFAULTS, GAME_TESTED, GameLabel, box, DISPEL_ORDER, CLASS_DISPELS = ns.DEFAULTS, ns.GAME_TESTED, ns.GameLabel, ns.box, ns.DISPEL_ORDER, ns.CLASS_DISPELS
+local ApplyLayout, ResetBlockedPasses, Refresh, ui, UpdateUI, SetUnlocked = ns.ApplyLayout, ns.ResetBlockedPasses, ns.Refresh, ns.ui, ns.UpdateUI, ns.SetUnlocked
+local StopWaiting = ns.StopWaiting
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("GROUP_ROSTER_UPDATE")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("PLAYER_REGEN_DISABLED")
+events:SetScript("OnEvent", function(_, event)
+  PTM_DB = PTM_DB or {}
+  PTM_DB.up = PTM_DB.up or DEFAULTS.up
+  PTM_DB.down = PTM_DB.down or DEFAULTS.down
+  PTM_DB.scale = PTM_DB.scale or 1
+  PTM_DB.show = PTM_DB.show or "box"
+  PTM_DB.raidPerRow, PTM_DB.raidLayout = ns.RaidPerRow(), nil -- groups per row replaced vertical/horizontal
+  PTM_DB.detail, PTM_DB.forecast, PTM_DB.priorityBuffs = nil, nil, nil -- now in PTM_DB.parts (pre-release: no migration)
+  if type(PTM_DB.parts) ~= "table" then
+    PTM_DB.parts = {}
+    for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PTM_DB.parts[k] = v end -- HEALER
+  end
+  PTM_DB.collapsed = {} -- every section starts open; folding lasts for this session
+  PTM_DB.colors = PTM_DB.colors or {}
+  ns.ApplyColors()
+  PTM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
+  PTM_DB.pointerMark = PTM_DB.pointerMark == "arrow" and "arrow" or "box"
+  if not PTM_DB.dispel then -- first run: what your class can remove, or everything
+    local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
+    PTM_DB.dispel = {}
+    for _, k in ipairs(DISPEL_ORDER) do PTM_DB.dispel[k] = mine == nil or mine[k] == true end
+  end
+  if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
+  if event == "PLAYER_LOGIN" then
+    ns.PrepareRaid() -- create the raid cells first, so the aura containers get built for them
+    ns.Rebuild()
+    if not GAME_TESTED then
+      print("|cff88ccffPTM:|r running on " .. GameLabel() .. ". Please report anything odd (/ptm probe).")
+    end
+  end
+  if event == "PLAYER_REGEN_DISABLED" then
+    -- fires just before lockdown: drop test mode so real targeting works
+    if S.waiting then StopWaiting() end
+    if S.unlocked then SetUnlocked(false) end -- the drag overlay would block row clicks in a fight
+    S.testing = false
+  end
+  ApplyLayout()
+  Refresh()
+  if ui:IsShown() then UpdateUI() end
+end)
+
+-- Minimap icon: left-click settings, right-click lock/unlock
+local icon = CreateFrame("Button", "PTMMinimapButton", Minimap)
+icon:SetSize(31, 31)
+icon:SetFrameStrata("MEDIUM")
+icon:SetFrameLevel(Minimap:GetFrameLevel() + 10) -- on top of the map (and its border), like other addons' buttons
+icon:SetClampedToScreen(true)
+icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+icon:RegisterForDrag("LeftButton")
+-- Sits on the map's edge at a saved angle; drag it around the edge like other addons' buttons
+local function PlaceIcon()
+  local a = math.rad(PTM_DB and tonumber(PTM_DB.minimapAngle) or 225)
+  local r = Minimap:GetWidth() / 2 + 10
+  icon:ClearAllPoints()
+  icon:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+end
+PlaceIcon()
+icon:SetScript("OnDragStart", function(self)
+  self:SetScript("OnUpdate", function()
+    local mx, my = Minimap:GetCenter()
+    local s = Minimap:GetEffectiveScale()
+    local cx, cy = GetCursorPosition()
+    PTM_DB.minimapAngle = math.deg(math.atan2(cy / s - my, cx / s - mx))
+    PlaceIcon()
+  end)
+end)
+icon:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+icon:HookScript("OnShow", PlaceIcon)
+local plate = icon:CreateTexture(nil, "BACKGROUND")
+plate:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+plate:SetSize(20, 20)
+plate:SetPoint("TOPLEFT", 7, -5)
+local pic = icon:CreateTexture(nil, "ARTWORK")
+pic:SetTexture("Interface\\AddOns\\PartyTargetMaster\\Media\\icon") -- original art: five party rows + the target arrow
+pic:SetSize(17, 17)
+pic:SetPoint("TOPLEFT", 7, -6)
+icon:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+local mmRing = icon:CreateTexture(nil, "OVERLAY")
+mmRing:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+mmRing:SetSize(53, 53)
+mmRing:SetPoint("TOPLEFT")
+icon:SetScript("OnClick", function(_, button)
+  if button == "RightButton" then SetUnlocked(not S.unlocked) else SlashCmdList.PTM() end
+end)
+icon:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+  GameTooltip:SetText("Party Target Master")
+  GameTooltip:AddLine("Left-click: settings", 1, 1, 1)
+  GameTooltip:AddLine("Right-click: unlock / lock box", 1, 1, 1)
+  GameTooltip:AddLine("Drag: move around the map", 0.7, 0.7, 0.7)
+  GameTooltip:Show()
+end)
+icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local restore = CreateFrame("Frame")
+restore:RegisterEvent("PLAYER_LOGIN")
+restore:SetScript("OnEvent", function()
+  PlaceIcon() -- saved angle is known now
+  ns.PlacePos(box, PTM_DB and PTM_DB.pos)
+end)
+

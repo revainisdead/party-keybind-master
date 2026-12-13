@@ -10,7 +10,7 @@ git tag v1.0.0 && git push origin v1.0.0
         │
         ▼
 GitHub Action (BigWigsMods/packager)
-  - builds PartyKeybindMaster-v1.0.0.zip (replaces @project-version@ in the TOC)
+  - builds PartyTargetMaster-v1.0.0.zip (replaces @project-version@ in the TOC)
   - uploads to CurseForge (CF_API_KEY secret)
   - creates a GitHub Release with the same zip
 ```
@@ -28,7 +28,7 @@ already detects the client and shows it).
 ## Step 1 — Accounts *(you)*
 
 1. Create the CurseForge account.
-2. Create the project: World of Warcraft → Addons → "Party Keybind Master". Pick a license. Categories:
+2. Create the project: World of Warcraft → Addons → "Party Target Master". Pick a license. Categories:
    **Raid Frames** (main), plus **Unit Frames** and **Healer**, the same as Grid2. There is no party-frames category. First upload may go through moderation review.
 3. Note the **Project ID** (shown on the project's About panel).
 4. Create an **API token** in CurseForge account settings → API Tokens.
@@ -43,12 +43,12 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 
 ## Step 3 — Repo changes *(me)*
 
-1. **Layout**: no restructure. `.pkgmeta` uses `move-folders` to lift `PartyKeybindMaster/` to the zip
+1. **Layout**: no restructure. `.pkgmeta` uses `move-folders` to lift `PartyTargetMaster/` to the zip
    root (the same setup Does It Die uses for its Forever releases). ✅
 2. **TOC**: add `## X-Curse-Project-ID: <id>`.
 3. **`.pkgmeta`**:
    ```yaml
-   package-as: PartyKeybindMaster
+   package-as: PartyTargetMaster
    manual-changelog:
      filename: CHANGELOG.md
      markup-type: markdown

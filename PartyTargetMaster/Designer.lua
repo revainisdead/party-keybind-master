@@ -1,11 +1,11 @@
--- Party Keybind Master: Designer (part of the addon; files share the "ns" table)
+-- Party Target Master: Designer (part of the addon; files share the "ns" table)
 -- A small window for how things look. First piece: the target marker style (Styles/*.lua),
 -- picked from a list, with a live preview row. See docs/PLAN-designer.md for where this goes.
 local _, ns = ...
 local ui = ns.ui
 
 local W, H = 300, 196
-local win = CreateFrame("Frame", "PKMDesigner", UIParent, "BasicFrameTemplateWithInset")
+local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
 win:SetSize(W, H)
 win:SetPoint("CENTER", 0, 120)
 win:SetFrameStrata("DIALOG")
@@ -16,7 +16,7 @@ win:SetScript("OnDragStart", win.StartMoving)
 win:SetScript("OnDragStop", win.StopMovingOrSizing)
 win:SetClampedToScreen(true)
 win:Hide()
-tinsert(UISpecialFrames, "PKMDesigner") -- Esc closes it
+tinsert(UISpecialFrames, "PTMDesigner") -- Esc closes it
 local title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 title:SetPoint("TOP", 0, -6)
 title:SetText("Designer")
@@ -88,7 +88,7 @@ local function Build()
     b.key = st.key
     b.text:SetText(st.name)
     b:SetScript("OnClick", function()
-      PKM_DB.targetStyle = st.key
+      PTM_DB.targetStyle = st.key
       list:Hide()
       ns.ApplyLayout() -- redraws every row's marker; no aura rebuild needed
       Update()

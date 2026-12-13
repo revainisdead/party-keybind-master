@@ -20,8 +20,8 @@ Everything below stays inside those rules.
 - Put the link in the **CurseForge project settings** (the donation field shows a button on the project page)
   and one line at the **end** of the CurseForge description: *"Free forever. If it saves your raid, you can
   donate via PayPal: <link>"*.
-- **Never** in the addon itself: no button, no message, no "/pkm donate". A test before each release:
-  `grep -ri "donat\|paypal" PartyKeybindMaster/` must find nothing.
+- **Never** in the addon itself: no button, no message, no "/ptm donate". A test before each release:
+  `grep -ri "donat\|paypal" PartyTargetMaster/` must find nothing.
 - Optional: the same line in the GitHub README. A repo page isn't in the game, so it's within the rules; skip it
   if you'd rather keep it to CurseForge only.
 
@@ -64,7 +64,7 @@ packs** are curated data sets that make the frames smarter for a specific place 
    but for "dispel this now" / "heal this player now" mechanics), plus the dangerous trash casts.
    *"Molten Core pack: Magmadar's Panic, Lucifron's Curse, Gehennas' Curse..."*
 2. **Class packs.** Per healing class: the right HoT and shield lists, the macro setup for target macros 1-5
-   (`/click PKM1` + that class's heals), and recommended presets.
+   (`/click PTM1` + that class's heals), and recommended presets.
 3. **Role packs.** Tank (the TANK preset plus what tanks should watch), raid leader (main tank marks,
    whole-raid overview).
 4. **Season or event packs** when WoW Forever adds content: a new pack the week new content lands is the
@@ -73,7 +73,7 @@ packs** are curated data sets that make the frames smarter for a specific place 
 ### How packs would work (build later)
 
 - A pack is a small Lua data file in the addon (free, ships in every release), or a separate optional
-  CurseForge project "Party Keybind Master: Raids" for anyone who wants it.
+  CurseForge project "Party Target Master: Raids" for anyone who wants it.
 - The settings window gets a **PACKS** section (foldable, of course): pick which packs are active; each shows
   what it adds. Following DESIGN.md: a few clear choices, each one visibly changes the frames in TEST RAID.
 - **Community loop:** players send in debuffs they think should be in a pack (GitHub issue form or the

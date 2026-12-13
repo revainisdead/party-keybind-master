@@ -6,7 +6,7 @@
 set -uo pipefail
 
 MIN_ENGINE="23.0"   # BuildKit is the default builder from 23.0 on
-IMAGE="pkm-lua:dev"
+IMAGE="ptm-lua:dev"
 WOW_ROOT="${WOW_ROOT:-/mnt/c/Program Files (x86)/World of Warcraft}"
 WOW_FLAVOR="${WOW_FLAVOR:-_forever_}"
 OFFLINE=0; [[ "${1:-}" == "--offline" ]] && OFFLINE=1

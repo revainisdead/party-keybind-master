@@ -4,8 +4,8 @@
 set -euo pipefail
 WOW_ROOT="${WOW_ROOT:-/mnt/c/Program Files (x86)/World of Warcraft}"
 WOW_FLAVOR="${WOW_FLAVOR:-_forever_}"
-SRC="$(cd "$(dirname "$0")/.." && pwd)/PartyKeybindMaster"
-DEST="$WOW_ROOT/$WOW_FLAVOR/Interface/AddOns/PartyKeybindMaster"
+SRC="$(cd "$(dirname "$0")/.." && pwd)/PartyTargetMaster"
+DEST="$WOW_ROOT/$WOW_FLAVOR/Interface/AddOns/PartyTargetMaster"
 [ -d "$WOW_ROOT/$WOW_FLAVOR" ] || { echo "No WoW flavor dir: $WOW_ROOT/$WOW_FLAVOR" >&2; exit 1; }
 mkdir -p "$DEST"
 rsync -a --delete --exclude='*:Zone.Identifier' "$SRC/" "$DEST/"

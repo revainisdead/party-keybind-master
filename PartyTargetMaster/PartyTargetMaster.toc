@@ -1,10 +1,10 @@
 ## Interface: 16001
-## Title: Party Keybind Master
-## Notes: WoW Forever addon. Cycle raid groups with one key, target members with 1-5. /pkm
+## Title: Party Target Master
+## Notes: WoW Forever addon. Cycle raid groups with one key, target members with 1-5. /ptm
 ## Author: Zrash Forever
 ## Version: @project-version@
-## IconTexture: Interface\Icons\Spell_Nature_Rejuvenation
-## SavedVariables: PKM_DB
+## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon
+## SavedVariables: PTM_DB
 TestData.lua
 Core.lua
 Styles\Sample.lua

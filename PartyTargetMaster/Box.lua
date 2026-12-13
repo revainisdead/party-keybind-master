@@ -1,4 +1,4 @@
--- Party Keybind Master: Box (part of the addon; files share the "ns" table)
+-- Party Target Master: Box (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Row = ns.Row
@@ -18,7 +18,7 @@ local cells, previewCells = {}, {} -- raid frame cells (secure) and the TEST pre
 for i = 1, 5 do
   -- Each row is a real secure unit button: click targets, @mouseover macros and
   -- click-casting addons (Clique etc.) work on it, in combat too.
-  local slot = CreateFrame("Button", "PKMRow" .. i, box, "SecureUnitButtonTemplate")
+  local slot = CreateFrame("Button", "PTMRow" .. i, box, "SecureUnitButtonTemplate")
   slot:SetSize(MINI_W - 4, 20)
   slot:SetPoint("TOP", 0, -15 - (i - 1) * 20)
   slot:RegisterForClicks("AnyUp")

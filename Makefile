@@ -1,4 +1,4 @@
-# Party Keybind Master — dev commands
+# Party Target Master — dev commands
 #   make docker-check  is Docker (and the rest) ready? Run first on a new machine.
 #   make dev           lint, then copy the addon into WoW (_forever_). Then /reload in game.
 #   make deploy        copy only, skip the lint

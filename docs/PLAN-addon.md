@@ -6,8 +6,8 @@ Goal from README: *"Target group, then target party member."* Left hand picks th
 ## Where it is today (0.1.0, single file ~650 lines)
 
 Working:
-- Secure group cycling (`PKMNext`, left = forward, right = back), skips empty groups, works in combat.
-- `PKM1`–`PKM5` secure target buttons, driven by `/click PKM1` macros.
+- Secure group cycling (`PTMNext`, left = forward, right = back), skips empty groups, works in combat.
+- `PTM1`–`PTM5` secure target buttons, driven by `/click PTM1` macros.
 - Mini box (health, threat strip, dispel dot, HoT icons), movable, scalable.
 - Grid2 outline/arrow pointer, picture-tile settings, big TEST RAID button, color key, minimap button.
 
@@ -16,11 +16,11 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
 ## Milestone 1 — Core feature complete
 
 1. **Direct group keybinds** (README: "Keybind specific groups to your liking").
-   Add `PKMGroup1`–`PKMGroup8` secure buttons (or one handler keyed by `button`) that jump straight
+   Add `PTMGroup1`–`PTMGroup8` secure buttons (or one handler keyed by `button`) that jump straight
    to group N. Same secure snippet as the cycle, minus the step loop.
 2. **Bindings.xml** so everything shows up in Esc → Options → Keybindings under
-   "Party Keybind Master": Next group, Previous group, Group 1–8, Target member 1–5
-   (`CLICK PKM1:LeftButton`). This removes the need for `/click` macros entirely — the macro
+   "Party Target Master": Next group, Previous group, Group 1–8, Target member 1–5
+   (`CLICK PTM1:LeftButton`). This removes the need for `/click` macros entirely — the macro
    approach stays documented as an alternative.
 3. **Unbinding**: allow clearing the up/down keys (currently you can only replace them).
 4. **First-run help**: once Bindings.xml exists, a "Target macros" section in the settings window
@@ -35,13 +35,13 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
    party-mode mapping (`player`, `party1..4`) is what users expect.
 3. **API compatibility pass** for Interface 16001: confirm `C_UnitAuras`, `issecretvalue`,
    `UnitThreatSituation`, `SetMask` behavior; drop dead fallbacks or keep them guarded.
-4. **Error reporting**: `Report` only prints the first repeated error; add `/pkm debug` toggle.
-5. **Saved-variable migration**: add `PKM_DB.version` so future setting changes can migrate.
+4. **Error reporting**: `Report` only prints the first repeated error; add `/ptm debug` toggle.
+5. **Saved-variable migration**: add `PTM_DB.version` so future setting changes can migrate.
 
 ## Milestone 3 — Polish
 
 1. Minimap button: draggable around the minimap and hideable (or LibDBIcon / addon compartment).
-2. Register a panel in the Blizzard Settings (`Settings.RegisterCanvasLayoutCategory`) that opens `/pkm`.
+2. Register a panel in the Blizzard Settings (`Settings.RegisterCanvasLayoutCategory`) that opens `/ptm`.
 3. Marker support beyond Grid2: Blizzard raid frames (`CompactRaidFrame*`), maybe ElvUI/VuhDo later.
 4. "Reset position" button; remember box lock state.
 5. Code split (only if it helps): `Core.lua` (secure buttons/roster), `Box.lua`, `Marker.lua`,
@@ -56,7 +56,7 @@ Design rules for any UI work: [DESIGN.md](DESIGN.md). Settings redesign (modes +
 
 ## Testing checklist (manual, in game)
 
-- [ ] `/reload` clean, no PKM errors in chat (BugSack recommended).
+- [ ] `/reload` clean, no PTM errors in chat (BugSack recommended).
 - [ ] Solo, 5-man party, 10/20/40 raid with gaps (empty groups skipped both directions).
 - [ ] Cycle + target **in combat**; roster change in combat recovers after combat.
 - [ ] Rebinding keys, duplicate-key rejection, Esc cancels capture.

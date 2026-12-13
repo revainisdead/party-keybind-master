@@ -1,4 +1,4 @@
--- Party Keybind Master: Main (part of the addon; files share the "ns" table)
+-- Party Target Master: Main (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, cycle, buttons, box = ns.Report, ns.cycle, ns.buttons, ns.box
@@ -17,9 +17,9 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("box corner", ns.EnsurePos, box, "pos") -- before the scale/size change
-    Do("scale", box.SetScale, box, PKM_DB and PKM_DB.scale or 1)
+    Do("scale", box.SetScale, box, PTM_DB and PTM_DB.scale or 1)
     Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
-    Do("box spot", ns.PlacePos, box, PKM_DB and PKM_DB.pos) -- keeps its top-right corner across size changes
+    Do("box spot", ns.PlacePos, box, PTM_DB and PTM_DB.pos) -- keeps its top-right corner across size changes
     for i, row in ipairs(rows) do
       Do("row size", row.slot.SetSize, row.slot, cw, ch)
       Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
@@ -49,7 +49,7 @@ function ns.Rebuild()
     detected = true
     S.USE_CONTAINERS = DetectContainers()
     if not S.USE_CONTAINERS then
-      print("|cffff5555PKM:|r Blizzard aura containers unavailable (" .. S.containerWhy
+      print("|cffff5555PTM:|r Blizzard aura containers unavailable (" .. S.containerWhy
         .. "). HoT icons will vanish in combat.")
     end
   end
@@ -202,7 +202,7 @@ local function RefreshInner()
   end
   for g = 1, 8 do
     names[g] = {}
-    local fake = S.testing and ((PKM_TestGroups or {})[g] or {})
+    local fake = S.testing and ((PTM_TestGroups or {})[g] or {})
     local filled = #(fake or units[g]) > 0
     cycle:SetAttribute("has" .. g, filled)
     for i = 1, 5 do
@@ -230,8 +230,8 @@ local function RefreshInner()
   for _, row in pairs(cells) do row:Bind() end
   ns.Show()
   ClearOverrideBindings(cycle)
-  SetOverrideBindingClick(cycle, true, PKM_DB.up, "PKMNext", "LeftButton")
-  SetOverrideBindingClick(cycle, true, PKM_DB.down, "PKMNext", "RightButton")
+  SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMNext", "LeftButton")
+  SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMNext", "RightButton")
 end
 
 local function Refresh()

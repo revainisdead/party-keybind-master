@@ -1,4 +1,4 @@
--- Party Keybind Master: Core (part of the addon; files share the "ns" table)
+-- Party Target Master: Core (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = {} -- shared state, changed by several files: TEST mode, picks, container status, ...
 ns.S = S
@@ -10,11 +10,11 @@ local lastErr
 local function Report(e) -- show a copyable error in chat instead of silently breaking
   if e ~= lastErr then
     lastErr = e
-    print("|cffff5555PKM error:|r " .. tostring(e))
+    print("|cffff5555PTM error:|r " .. tostring(e))
   end
 end
 
--- Which WoW client is this? Shown on the /pkm window and in probe output. Behaviour never
+-- Which WoW client is this? Shown on the /ptm window and in probe output. Behaviour never
 -- branches on this name: it branches on capabilities (aura containers, secret values).
 -- See docs/PLAN-multi-client.md.
 local TESTED = { Forever = true } -- clients that have had a full in-game test pass
@@ -56,8 +56,8 @@ end
 local MINI_W = 126
 local WIDTHS = { "grid", 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: GRID cells, or extra pixels for the bar / names
 -- GRID: the smallest step. Each member is a near-square cell (Grid-style), every feature rearranged inside.
-local function GridMode() return PKM_DB and PKM_DB.width == "grid" or false end
-local function Extra() local w = PKM_DB and PKM_DB.width; return type(w) == "number" and w or 0 end
+local function GridMode() return PTM_DB and PTM_DB.width == "grid" or false end
+local function Extra() local w = PTM_DB and PTM_DB.width; return type(w) == "number" and w or 0 end
 local GRID_W, GRID_H = 56, 36
 local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end -- one member's cell / row
 local function CellH() return GridMode() and GRID_H or (ns.CcOn and ns.CcOn() and 24 or 20) end -- crowd control on: a bit taller
@@ -91,7 +91,7 @@ local TARGET_COLOR = { 0, 1, 0 } -- outline on your target
 local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast (mint)
 local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
--- so everything that draws with them picks the new color up; PKM_DB.colors holds only your changes.
+-- so everything that draws with them picks the new color up; PTM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
   target = TARGET_COLOR, forecast = FORECAST_COLOR, danger = DANGER_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
@@ -101,7 +101,7 @@ local COLOR_DEFAULTS = {}
 for k, t in pairs(COLOR_SLOTS) do COLOR_DEFAULTS[k] = { t[1], t[2], t[3] } end
 local function ApplyColors()
   for k, t in pairs(COLOR_SLOTS) do
-    local c = PKM_DB and PKM_DB.colors and PKM_DB.colors[k] or COLOR_DEFAULTS[k]
+    local c = PTM_DB and PTM_DB.colors and PTM_DB.colors[k] or COLOR_DEFAULTS[k]
     t[1], t[2], t[3] = c[1], c[2], c[3]
   end
   if ns.ResetThreatCurve then ns.ResetThreatCurve() end
@@ -111,7 +111,7 @@ end
 --   show:   box / pointer / both / raid
 --   pointerMark: box (default) / arrow
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
--- flip a part yourself and no preset matches ("custom"). PKM_DB.parts holds the switches.
+-- flip a part yourself and no preset matches ("custom"). PTM_DB.parts holds the switches.
 -- On/off parts (the PRESETS switches), plus hotsFrom ("mine"/"all", shown in OPTIONS) which FULL vs HEALER sets
 local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText", "hotsFrom" }
 local DETAIL_PRESETS = {
@@ -124,7 +124,7 @@ local DETAIL_PRESETS = {
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers.",
     parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, hotsFrom = "all" } },
 }
-local function Parts() return PKM_DB and PKM_DB.parts or DETAIL_PRESETS[3].parts end
+local function Parts() return PTM_DB and PTM_DB.parts or DETAIL_PRESETS[3].parts end
 local function Part(k) return Parts()[k] end
 local function ThreatOn() return Part("threat") == true end
 local function ManaOn() return Part("mana") == true end
@@ -135,9 +135,9 @@ local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
 local function LowHpOn() return Part("lowHp") == true end
 -- multi-choice options (OPTIONS section): health text style, whose HoTs, how many icons
-local function HpTextMode() if not Part("hpText") then return "off" end return PKM_DB and PKM_DB.hpStyle == "num" and "num" or "pct" end
+local function HpTextMode() if not Part("hpText") then return "off" end return PTM_DB and PTM_DB.hpStyle == "num" and "num" or "pct" end
 local function HotsMode() if not Part("hots") then return "off" end return Part("hotsFrom") == "all" and "all" or "mine" end
-local function HotsMax() local n = PKM_DB and tonumber(PKM_DB.maxHots) or 3; return math.max(1, math.min(MAX_ICON, n)) end
+local function HotsMax() local n = PTM_DB and tonumber(PTM_DB.maxHots) or 3; return math.max(1, math.min(MAX_ICON, n)) end
 local function AnyDetail() -- anything besides name and health (the color key shows then)
   for _, k in ipairs(DETAIL_PARTS) do if k ~= "hotsFrom" and Part(k) then return true end end
   return false
@@ -153,9 +153,9 @@ local function MatchingPreset() -- the preset whose parts are exactly the curren
     if same then return p end
   end
 end
-local function TimerStyle() return PKM_DB and PKM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
+local function TimerStyle() return PTM_DB and PTM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
 -- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its right end
-local function CcTimerStyle() return PKM_DB and PKM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
+local function CcTimerStyle() return PTM_DB and PTM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
 local CC_NUM_W = 11 -- width of that number box
 -- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
 -- SIZE, BOX WIDTH or GRID grows the frame away from that corner instead of moving it around.
@@ -178,25 +178,25 @@ end
 -- (any anchor, frame units) and never-moved frames are converted from where the frame is right now,
 -- so the change grows from that corner instead of moving the frame (it moved once, or on every SIZE step).
 local function EnsurePos(frame, key)
-  if not PKM_DB then return end
-  local pos = PKM_DB[key]
+  if not PTM_DB then return end
+  local pos = PTM_DB[key]
   if pos and pos[5] == "screen" then return end
   if pos then PlacePos(frame, pos) end
-  if frame:GetRight() and frame:GetTop() then PKM_DB[key] = SavePos(frame) end
+  if frame:GetRight() and frame:GetTop() then PTM_DB[key] = SavePos(frame) end
 end
 ns.SavePos, ns.PlacePos, ns.EnsurePos = SavePos, PlacePos, EnsurePos
-local function ShowBox() return not PKM_DB or (PKM_DB.show ~= "pointer" and PKM_DB.show ~= "raid") end
-local function RaidOn() return PKM_DB and PKM_DB.show == "raid" or false end
+local function ShowBox() return not PTM_DB or (PTM_DB.show ~= "pointer" and PTM_DB.show ~= "raid") end
+local function RaidOn() return PTM_DB and PTM_DB.show == "raid" or false end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
--- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PKM1-5 match Grid2's rows.
-local function YouFirst() return not PKM_DB or PKM_DB.show == "box" or PKM_DB.show == "raid" end
+-- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PTM1-5 match Grid2's rows.
+local function YouFirst() return not PTM_DB or PTM_DB.show == "box" or PTM_DB.show == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
-local function MarkStyle() return PKM_DB and PKM_DB.pointerMark == "arrow" and "arrow" or "box" end
+local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
 -- left, this many per row, then the next row (1 = stacked, 8 = one long row)
-local function RaidPerRow() local n = PKM_DB and tonumber(PKM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
+local function RaidPerRow() local n = PTM_DB and tonumber(PTM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
 local function PointerStyle()
-  if PKM_DB and (PKM_DB.show == "pointer" or PKM_DB.show == "both") then return MarkStyle() end
+  if PTM_DB and (PTM_DB.show == "pointer" or PTM_DB.show == "both") then return MarkStyle() end
   return "off"
 end
 local names = {}
@@ -219,7 +219,7 @@ local function RegisterTargetStyle(st)
   TARGET_STYLES[#TARGET_STYLES + 1] = st
   STYLE_BY_KEY[st.key] = st
 end
-local function TargetStyle() return STYLE_BY_KEY[PKM_DB and PKM_DB.targetStyle or "arrow"] or TARGET_STYLES[1] end
+local function TargetStyle() return STYLE_BY_KEY[PTM_DB and PTM_DB.targetStyle or "arrow"] or TARGET_STYLES[1] end
 -- built in: the big arrow (shaft + head, dark outline), pulsing and nudging toward the row
 RegisterTargetStyle({ key = "arrow", name = "Arrow", desc = "Big arrow left of the row, pulsing and nudging toward it.",
   place = "left", pulse = 0.35, nudge = 4,

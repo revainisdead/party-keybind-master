@@ -1,10 +1,10 @@
--- Party Keybind Master: Probe (part of the addon; files share the "ns" table)
+-- Party Target Master: Probe (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local GAME_BUILD, GameLabel, Extra, box, rows = ns.GAME_BUILD, ns.GameLabel, ns.Extra, ns.box, ns.rows
 local HotsMax, HOT_IDS, Scan, ui, version = ns.HotsMax, ns.HOT_IDS, ns.Scan, ns.ui, ns.version
 
-SLASH_PKM1 = "/pkm"
+SLASH_PTM1 = "/ptm"
 -- Probes + slash command, scoped so their locals don't count toward Lua's 200-local limit
 do
   -- Copy window: chat can't be copied, so probe output also goes here, pre-selected for Ctrl+C
@@ -16,7 +16,7 @@ do
   local copyFrame
   local function ShowCopy(text)
     if not copyFrame then
-      copyFrame = CreateFrame("Frame", "PKMCopyFrame", UIParent, "BasicFrameTemplateWithInset")
+      copyFrame = CreateFrame("Frame", "PTMCopyFrame", UIParent, "BasicFrameTemplateWithInset")
       copyFrame:SetSize(560, 320)
       copyFrame:SetPoint("CENTER")
       copyFrame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window
@@ -25,10 +25,10 @@ do
       copyFrame:RegisterForDrag("LeftButton")
       copyFrame:SetScript("OnDragStart", copyFrame.StartMoving)
       copyFrame:SetScript("OnDragStop", copyFrame.StopMovingOrSizing)
-      tinsert(UISpecialFrames, "PKMCopyFrame")
+      tinsert(UISpecialFrames, "PTMCopyFrame")
       local t = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       t:SetPoint("TOP", 0, -6)
-      t:SetText("PKM DEBUG output (testing / bug reports)  -  Ctrl+C to copy, Esc to close")
+      t:SetText("PTM DEBUG output (testing / bug reports)  -  Ctrl+C to copy, Esc to close")
       local sf = CreateFrame("ScrollFrame", nil, copyFrame, "UIPanelScrollFrameTemplate")
       sf:SetPoint("TOPLEFT", 12, -30)
       sf:SetPoint("BOTTOMRIGHT", -32, 10)
@@ -55,7 +55,7 @@ do
     ShowCopy(text)
   end
 
-  -- /pkm probe: which values this client hides from addons ("secret"), so we know
+  -- /ptm probe: which values this client hides from addons ("secret"), so we know
   -- which features can work on real players. Prints one line per check.
   local function Probe(unit)
     unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
@@ -69,7 +69,7 @@ do
     end
     local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cffff9933PKM DEBUG|r |cff88ccffclient values|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
+    Out("|cffff9933PTM DEBUG|r |cff88ccffclient values|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")" .. (InCombatLockdown() and " IN COMBAT" or ""))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     Has("issecretvalue exists", issecretvalue)
     Try("UnitHealth", function() return UnitHealth(unit) end)
@@ -103,7 +103,7 @@ do
     if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
   end
 
-  -- /pkm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
+  -- /ptm probe heals [unit]: what a "HoT forecast" could use on this client (docs/PLAN-hot-forecast.md).
   -- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
   local healLog = { casts = 0 }
   local healWatch = CreateFrame("Frame")
@@ -128,7 +128,7 @@ do
     end
     local function Try(label, f, ...) local ok, v = pcall(f, ...); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cffff9933PKM DEBUG|r |cff88ccffheals|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+    Out("|cffff9933PTM DEBUG|r |cff88ccffheals|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
       .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
 
@@ -256,7 +256,7 @@ do
     end
   end
 
-  -- /pkm probe auras [unit]: runs the real buff scan and prints what it did with each buff
+  -- /ptm probe auras [unit]: runs the real buff scan and prints what it did with each buff
   local function ProbeAuras(unit)
     unit = (unit and unit ~= "") and unit or (UnitExists("target") and "target" or "player")
     local function Show(v)
@@ -264,7 +264,7 @@ do
       if issecretvalue and issecretvalue(v) then return "|cffff5555SECRET|r" end
       return tostring(v)
     end
-    Out("|cffff9933PKM DEBUG|r |cff88ccffauras|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. ((ns.MatchingPreset() or {}).key or "custom")
+    Out("|cffff9933PTM DEBUG|r |cff88ccffauras|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. "), detail=" .. ((ns.MatchingPreset() or {}).key or "custom")
       .. ", max icons=" .. HotsMax() .. (InCombatLockdown() and ", IN COMBAT" or ""))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     local printed = {}
@@ -281,7 +281,7 @@ do
     if not printed.mine then Out(" Yours (game-filtered): none") end
   end
 
-  -- /pkm probe health [unit]: can a low-health color work in combat? Health is hidden from addons
+  -- /ptm probe health [unit]: can a low-health color work in combat? Health is hidden from addons
   -- in combat, but the game may still turn it into a color through a curve (like the threat strip).
   local testBar
   local function ProbeHealth(unit)
@@ -296,7 +296,7 @@ do
     end
     local function Try(label, f) local ok, v = pcall(f); Say(label, ok, v) end
     local function Has(label, v) Out("  " .. label .. ": " .. (v and "|cff55ff55yes|r" or "|cffff5555no|r")) end
-    Out("|cffff9933PKM DEBUG|r |cff88ccfflow health|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
+    Out("|cffff9933PTM DEBUG|r |cff88ccfflow health|r on " .. unit .. " (" .. tostring(UnitName(unit)) .. ")"
       .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
     Has("UnitHealthPercent", UnitHealthPercent)
@@ -411,25 +411,25 @@ do
     btn:SetScript("OnClick", function() menu:SetShown(not menu:IsShown()) end)
   end
 
-  SlashCmdList.PKM = function(msg)
+  SlashCmdList.PTM = function(msg)
     msg = (msg or ""):lower()
     local cmd, arg = msg:match("^(%S*)%s*(.-)$")
-    if cmd == "debug" then cmd = "probe" end -- /pkm debug ... = /pkm probe ...
+    if cmd == "debug" then cmd = "probe" end -- /ptm debug ... = /ptm probe ...
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
     if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window
-      print("|cff88ccffPKM|r unknown command '" .. cmd .. "'. Commands:")
-      print("  /pkm  - open / close settings")
-      print("  /pkm debug (or probe) [unit]  - testing: which values this client hides from addons")
-      print("  /pkm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
-      print("  /pkm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
-      print("  /pkm probe health [unit]  - can a low-health color work in combat")
-      print("  (or use the Probe button in the /pkm window)")
+      print("|cff88ccffPTM|r unknown command '" .. cmd .. "'. Commands:")
+      print("  /ptm  - open / close settings")
+      print("  /ptm debug (or probe) [unit]  - testing: which values this client hides from addons")
+      print("  /ptm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
+      print("  /ptm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
+      print("  /ptm probe health [unit]  - can a low-health color work in combat")
+      print("  (or use the Probe button in the /ptm window)")
       return
     end
-    if not PKM_DB then return end
+    if not PTM_DB then return end
     ui:SetShown(not ui:IsShown())
   end
 end

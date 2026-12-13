@@ -3,11 +3,11 @@ max_line_length = false
 ignore = { "542" } -- empty if branch: used on purpose for readable "do nothing in this case"
 
 -- Our own globals
-globals = { "PKM_DB", "PKM_TestGroups", "SLASH_PKM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" } -- the only real globals; everything else lives in the addon table (ns)
+globals = { "PTM_DB", "PTM_TestGroups", "SLASH_PTM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" } -- the only real globals; everything else lives in the addon table (ns)
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
-  "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers",
+  "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers", "GetCursorPosition",
   "C_Seasons", "UnitIsDeadOrGhost", "UnitGUID", "CombatLogGetCurrentEventInfo", "GetSpellBonusHealing", "IsPlayerSpell",
   "IsSpellKnown", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
   "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",

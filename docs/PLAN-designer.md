@@ -18,14 +18,14 @@ small data files (a "style set"), free, the same way content was planned in PLAN
 - **TARGET MARKER** dropdown: every registered style, with a one-line description and a live
   preview row (the same Row class as the real frames, drawn as selected).
 - Picking a style redraws every row's marker right away (layout only, no aura rebuild).
-  Saved as `PKM_DB.targetStyle`; unknown keys fall back to the built-in Arrow.
+  Saved as `PTM_DB.targetStyle`; unknown keys fall back to the built-in Arrow.
 - **Styles are data.** `ns.RegisterTargetStyle({ key, name, desc, place, pulse, nudge, build })`.
   `build(d)` draws with a tiny kit (Row:ShapeTarget): `d:Rect`, `d:Tri`, `d:Fade`, `d:At`, `d:Tex`,
   `d.H` (row height), `d.color` (the color key's target color), `d.DARK`.
   `place = "left"` sits left of the row (pointing at it); `"around"` wraps the row.
-- **Sample set** `PartyKeybindMaster/Styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
+- **Sample set** `PartyTargetMaster/Styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
   Brackets, Glow, Two-tone arrow. Built-in: Arrow (default).
-- A style that errors is reported once (PKM error line) and the row simply shows no marker.
+- A style that errors is reported once (PTM error line) and the row simply shows no marker.
 
 ## Next steps
 
@@ -40,8 +40,8 @@ small data files (a "style set"), free, the same way content was planned in PLAN
 4. **Style sets as files**: one Lua file per set in `Styles/` (each registers its styles). The
    Designer lists them grouped by set ("Sample", "Clean", "Bold"...), with credits.
    - In the addon: sets ship with releases (the TOC lists them; a new file needs a game restart).
-   - Optional separate addon "Party Keybind Master: Styles" that registers more styles when loaded
-     (`ns` isn't shared across addons, so it would call a global `PKM_RegisterStyle`).
+   - Optional separate addon "Party Target Master: Styles" that registers more styles when loaded
+     (`ns` isn't shared across addons, so it would call a global `PTM_RegisterStyle`).
 5. **Import / share**: a style as a short text string (key + parameters for a parametric style,
    not code) that players can paste in the Designer. Code-free on purpose: pasted Lua is unsafe.
    This needs "parametric" styles first (shape + sizes + colors as data instead of a build function).

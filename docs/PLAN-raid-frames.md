@@ -21,7 +21,7 @@ Two ways to use the addon:
 - **GROUPS PER ROW** 1-8 (was VERTICAL / HORIZONTAL): groups right to left, group 1 top-right.
 - SIZE & PLACE: the size -/+, the width -/+ and MOVE apply to whichever is shown, the box or the raid frames.
 - TEST RAID draws the fake raid in the raid frames too.
-- **You are member 1 of your own group** (box, PKM1-5 and raid frames), like in a party. Your group's
+- **You are member 1 of your own group** (box, PTM1-5 and raid frames), like in a party. Your group's
   header switches to a name list (`sortMethod = NAMELIST`) with you first, out of combat. With Grid2
   on screen the raid's index order is kept, so the keys match Grid2's rows.
 
@@ -35,7 +35,7 @@ Two ways to use the addon:
   aura containers from `row:Build()`, and drawn by `row:Draw()`. One code path, so a fix to the box fixes the raid frames.
 - Header positions, cell sizes and show/hide only change **out of combat** (they're protected).
 - TEST mode: the headers can't show fake units, so a non-secure preview grid (built the same way)
-  draws `PKM_TestGroups` instead.
+  draws `PTM_TestGroups` instead.
 
 ## Steps
 
