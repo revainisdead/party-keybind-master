@@ -7,9 +7,10 @@ local function presetParts(ns, key)
 end
 
 H.group("core: defaults")
-H.test("no saved settings: box shown, healer parts, sensible modes", function()
+H.test("no saved settings: raid frames shown, healer parts, sensible modes", function()
   local ns = H.Load(nil)
-  H.eq(ns.ShowBox(), true); H.eq(ns.RaidOn(), false); H.eq(ns.ShowRows(), true)
+  H.eq(ns.ShowBox(), false); H.eq(ns.RaidOn(), true); H.eq(ns.ShowRows(), true); H.eq(ns.ShowMode(), "raid")
+  H.eq(H.Load({ show = "banana" }).ShowMode(), "raid")
   H.eq(ns.HotsMode(), "mine"); H.eq(ns.HotsMax(), 3); H.eq(ns.HpTextMode(), "pct")
   H.eq(ns.TimerStyle(), "numbers"); H.eq(ns.CcTimerStyle(), "swipe")
   H.eq(ns.MarkStyle(), "box"); H.eq(ns.styles.Side(), "right"); H.eq(ns.BlizzHide(), "both")

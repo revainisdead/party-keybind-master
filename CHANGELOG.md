@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- WHAT YOU SEE starts on RAID (the addon's own raid frames) for new setups.
+- The box and the raid frames share one spot: switching between them (or moving either) keeps your
+  group in the same place.
+- Pets look like pets: smaller bars (narrower and shorter), a small gap under the group, their own
+  background (the group's background ends at member 5), and no dispel dot.
+- BLIZZARD FRAMES: after switching to KEEP, the heading says "/reload to bring them back".
 - TEST: group 1 now has a hunter with a pet, so the sample pets show right away.
 
 ## [0.9.0-beta1] - 2026-12-13

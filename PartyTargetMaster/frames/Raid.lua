@@ -132,9 +132,9 @@ do
       row.slot:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
     if InCombatLockdown() then return end
-    ns.EnsurePos(raid, "raidPos") -- before the scale/size change
+    ns.EnsurePos(raid, "pos") -- before the scale/size change (one spot for box and raid frames)
     raid:SetScale(PTM_DB and PTM_DB.scale or 1)
-    ns.PlacePos(raid, PTM_DB and PTM_DB.raidPos)
+    ns.PlacePos(raid, PTM_DB and PTM_DB.pos)
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
       h:SetAttribute("cellH", CellH())

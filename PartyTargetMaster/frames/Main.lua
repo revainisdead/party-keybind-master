@@ -39,8 +39,9 @@ local function ApplyLayout()
       Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
     end
     for _, row in pairs(cells) do Do("cell size", row.slot.SetSize, row.slot, cw, ch) end
-    for _, row in ipairs(petRows) do Do("pet size", row.slot.SetSize, row.slot, cw, ch) end
-    Do("pet spacing", cycle.SetAttribute, cycle, "rowH", ch)
+    local pw, ph = petRows[1]:CellSize()
+    for _, row in ipairs(petRows) do Do("pet size", row.slot.SetSize, row.slot, pw(), ph()) end
+    Do("pet spacing", cycle.SetAttribute, cycle, "rowH", ph() + 1)
     Do("pet pack", Pack)
   end
   for _, row in ipairs(previewCells) do row.slot:SetSize(cw, ch) end

@@ -51,7 +51,7 @@ cycle:SetAttribute("pack", [[
     if p and p:IsShown() then
       k = k + 1
       p:ClearAllPoints()
-      p:SetPoint("TOP", anchor, "BOTTOM", 0, -(k - 1) * h)
+      p:SetPoint("TOP", anchor, "BOTTOM", 0, -4 - (k - 1) * h) -- a gap: pets sit apart from the group
       self:GetFrameRef("b" .. (5 + k)):SetAttribute("unit", p:GetAttribute("unit"))
     end
   end

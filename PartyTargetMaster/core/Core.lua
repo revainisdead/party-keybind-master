@@ -181,6 +181,7 @@ local CC_NUM_W = 11 -- width of that number box
 -- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
 -- SIZE, BOX WIDTH or GRID grows the frame away from that corner instead of moving it around.
 -- (Raid groups run right to left, so group 1 sits in that corner.) Out of combat only.
+-- The box and the raid frames share ONE spot (PTM_DB.pos): switching between them keeps your group in place.
 local function SavePos(frame)
   local s = frame:GetEffectiveScale()
   return { "TOPRIGHT", "BOTTOMLEFT", frame:GetRight() * s, frame:GetTop() * s, "screen" }
@@ -206,11 +207,14 @@ local function EnsurePos(frame, key)
   if frame:GetRight() and frame:GetTop() then PTM_DB[key] = SavePos(frame) end
 end
 ns.SavePos, ns.PlacePos, ns.EnsurePos = SavePos, PlacePos, EnsurePos
-local function ShowBox() return not PTM_DB or (PTM_DB.show ~= "pointer" and PTM_DB.show ~= "raid") end
-local function RaidOn() return PTM_DB and PTM_DB.show == "raid" or false end
+-- WHAT YOU SEE: raid (default) / box / pointer (GRID2) / both
+local SHOW_MODES = { raid = true, box = true, pointer = true, both = true }
+local function ShowMode() local v = PTM_DB and PTM_DB.show; return SHOW_MODES[v] and v or "raid" end
+local function ShowBox() local m = ShowMode(); return m == "box" or m == "both" end
+local function RaidOn() return ShowMode() == "raid" end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
 -- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PTM1-5 match Grid2's rows.
-local function YouFirst() return not PTM_DB or PTM_DB.show == "box" or PTM_DB.show == "raid" end
+local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
@@ -253,7 +257,7 @@ ns.PetsOn, ns.PetUnit, ns.PET_COLOR, ns.TankCdMode = PetsOn, PetUnit, PET_COLOR,
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
-ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox = HotsMax, ForecastOn, TimerStyle, ShowBox
+ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.ShowMode = HotsMax, ForecastOn, TimerStyle, ShowBox, ShowMode
 ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
 ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidPerRow = RaidOn, ShowRows, MarkStyle, RaidPerRow
 ns.YouFirst = YouFirst

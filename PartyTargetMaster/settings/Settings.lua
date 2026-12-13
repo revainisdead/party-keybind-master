@@ -1007,6 +1007,10 @@ UpdateUI = function()
     t:SetAlpha(dOn and 1 or 0.45)
   end
   dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r")
+  -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
+  local hidN = 0
+  if ns.BlizzState then for _ in pairs((ns.BlizzState()) or {}) do hidN = hidN + 1 end end
+  blizzSec.hint:SetText(ns.BlizzHide() == "keep" and hidN > 0 and "|cffffaa33/reload to bring them back|r" or "")
   -- in combat the game locks our frames (secure targeting): TEST and MOVE gray out until it ends
   local fight = S.inCombat or InCombatLockdown()
   Paint(testBtn, COLORS.test, S.testing)
@@ -1125,8 +1129,9 @@ function ns.BoxMove(start, target) -- target: the box (default) or the raid fram
     moveTarget:StopMovingOrSizing()
     moveTarget:SetUserPlaced(false) -- we save the spot ourselves; the game's layout cache must not move it
     local pos = ns.SavePos(moveTarget)
-    if moveTarget == box then PTM_DB.pos = pos else PTM_DB.raidPos = pos end
-    ns.PlacePos(moveTarget, pos)
+    PTM_DB.pos = pos -- one spot for both: the box and the raid frames follow each other
+    ns.PlacePos(box, pos)
+    ns.PlacePos(raid, pos)
   end
 end
 mover:SetScript("OnUpdate", function()

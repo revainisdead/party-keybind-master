@@ -398,9 +398,20 @@ function Row:PlaceIcons()
   end
 end
 -- Inside one self (box self or raid cell): bar, name area, icon column. Width comes from BOX WIDTH.
+-- This row's cell size: members use the shared cell; pets are smaller (narrower and shorter), so
+-- they read as pets at a glance. Returns functions, like CellW / CellH.
+local PET_W, PET_H = 0.8, 0.7
+function Row:CellSize()
+  if not self.isPet then return CellW, CellH end
+  return function() return math.floor(CellW() * PET_W + 0.5) end,
+    function() return math.max(12, math.floor(CellH() * PET_H + 0.5)) end
+end
+ns.PET_W, ns.PET_H = PET_W, PET_H
+
 function Row:Layout()
   local ok, e = pcall(function()
-    local thr, dot, grid = ThreatOn(), DispelOn(), GridMode()
+    local thr, dot, grid = ThreatOn(), DispelOn() and not self.isPet, GridMode()
+    local cellW, cellH = self:CellSize() -- pets: smaller than members
     local w, h
     self.bar:ClearAllPoints()
     self.threat:ClearAllPoints()
@@ -409,7 +420,7 @@ function Row:Layout()
     if grid then
       -- GRID cell: threat down the left side; in the bar: name on top, HoT icons along the bottom,
       -- mana under them, dispel dot in the top-right corner, crowd control square bottom-right
-      w, h = CellW() - 7, CellH() - 4
+      w, h = cellW() - 7, cellH() - 4
       self.bar:SetPoint("TOPLEFT", self.slot, "TOPLEFT", 5, -2)
       self.threat:SetSize(3, h)
       self.threat:SetPoint("LEFT", self.slot, "LEFT", 1, 0)
@@ -420,8 +431,8 @@ function Row:Layout()
       self.ccW = CC_SQ
       self.ccFrame:SetPoint("BOTTOMRIGHT", self.bar, "BOTTOMRIGHT", -1, 3)
     else
-      local bw = CellW() + 4
-      w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), CellH() - 4 -- taller with crowd control on
+      local bw = cellW() + 4
+      w, h = bw - 8 - (thr and 6 or 0) - (dot and DOT_ROOM or 0), cellH() - 4 -- taller with crowd control on
       self.bar:SetPoint("LEFT", self.slot, "LEFT", thr and 8 or 2, 0)
       self.threat:SetSize(4, h)
       self.threat:SetPoint("LEFT", self.slot, "LEFT", 2, 0)
@@ -438,7 +449,7 @@ function Row:Layout()
     end
     self.bar:SetSize(w, h)
     local tc = ns.TARGET_COLOR -- colors from the color key
-    self:ShapeTarget(math.min(CellH(), 28), tc)
+    self:ShapeTarget(math.min(cellH(), 28), tc)
     ns.styles.PaintHeal(self.hotShade, "hot", ns.COLOR_SLOTS.hotForecast)
     ns.styles.PaintHeal(self.castShade, "cast", ns.FORECAST_COLOR)
     self.low:SetWidth(w * LOW_STRETCH)
@@ -532,7 +543,7 @@ function Row:Build()
     end
     self.iconC = c
   end
-  if DispelOn() and next(care) then
+  if DispelOn() and next(care) and not self.isPet then -- pets: no dispel (not part of normal healing)
     self.dotClip = self.dotClip or CreateFrame("Frame", nil, self.slot)
     self.dotClip:SetAllPoints(self.dispel)
     self.dotClip:SetFrameLevel(self.bar:GetFrameLevel() + 2)
@@ -703,7 +714,7 @@ end
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
 function Row:Draw(unit, fake, pickSel, seed)
   local mode, maxn = HotsMode(), HotsMax()
-  local thr, dot, ccOnSet = ThreatOn(), DispelOn(), CcOn()
+  local thr, dot, ccOnSet = ThreatOn(), DispelOn() and not self.isPet, CcOn()
   local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming, cc, role, fakeMana, fakeCd
   if fake then
     name, class, hp, max = fake[1], fake[2], fake[3], 100

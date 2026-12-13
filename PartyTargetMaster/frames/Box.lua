@@ -42,17 +42,8 @@ bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
 -- Pet rows: under the members, green, packed in member order (see PACK in Secure.lua).
 -- Each shows/hides itself with its unit (unit watch, combat-safe); showing or hiding re-packs.
 local petRows = {}
-local function FollowBg() -- the background reaches the lowest shown pet row (a texture: fine in combat)
-  local low
-  for _, r in ipairs(petRows) do
-    if r.slot:IsShown() and (not low or (r.slot:GetBottom() or 0) < (low:GetBottom() or 0)) then low = r.slot end
-  end
-  bg:ClearAllPoints()
-  bg:SetPoint("TOP", box, "TOP")
-  if low then bg:SetPoint("BOTTOM", low, "BOTTOM", 0, -3) else bg:SetPoint("BOTTOM", box, "BOTTOM") end
-  bg:SetPoint("LEFT", rows[1].slot, "LEFT", -2, 0)
-  bg:SetPoint("RIGHT", rows[1].slot, "RIGHT", 2, 0)
-end
+-- Pets have their own small dark background (the group's background ends at member 5), so they
+-- read as pets, not as more players.
 for i = 1, 5 do
   local slot = CreateFrame("Button", "PTMPetRow" .. i, box, "SecureUnitButtonTemplate")
   slot:SetSize(MINI_W - 4, 20)
@@ -64,14 +55,17 @@ for i = 1, 5 do
   ClickCastFrames[slot] = true
   local row = Row.New(slot)
   row.isPet, row.petIndex = true, i
+  local back = slot:CreateTexture(nil, "BACKGROUND", nil, -8)
+  back:SetPoint("TOPLEFT", -2, 2)
+  back:SetPoint("BOTTOMRIGHT", 2, -2)
+  back:SetColorTexture(0, 0, 0, 0.7)
   for _, ev in ipairs({ "OnShow", "OnHide" }) do
     SecureHandlerWrapScript(slot, ev, cycle, [[ control:RunAttribute("pack") ]])
-    slot:HookScript(ev, function() FollowBg(); if ns.Show then ns.Show() end end)
+    slot:HookScript(ev, function() if ns.Show then ns.Show() end end)
   end
   petRows[i] = row
 end
 SecureHandlerSetFrameRef(cycle, "r5", rows[5].slot)
-ns.FollowPetBg = FollowBg
 
 function ns.BindRowAt(i) if rows[i] then rows[i]:Bind() end end
 for i, row in ipairs(rows) do
