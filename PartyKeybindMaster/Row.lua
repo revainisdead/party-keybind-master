@@ -86,16 +86,16 @@ function Row.New(slot)
   -- Heal forecast, after current health, one green for everything ("are they safe?"): first YOUR
   -- HoTs' remaining healing (our own math), then the game's incoming heals (may be hidden, the bar draws it).
   local hf = CreateFrame("StatusBar", nil, fcClip)
-  hf:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  -- solid: light green (0.7, 1, 0.7) at 40% over the dark back, pre-mixed. Two see-through bars
-  -- showed a line where they met (overlap = darker, gap = lighter); solid ones blend into one.
+  -- flat and fully solid: light green (0.7, 1, 0.7) at 40% over the dark back, pre-mixed. The
+  -- shaded status-bar texture is partly see-through, so the two parts showed a line where they met.
+  hf:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
   hf:SetStatusBarColor(0.35, 0.47, 0.35, 1)
   hf:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   hf:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
   hf:Hide()
   row.hotFc = hf
   local fc = CreateFrame("StatusBar", nil, fcClip)
-  fc:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+  fc:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
   fc:SetStatusBarColor(0.35, 0.47, 0.35, 1) -- same as the HoT part: one 'healing coming' section
   fc:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT")
   fc:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
