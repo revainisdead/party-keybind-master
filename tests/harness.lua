@@ -59,6 +59,7 @@ function H.Load(db, extra)
   local ROOT = H.root
   local env = World()
   setmetatable(env, { __index = function(_, k)
+    if k == "PTM_DB" then return nil end -- no saved settings means none, not a mock (H.Load(nil))
     local v = _G[k] -- Lua's own: string, math, pairs, ...
     if v ~= nil then return v end
     local m = Mock(k)

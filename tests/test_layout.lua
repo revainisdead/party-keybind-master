@@ -87,3 +87,53 @@ H.test("frames start left of and above the screen's center (top-right corner, sc
   H.eq(p[1], "TOPRIGHT"); H.eq(p[5], "screen")
   H.eq(p[3], 1365 / 2 - 134); H.eq(p[4], 768 / 2 + 34)
 end)
+
+H.group("layout: style registry")
+H.test("a style needs a key and a build; duplicates are ignored", function()
+  local ns = H.Load(nil)
+  local n = #ns.styles.list
+  ns.styles.Register({ key = "nobuild" }); ns.styles.Register({ build = function() end })
+  ns.styles.Register({ key = "arrow", build = function() end })
+  H.eq(#ns.styles.list, n)
+  ns.styles.Register({ key = "new", build = function() end })
+  H.eq(#ns.styles.list, n + 1)
+end)
+H.test("Side bar is just the bar; its (glow) twin adds its own fade", function()
+  local ns = H.Load(nil)
+  local byKey = {}; for _, st in ipairs(ns.styles.list) do byKey[st.key] = st end
+  local function Draw(st)
+    local calls = {}
+    local d = { H = 20, color = { 1, 1, 1 }, DARK = { 0, 0, 0 } }
+    for _, m in ipairs({ "Size", "Rect", "Fade", "At", "Tri" }) do d[m] = function() calls[m] = (calls[m] or 0) + 1 end end
+    st.build(d)
+    return calls
+  end
+  H.eq(Draw(byKey.bar).Fade, nil, "plain bar: no fade")
+  H.eq(Draw(byKey.bar_glow).Fade, 1, "glow twin: the fade")
+end)
+H.test("heal styles paint: tiling texture for patterns, plain for solid, tinted in the part's color", function()
+  local ns = H.Load(nil)
+  local function Paint(key)
+    local got = {}
+    local tex = { SetTexture = function(_, f, h) got.file, got.wrap = f, h end,
+      SetHorizTile = function(_, v) got.tile = v end, SetVertTile = function() end,
+      SetVertexColor = function(_, r, g, b, a) got.c = { r, g, b, a } end }
+    local st; for _, s in ipairs(ns.styles.heals) do if s.key == key then st = s end end
+    ns.styles.PaintHeal(tex, "hot", { 0.1, 0.2, 0.3 }, st)
+    return got
+  end
+  local solid, stripes = Paint("solid"), Paint("stripes")
+  H.eq(solid.tile, false); H.eq(solid.wrap, nil); H.eq(solid.c[3], 0.3)
+  H.eq(stripes.tile, true); H.eq(stripes.wrap, "REPEAT"); H.ok(stripes.file:find("stripes"))
+end)
+
+H.group("layout: TEST sample data")
+H.test("groups 1-4 full, every sample pet sits on a member, group 1 has a pet", function()
+  local _, env = H.Load(nil)
+  local T = env.PTM_TestGroups
+  for g = 1, 4 do H.eq(#T[g], 5, "group " .. g) end
+  for g, pets in pairs(T.pets) do
+    for i, p in pairs(pets) do H.ok(T[g][i], ("pet %s on group %d spot %d"):format(p[1], g, i)) end
+  end
+  H.ok(T.pets[1] and next(T.pets[1]), "group 1 (where TEST starts) has a pet")
+end)

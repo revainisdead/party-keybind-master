@@ -132,3 +132,67 @@ H.test("Tank CDs option: tanks by default, off / all when set, junk falls back",
   H.eq(H.Load({ tankCd = "all" }).TankCdMode(), "all")
   H.eq(H.Load({ tankCd = "banana" }).TankCdMode(), "tanks")
 end)
+
+H.group("core: parts switches")
+H.test("each part accessor reads its own switch (true only when exactly true)", function()
+  local map = { threat = "ThreatOn", mana = "ManaOn", roles = "RolesOn", cc = "CcOn", dispel = "DispelOn",
+    forecast = "ForecastOn", bigDef = "BigDefOn", lowHp = "LowHpOn", pets = "PetsOn" }
+  for part, fn in pairs(map) do
+    H.eq(H.Load({ parts = { [part] = true } })[fn](), true, fn .. " on")
+    H.eq(H.Load({ parts = { [part] = false } })[fn](), false, fn .. " off")
+    H.eq(H.Load({ parts = {} })[fn](), false, fn .. " missing")
+  end
+end)
+H.test("no saved parts: the HEALER preset's switches", function()
+  local ns = H.Load({}) -- (H.Load(nil) leaves PTM_DB to the mocks)
+  for k, v in pairs(presetParts(ns, "healer")) do H.eq(ns.Part(k), v, k) end
+end)
+H.test("any detail: false only when every switch is off (whose HoTs doesn't count)", function()
+  H.eq(H.Load({ parts = { hotsFrom = "all" } }).AnyDetail(), false)
+  H.eq(H.Load({ parts = { lowHp = true } }).AnyDetail(), true)
+end)
+
+H.group("core: pointer style")
+H.test("a pointer only in GRID2 / BOTH, in the picked mark style", function()
+  H.eq(H.Load({ show = "raid" }).PointerStyle(), "off")
+  H.eq(H.Load({ show = "box" }).PointerStyle(), "off")
+  H.eq(H.Load({ show = "pointer" }).PointerStyle(), "box")
+  H.eq(H.Load({ show = "both", pointerMark = "arrow" }).PointerStyle(), "arrow")
+end)
+
+H.group("core: client detection")
+H.test("which WoW client, from the build number and project ID", function()
+  H.eq(H.Load(nil).GAME, "Forever") -- build 16001
+  local function Game(build, extra)
+    extra = extra or {}
+    extra.GetBuildInfo = function() return "x", "1", "d", build end
+    return H.Load(nil, extra).GAME
+  end
+  H.eq(Game(110000, { WOW_PROJECT_ID = 1, WOW_PROJECT_MAINLINE = 1 }), "Retail")
+  H.eq(Game(11500, { WOW_PROJECT_ID = 2, WOW_PROJECT_MAINLINE = 1, WOW_PROJECT_CLASSIC = 2 }), "Classic")
+  H.eq(Game(50500, { WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1, WOW_PROJECT_CLASSIC = 2, WOW_PROJECT_MISTS_CLASSIC = 19 }), "Mists")
+  H.eq(Game(99999, { WOW_PROJECT_ID = 77, WOW_PROJECT_MAINLINE = 1, WOW_PROJECT_CLASSIC = 2 }), "Unknown")
+end)
+
+H.group("core: hidden values")
+H.test("Plain: false for a value the game hides; Check: a default instead of an error", function()
+  local secret = {}
+  local ns = H.Load(nil, { issecretvalue = function(v) return v == secret end })
+  H.eq(ns.Plain(5), true); H.eq(ns.Plain(secret), false)
+  H.eq(ns.Check(function() return 7 end, 0), 7)
+  H.eq(ns.Check(function() error("hidden") end, 0), 0)
+end)
+
+H.group("core: saved spot")
+H.test("saved as the top-right corner in screen units, placed back the same", function()
+  local ns = H.Load({})
+  local f = { GetEffectiveScale = function() return 2 end, GetRight = function() return 100 end, GetTop = function() return 50 end }
+  local pos = ns.SavePos(f)
+  H.eq(pos[1], "TOPRIGHT"); H.eq(pos[3], 200); H.eq(pos[4], 100); H.eq(pos[5], "screen")
+  local at
+  f.ClearAllPoints = function() end
+  f.SetPoint = function(_, p, _, rp, x, y) at = { p, rp, x, y } end
+  ns.PlacePos(f, pos)
+  H.eq(at[1], "TOPRIGHT"); H.eq(at[2], "BOTTOMLEFT"); H.eq(at[3], 100); H.eq(at[4], 50)
+end)
+H.test("SIZE starts at 150%", function() H.eq(H.Load(nil).DEFAULTS.scale, 1.5) end)

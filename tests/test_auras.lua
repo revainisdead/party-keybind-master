@@ -50,3 +50,10 @@ H.test("tank cooldown list: Shield Wall, Last Stand, Divine Shield, Barkskin..."
   for _, id in ipairs({ 871, 12975, 498, 642, 22812, 22842 }) do H.ok(ns.TANK_CD_SET[id], "missing " .. id) end
   H.eq(ns.TANK_CD_SET[774], nil, "Rejuvenation is not a tank cooldown")
 end)
+H.test("short buffs (HoTs, shields) count; long raid buffs don't; hidden durations count", function()
+  local ns = H.Load(nil)
+  H.eq(ns.ShortOrExempt("x", 12), true)
+  H.eq(ns.ShortOrExempt("x", 1800), false)
+  H.eq(ns.ShortOrExempt("x", 0), false)
+  H.eq(ns.ShortOrExempt("x", setmetatable({}, { __lt = function() error("secret") end, __le = function() error("secret") end })), true)
+end)
