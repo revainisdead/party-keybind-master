@@ -159,7 +159,7 @@ icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 icon:RegisterForDrag("LeftButton")
 -- Sits on the map's edge at a saved angle; drag it around the edge like other addons' buttons
 local function PlaceIcon()
-  local a = math.rad(PTM_DB and tonumber(PTM_DB.minimapAngle) or 225)
+  local a = math.rad(PTM_DB and tonumber(PTM_DB.minimapAngle) or 42) -- default: upper right (most addons crowd the bottom left)
   local r = Minimap:GetWidth() / 2 + 10
   icon:ClearAllPoints()
   icon:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
