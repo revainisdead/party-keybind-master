@@ -39,21 +39,20 @@ Everything below stays inside those rules.
     of the page (summary + pictures) matters more than anything else.
 - Later: the same workflow can also publish to Wago and WoWInterface (more reach, one secret each).
 
-## 3. Content infusion: a reason to come back (the RestedXP / Zygor idea, done safely)
+## 3. Content infusion: a reason to come back
 
 **Internal idea only.** Not mentioned anywhere public (README, CurseForge page, changelog, in game)
 until it is actually built and shipped. No promises of future packs.
 
-**How they do it:** the addon is free and the *content* loading into it (leveling routes) is sold separately.
-Blizzard tolerates it but has never formally approved it, and it's debated again since the WoW Forever launch.
-For us:
+**The model:** the addon is free and the *content* loading into it is sold separately. Other addons do
+this; Blizzard tolerates it but has never formally approved it. For us:
 
 | Model | Within the rules? | Verdict |
 |---|---|---|
 | Free addon + **free** content packs, released regularly | Yes, clearly | **Do this** |
 | Content made with the community (shared setups, votes on the next pack) | Yes | **Do this** |
 | Donors get **credit** (name in the pack notes, vote on what's next), not features | Yes: nothing is locked | Fine |
-| Content packs sold (the RestedXP model) | Done in practice: addon free, content sold off-site. Not formally approved by Blizzard | **Open option** (user, Dec 13): precedent exists; the risk is a policy change |
+| Content packs sold (addon free, content sold off-site) | Done in practice: addon free, content sold off-site. Not formally approved by Blizzard | **Open option** (user, Dec 13): precedent exists; the risk is a policy change |
 
 ### What "content" means for a healer addon
 
@@ -110,7 +109,7 @@ game's Lua), so there's no server or CDN of our own, and none is needed:
   addon that calls a global `PTM_RegisterStyle` (the `ns` table isn't shared across addons). Same free hosting.
 - **As share strings (later):** a pack as a text string (data only, never code) pasted into the Designer;
   strings can live anywhere (Wago.io, Discord, CurseForge comments). Needs parametric styles first.
-- Paid packs: an **open option**, see "How RestedXP sells content" below.
+- Paid packs: an **open option**, see "How paid content is delivered" below.
 
 **Preferred delivery (user, Dec 13): download, then import in the Designer.** No extra addons, no public
 share strings. The pack is downloaded (CurseForge, or a store if paid) and imported in the Designer.
@@ -122,14 +121,12 @@ AddOns listed in a TOC, read at startup, (b) SavedVariables files, read at login
   `PartyTargetMaster/Packs/Pack1.lua` .. `Pack10.lua` listed in the TOC. Catch: the CurseForge app replaces
   the addon folder on update, which would delete dropped packs, so an import step still has to copy them
   into PTM_DB on first load.
-- **Helper app (later, RestedXP style):** a small desktop tool writes the pack into the SavedVariables file
+- **Helper app (later):** a small desktop tool writes the pack into the SavedVariables file
   while the game is closed. Most automatic, most work.
 
-**How RestedXP sells content (checked in RXPGuides, installed here):** the addon is free on CurseForge.
-Premium guides are bought on their website and delivered as an **encoded import string**
-(`RXPString` SavedVariable, `guideImporter:ImportString` in GuideLoader.lua): pasted into the addon or
-written by their companion app. Nothing in the game checks a payment: the "lock" is that the string is only
-given to buyers. Copying it can't be prevented, only discouraged (encoding, per-buyer strings).
+**How paid content is delivered:** the addon stays free. Content is bought on a website and delivered
+as an **encoded import string**, pasted into the addon (or written by a companion app). Nothing in the game
+checks a payment: the "lock" is that the string is only given to buyers. Copying it can't be prevented, only discouraged (encoding, per-buyer strings).
 For us that means: pack = encoded string (data only, never code), Designer > Import, and free or paid is
 just a question of where the string is handed out (CurseForge extra file vs. a store page).
 

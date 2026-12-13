@@ -3,7 +3,7 @@
 **Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. **Chosen direction: a checksum on
 the pack, bound to the buyer's identity** (sections below). Internal only: nothing about
 paid packs or codes goes in the README, CurseForge text, changelog or in game. Background: the pack
-ideas in [PLAN-post-launch.md](PLAN-post-launch.md) (look packs, Designer import, the RestedXP model).
+ideas in [PLAN-post-launch.md](PLAN-post-launch.md) (look packs, Designer import, paid content as import strings).
 
 ## The idea
 
@@ -34,8 +34,8 @@ know how, and the ones who could usually don't bother.
   import it, move on with your life. That's less friction than hunting for a cracked copy.
 - **Motivated people will get around it, and that's okay.** They were never going to be customers.
   The goal is the 99% who just want the thing and are happy to pay for something good.
-- **Proof: RestedXP.** Its paid guides are, in the end, a text string you paste in. Technically
-  anyone could have passed them around. They mostly didn't, and RestedXP built a real business on it.
+- **Proof: paid addon content already works this way.** It's often just a text string you paste in.
+  Technically anyone could pass it around. Most people don't, and real businesses run on it.
 - Like owning a huge house: you *could* leave the doors open and let anyone move in. You don't, and
   most people wouldn't walk in uninvited even if you did. A normal lock is enough for normal people.
 
@@ -56,7 +56,7 @@ spending effort on stopping the few who'll always find a way.
 
 ## Packs bound to the buyer (chosen direction, Dec 13)
 
-Like RestedXP: the addon is free with no account; **buying needs an account** on our site. That account
+The addon is free with no account; **buying needs an account** on our site. That account
 links to who the player is in the game, and each pack is signed for that identity.
 
 **Which identity the addon can see (no website call):**
@@ -101,5 +101,5 @@ few BattleTags per purchase), BattleTag unreadable on this client (fall back to 
 - Code format: short and typeable (e.g. `PTM-XXXX-XXXX`), one per purchase, how many redeems allowed.
 - Signature in Lua: a small verifier in pure Lua is doable but has to stay readable (Blizzard requires
   readable addon code; no obfuscation).
-- Blizzard policy: the addon stays free; packs are content sold off-site (the RestedXP model). Recheck the
+- Blizzard policy: the addon stays free; packs are content sold off-site. Recheck the
   policy when this starts.
