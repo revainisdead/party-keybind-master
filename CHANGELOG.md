@@ -25,7 +25,7 @@
 - Settings changes are much lighter: aura containers (new game frames) are only rebuilt when something they
   depend on changed, and only for frames on screen (before: all 40 raid cells + 5 rows got new ones on every
   click, even unseen, which froze the game and piled up).
-- Every section starts open each session (folding lasts until /reload). SWITCH GROUP KEYS moved to the right.
+- Every section starts open each session (folding lasts until /reload). SWITCH GROUP KEYS sits in the left column, right under HOW IT WORKS.
 - Fixed: box / raid frames still moved on SIZE, BOX WIDTH or GRID changes when their spot was saved before the
   corner fix (or never saved). The spot is converted to the top-right corner automatically now, and the
   game's own layout cache no longer re-places them.

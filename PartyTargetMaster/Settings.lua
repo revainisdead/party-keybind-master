@@ -648,8 +648,8 @@ widthHint:SetText("width: wider = longer names")
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
 -- right = what the rows show
 local COLUMNS = {
-  { "intro", "show", "box", "raid", "pointer", "target" },
-  { "keys", "detail", "timing", "dispel" },
+  { "intro", "keys", "show", "box", "raid", "pointer", "target" },
+  { "detail", "timing", "dispel" },
 }
 local function Layout()
   local byKey = {}
