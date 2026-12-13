@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+
+## [0.9.0-beta1] - 2026-12-13
 - SWITCH GROUP KEYS has a "?" next to its heading: hover it for ideas on binding the group keys and the
   target macros: a key / macro / member table (1 or Alt-1 = /click PTM1 = party 1 ...), or no keys at all.
 - New one-line description (addon list, README): "Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover."
