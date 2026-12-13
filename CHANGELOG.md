@@ -4,7 +4,7 @@
 - Renamed: **Party Target Master** (PTM). Target macros are now `/click PTM1` ... `/click PTM5`, settings `/ptm`.
   Saved settings start fresh (pre-release). Old `/click PKM` macros need recreating (HOW IT WORKS > SET UP
   TARGET MACROS > CREATE ALL 5 MACROS).
-- New original icon (five party rows + the target arrow), in the addon list and on the minimap button.
+- New original icon: an old wise master with a green target medallion (source in docs/art/icon.svg), in the addon list and on the minimap button.
 - Minimap button sits on top of the map's edge and can be dragged around it (position remembered).
 - Designer: a new small window (button in the settings title bar) to pick how things look. First up, the
   TARGET MARKER style, with a live preview: Arrow (default), Chevrons, Triangle, Dot, Side bar, Brackets,
