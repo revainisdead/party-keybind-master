@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Settings window has two columns (each as wide as before): left = how it works and how it looks, right =
+  pointer, presets, options and dispels. Credit and version share the bottom line again.
+- RAID, groups side by side: now right to left, group 1 on the right end (stays put however many groups).
+  Your saved raid position may need one move.
 - PRESETS switches are on/off only. The multi-choice settings moved to OPTIONS (was TIMER STYLE): HoTs from
   (mine / all), Max HoTs (1-5, new; default 3), HoT timers, CC timer, Health (% / number). Each is grayed out
   while its part is off. HEALER vs FULL still differ by whose HoTs.

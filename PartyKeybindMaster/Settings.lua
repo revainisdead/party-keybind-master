@@ -28,7 +28,7 @@ local COLORS = {
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PKMWindow", UIParent, "BasicFrameTemplateWithInset")
-ui:SetSize(UI_W, 400)
+ui:SetSize(UI_W * 2 - 12, 400) -- two columns, each UI_W wide (sections keep their size)
 ui:SetPoint("CENTER")
 ui:SetFrameStrata("DIALOG")
 ui:SetMovable(true)
@@ -76,7 +76,7 @@ local stamp = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 stamp:SetPoint("BOTTOMRIGHT", -10, 6)
 stamp:SetText(version)
 local credit = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-credit:SetPoint("BOTTOMRIGHT", -10, 18) -- own line above the version stamp (they overlapped side by side)
+credit:SetPoint("BOTTOMLEFT", 10, 6) -- bottom-left; the version stamp is bottom-right
 credit:SetText("made by Zrash Forever")
 ns.StampText = function()
   stamp:SetText(version .. "  |  icons: " .. (S.USE_CONTAINERS and "|cff55ff55game|r" or "|cffff5555addon|r"))
@@ -611,27 +611,35 @@ widthHint:SetPoint("LEFT", wPlus, "RIGHT", 10, 0)
 widthHint:SetText("width: wider = longer names")
 
 -- Like settings together: the big idea and its keys first, then try it, how it looks, what it shows
-local ORDER = { "intro", "test", "keys", "show", "box", "raid", "pointer", "detail", "timing", "dispel" }
+-- Two columns: left = how it works and how it looks; right = what the rows show
+local COLUMNS = {
+  { "intro", "test", "keys", "show", "box", "raid" },
+  { "pointer", "detail", "timing", "dispel" },
+}
 local function Layout()
-  local y = -30
   local byKey = {}
   for _, s in ipairs(sections) do byKey[s.key] = s end
-  for _, key in ipairs(ORDER) do
-    local s = byKey[key]
-    if s and s.visible() then
-      local folded = key ~= "test" and PKM_DB.collapsed and PKM_DB.collapsed[key]
-      s.outer:SetHeight(folded and 18 or s.openH)
-      s:SetShown(not folded)
-      s.arrow:SetText(key == "test" and "" or (folded and "+" or "-"))
-      s.outer:ClearAllPoints()
-      s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, y)
-      s.outer:Show()
-      y = y - s.outer:GetHeight() - 8
-    elseif s then
-      s.outer:Hide()
+  local lowest = -30
+  for c, order in ipairs(COLUMNS) do
+    local y = -30
+    for _, key in ipairs(order) do
+      local s = byKey[key]
+      if s and s.visible() then
+        local folded = key ~= "test" and PKM_DB.collapsed and PKM_DB.collapsed[key]
+        s.outer:SetHeight(folded and 18 or s.openH)
+        s:SetShown(not folded)
+        s.arrow:SetText(key == "test" and "" or (folded and "+" or "-"))
+        s.outer:ClearAllPoints()
+        s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12 + (c - 1) * (UI_W - 12), y)
+        s.outer:Show()
+        y = y - s.outer:GetHeight() - 8
+      elseif s then
+        s.outer:Hide()
+      end
     end
+    lowest = math.min(lowest, y)
   end
-  ui:SetHeight(-y + 34) -- room under the last section for the credit + version stamp lines
+  ui:SetHeight(-lowest + 22) -- room under the taller column for the credit / version stamp line
 end
 
 -- Color key, attached to the right; only shown when the box has colors to explain

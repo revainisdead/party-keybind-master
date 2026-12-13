@@ -21,10 +21,9 @@ do
   raid:SetClampedToScreen(true)
   raid:Hide()
   local raidBg = raid:CreateTexture(nil, "BACKGROUND")
-  raidBg:SetPoint("TOPLEFT")
   raidBg:SetColorTexture(0, 0, 0, 0.7)
   local raidTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  raidTitle:SetPoint("BOTTOMLEFT", raid, "TOPLEFT", 2, 1)
+  raidTitle:SetPoint("BOTTOMLEFT", raidBg, "TOPLEFT", 2, 1)
 
   local headers = {}
   local function InitCell(btn)
@@ -111,7 +110,9 @@ do
     local cw, ch = CellW(), CellH()
     local my = -4 - (i - 1) * (ch + 1) -- members: always top to bottom
     if RaidVertical() then return 4, my - (g - 1) * (5 * (ch + 1) + RAID_GAP) end -- groups under each other
-    return 4 + (g - 1) * (cw + RAID_GAP), my -- groups side by side
+    -- groups side by side, right to left: group 1 on the right end, where it stays however many
+    -- groups the raid has (and right next to where the party box usually sits)
+    return 4 + (8 - g) * (cw + RAID_GAP), my
   end
 
   function ns.LayoutRaid()
@@ -215,9 +216,13 @@ do
       local _, y5 = CellPos(gg, 5)
       return x, x + cw, y, y5 - CellH()
     end
-    local _, r1, _, b1 = GroupRect(lastG)
-    local _, rL, _, bL = GroupRect(1)
-    raidBg:SetSize(math.max(r1, rL) + 4, -math.min(b1, bL) + 4)
+    -- background: around groups 1 to the highest in use (they may run right to left)
+    local l1, r1, _, b1 = GroupRect(lastG)
+    local lL, rL, _, bL = GroupRect(1)
+    local left = math.min(l1, lL) - 4
+    raidBg:ClearAllPoints()
+    raidBg:SetPoint("TOPLEFT", raid, "TOPLEFT", left, 0)
+    raidBg:SetSize(math.max(r1, rL) + 4 - left, -math.min(b1, bL) + 4)
     local l, r, t, b = GroupRect(g)
     raidMark:ClearAllPoints()
     raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
