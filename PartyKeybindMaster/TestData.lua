@@ -10,7 +10,7 @@ local HOJ, SHEEP, FEAR = I("Spell_Holy_SealOfMight"), I("Spell_Nature_Polymorph"
 local BOP, WALL = { I("Spell_Holy_SealOfProtection"), true }, { I("Ability_Warrior_ShieldWall"), true }
 PKM_TestGroups = {
   { {"Me","DRUID",100,{REJUV}}, {"Tankbear","WARRIOR",45,{REJUV,REGROW,WALL,LIFE},{"Curse","Magic","Disease"},115}, {"Stabby","ROGUE",80,{BOP},"Curse",60,HOJ}, {"Frosty","MAGE",65,{RENEW},"Magic"}, {"Holymoly","PRIEST",90,{REJUV,RENEW},"Disease"} },
-  { {"Moo","SHAMAN",70,{},nil,nil,SHEEP}, {"Zappy","WARLOCK",30,{REJUV,REGROW,LIFE,RENEW,SHIELD},"Disease",85}, {"Pewpew","HUNTER",100,{},"Poison"}, {"Shiny","PALADIN",55,{},{"Magic","Disease"}}, {"Bonk","WARRIOR",85} },
+  { {"Moo","SHAMAN",70,{},nil,nil,SHEEP}, {"Zappy","WARLOCK",30,{REJUV,REGROW,LIFE,RENEW,SHIELD},"Disease",85}, {"Pewpew","HUNTER",55,{REJUV},"Poison"}, {"Shiny","PALADIN",55,{},{"Magic","Disease"}}, {"Bonk","WARRIOR",85} },
   { {"Aldric Stormvale","PALADIN",40,{RENEW,SHIELD},"Magic",100}, {"Brannoc","WARRIOR",95,{},nil,55}, {"Celestine Moonwhisper","PRIEST",50,{REJUV},{"Curse"}}, {"Dreg","HUNTER",15,{REGROW},"Poison",nil,FEAR}, {"Elowen","MAGE",88} },
   { {"Leafy","DRUID",60}, {"Sneaky","ROGUE",20,{},{"Poison","Disease"},30}, {"Smite","PRIEST",75}, {"Thornwick Ashby","WARLOCK",35,{REJUV,LIFE},"Curse",78}, {"Grubb","SHAMAN",100,{},nil,40} },
 }
