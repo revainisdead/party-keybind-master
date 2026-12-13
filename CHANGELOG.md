@@ -4,6 +4,7 @@
 - PROBE button in the /pkm window's title bar: a small menu runs Probe, Probe Auras, Probe Heals and the new
   Probe Low Health (also `/pkm probe health`), no macros needed. Output opens in the copy window.
 - Names are white with a dark shadow (reads better on the bars and over crowd-control icons).
+- Health bars use the exact class colors (they were lightened 40% toward white: druid looked peach, warrior beige).
 - In a raid you are always member 1 of your own group (PKM1, the box and the RAID frames), like in a party.
   With Grid2 on screen (GRID2 / BOTH) the raid's order is kept so the keys match Grid2's rows.
 - Crowd control: when a member is stunned, feared, sheeped, sapped, slept or charmed, the spell's icon

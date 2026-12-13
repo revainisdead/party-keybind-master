@@ -321,7 +321,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.forecast:SetShown(fcOn)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
     self:UpdateForecast()
-    self.bar:SetStatusBarColor(c.r * 0.6 + 0.4, c.g * 0.6 + 0.4, c.b * 0.6 + 0.4)
+    self.bar:SetStatusBarColor(c.r, c.g, c.b) -- the exact class color (names are white now, no need to lighten)
     self.name:SetTextColor(1, 1, 1) -- white, with a dark shadow so it reads on bright bars and CC icons
     if Plain(name) then name = name:gsub("%-.*", "") end -- drop "-Realm"
     self:FitName(name)
