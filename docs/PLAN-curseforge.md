@@ -1,6 +1,6 @@
 # Plan: Automated CurseForge releases
 
-**Status: repo side done** (`.pkgmeta`, `.github/workflows/release.yml`). Waiting on the *(you)* steps:
+**Status: live (Dec 13 2026).** Project 1873136, token in the `CF_API_KEY` secret, v0.9.0-beta1 uploaded. Release = push a tag (docs/instructions/curseforge-release.md).
 account, project, token. Step-by-step: [instructions/curseforge-release.md](instructions/curseforge-release.md).
 
 ## How it will work

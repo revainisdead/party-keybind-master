@@ -39,7 +39,7 @@ Pick how the group shows on screen:
 
 - **Box:** a small window with the group you're on.
 - **Raid:** the addon's own raid frames, every group at once, with the selected group highlighted.
-- **Pointer:** a marker on your Grid2 raid frames.
+- **Pointer:** a marker on your Grid2 raid frames (or the box plus that marker).
 
 Each member shows, at a glance:
 
@@ -51,7 +51,7 @@ Each member shows, at a glance:
 - **Threat** on the mob, from safe to "it's on them"
 - **Healer mana,** a **tank shield** and **tank cooldowns** (Shield Wall, Divine Shield, Barkskin...)
 - **A low-health glow** when someone drops under 25%
-- **Pets,** in green under their group
+- **Pets,** in green under their group (in the box; raid frames next)
 
 ## Simple settings
 
@@ -63,6 +63,8 @@ Type **/ptm**.
 - **Designer:** choose how your target marker and the heal forecast look.
 - **Colors:** click any color in the color key to change it.
 - **Size, width and position:** a slider and a Move button.
+- **Blizzard frames:** hide the game's party and raid frames while these show, keep only its raid
+  frames, or keep them all.
 
 ## Free
 

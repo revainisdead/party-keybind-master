@@ -440,7 +440,7 @@ do
     local tip = n == 1 and "One group per row: groups stacked top to bottom."
       or n == 8 and "All 8 groups side by side in one row."
       or (n .. " groups side by side, then the next row below.")
-    local t = Tile(raidSec, w, 28, tostring(n), nil, tip .. " Group 1 stays in the top-right corner.")
+    local t = Tile(raidSec, w, 28, tostring(n), nil, tip .. " Groups in order, left to right; the last group in use sits in the top-right corner.")
     t:SetPoint("TOPLEFT", (n - 1) * (w + gap), -22)
     t.value = n
     t:SetScript("OnClick", function() PTM_DB.raidPerRow = n; ns.Changed() end)
@@ -448,7 +448,7 @@ do
   end
   local cap = raidSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   cap:SetPoint("TOPLEFT", 0, -55)
-  cap:SetText("1 = stacked, 8 = one long row. Group 1 top-right.")
+  cap:SetText("1 = stacked, 8 = one long row. Last group top-right.")
 end
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
@@ -462,7 +462,7 @@ Choices(pointer, {
 local designerSec = Section("designer", "DESIGNER", 62, function() return ShowRows() end)
 designerSec.flex = true
 local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
-  "Pick how things look: the target marker's shape, with a live preview.")
+  "Pick how things look: the target marker and the heal forecast, with a live preview.")
 designerBtn:SetPoint("TOPLEFT", 0, -22)
 designerBtn:SetPoint("BOTTOMRIGHT", 0, 0) -- grows with the section
 designerBtn.label:ClearAllPoints()

@@ -6,7 +6,7 @@ Lots of addons give the user every setting imaginable, and maybe 1 in 10 is one 
 actually use. That is bad design and **PTM never does it.**
 
 1. **Modes, not toggles.** Offer a few clearly different ways to use the addon
-   ("Box", "Pointer", "Both"; "Clean", "Healer", "Full") instead of a dozen switches that
+   ("Raid", "Box", "Grid2", "Both"; "Clean", "Tank", "Healer", "Full") instead of a dozen switches that
    combine into states nobody can picture.
 2. **Every choice changes the screen right away.** If clicking it doesn't visibly change
    something the user can see and feel, it doesn't belong in the window. A big TEST RAID
@@ -14,11 +14,13 @@ actually use. That is bad design and **PTM never does it.**
 3. **Each choice is a picture of itself.** Tiles show a tiny drawing of the result (the box,
    the outlined raid frames, the row with its strip/dot/icons), so you think about what the
    setting *does*, not what a word means.
-4. **Each section has its own color.** Blue = what you see, green = detail, amber = pointer
-   style, pink = dispels, red = test, purple = keys, teal = box size/place. The color helps you tell sections apart at a
+4. **Each section has its own color.** Red = test, gold = how it works, purple = keys, blue = what you
+   see, green = presets, silver = options, teal = size, orange = groups per row, pink-violet = designer,
+   green = target arrow, amber = pointer style, pink = dispels, light blue = Blizzard frames. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
-5. **Hide what doesn't apply.** Detail and Box sections disappear in Pointer-only mode; Pointer
-   Style only appears when a pointer is on; the color key only appears when the box has colors.
+5. **Hide what doesn't apply.** PRESETS, OPTIONS, SIZE, DESIGNER, DISPELS and the like disappear in
+   GRID2 mode (nothing of ours to style); POINTER STYLE shows in GRID2 / BOTH / RAID; GROUPS PER ROW only in
+   RAID; the color key only appears when the frames have colors.
    That's for whole sections. A single setting inside a shown section is **grayed out and
    unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed.
    Presets never add or remove sections: a section tied to a switch (DISPELS YOU CARE ABOUT and the
@@ -43,6 +45,6 @@ actually use. That is bad design and **PTM never does it.**
 | Old setting | Now |
 |---|---|
 | Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Pointer style |
-| Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **Detail**: Clean / Healer (mine, 3) / Full (all, 5) |
+| Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **PRESETS**: Clean / Tank / Healer / Full switches; whose HoTs and Max HoTs (1–5, default 3) in **OPTIONS** |
 | Curse/Magic/Disease toggles, dispel priority | **Dispels you care about**: presets (All / My class / None) + Curse, Magic, Disease, Poison toggles. Priority removed; dot order is Curse → Magic → Disease → Poison |
-| TEST mode button | Kept, but big and first: full-width red **TEST RAID** button with a picture of sample groups |
+| TEST mode button | Kept, big and first: red **TEST RAID** button with a picture of sample groups, MOVE beside it |

@@ -1,6 +1,6 @@
 # Plan: Pets at the bottom of the group
 
-**Status: phase 1 in progress (Dec 13 2026).** Needed for the frames to be feature complete: raid-style
+**Status: phase 1 (box) done (Dec 13 2026); phase 2 (RAID mode) next.** Needed for the frames to be feature complete: raid-style
 frames show each member's pet (green bar) at the bottom of the group.
 
 ## The rule

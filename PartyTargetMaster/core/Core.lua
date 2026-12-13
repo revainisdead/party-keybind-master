@@ -175,7 +175,7 @@ local function MatchingPreset() -- the preset whose parts are exactly the curren
   end
 end
 local function TimerStyle() return PTM_DB and PTM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
--- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its right end
+-- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its left end
 local function CcTimerStyle() return PTM_DB and PTM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
 local CC_NUM_W = 11 -- width of that number box
 -- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
@@ -230,8 +230,9 @@ local function RaidOn() return ShowMode() == "raid" end
 local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
--- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
--- left, this many per row, then the next row (1 = stacked, 8 = one long row)
+-- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side in order
+-- (1, 2, 3... left to right), this many per row, then the next row (1 = stacked, 8 = one long row);
+-- the last group in use sits in the top-right corner
 local function RaidPerRow() local n = PTM_DB and tonumber(PTM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
 -- BLIZZARD FRAMES: hide the game's own frames while ours show. both (default) / party / keep
 local function BlizzHide()

@@ -1,6 +1,6 @@
 # Plan: HoT forecast on the health bar
 
-**Status: step 0 done; experimental bar from Blizzard's incoming-heals value is in (HEAL FORECAST toggle).**
+**Status: built.** Heals being cast first, then your HoTs still to tick, each with its own color and Designer style (HoTs striped by default).
 
 ## Probe results (WoW Forever, in combat)
 

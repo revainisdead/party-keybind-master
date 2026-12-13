@@ -1,6 +1,6 @@
 # Plan: Designer (looks you pick) and style sets
 
-**Status: first piece built (Dec 13 2026): Designer window with the target marker style.
+**Status: built (Dec 13 2026): Designer window with the target marker style and the heal forecast styles (HoTs / casts).**
 The rest is a plan.** Internal: "style sets" as future content is an idea only (see
 PLAN-post-launch.md); public text (README, CurseForge, changelog, in game) talks about
 "styles" and the Designer, not packs.

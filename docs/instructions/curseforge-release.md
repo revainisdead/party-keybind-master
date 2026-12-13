@@ -1,6 +1,6 @@
 # Publishing to CurseForge
 
-One-time setup (parts 1-4), then every release is a single git tag (part 5).
+One-time setup (parts 1-4, **done Dec 13 2026**: project 1873136, ID in the TOC, token in `CF_API_KEY`), then every release is a single git tag (part 5).
 Everything on the repo side is already in place: `.pkgmeta` and `.github/workflows/release.yml`.
 
 How it works:
@@ -11,9 +11,10 @@ git tag v1.0.0 && git push origin v1.0.0
         ▼
 GitHub Action "Release"
   1. lints the addon (scripts/check.sh, same as make check)
-  2. BigWigsMods/packager builds PartyTargetMaster-v1.0.0.zip
+  2. runs the unit tests (scripts/test.sh, same as make test)
+  3. BigWigsMods/packager builds PartyTargetMaster-v1.0.0.zip
      (fills in @project-version@, uses CHANGELOG.md as the release notes)
-  3. uploads the zip to CurseForge and creates a GitHub Release with it
+  4. uploads the zip to CurseForge and creates a GitHub Release with it
 ```
 
 Tag name decides the release type: `v1.0.0` = release, `v1.0.0-beta1` = beta, `v1.0.0-alpha1` = alpha.
@@ -39,7 +40,7 @@ Plain pushes to `main` never upload anything.
      CurseForge has no separate "party frames" category. Grid2 uses exactly these three
      (Unit Frames, Raid Frames, Healer), so people looking for Grid-style frames find it there.
    - **License:** MIT (matches the repo's `LICENSE` file).
-   - **Logo / avatar:** any square image (the Rejuvenation icon works for now).
+   - **Logo / avatar:** any square image (`art/icon-400.png`).
 3. Save. New projects can wait for moderation before they're public. That's normal; uploads still work.
 4. Open the project's page: the right-hand **About Project** box shows the **Project ID** (a number).
    Write it down.
@@ -106,7 +107,7 @@ it in the workflow.
 
 | Problem | Fix |
 |---|---|
-| Workflow fails at "Lint" | Same errors as `make check` locally. Fix them, then delete and re-push the tag: `git tag -d v1.0.0; git push origin :v1.0.0`. |
+| Workflow fails at "Lint" or "Unit tests" | Same errors as `make check` / `make test` locally. Fix them, then delete and re-push the tag: `git tag -d v1.0.0; git push origin :v1.0.0`. |
 | "No CurseForge project id" / nothing uploaded | `## X-Curse-Project-ID` missing from the TOC. |
 | 401 / 403 from CurseForge | Token wrong or revoked: generate a new one and run `gh secret set CF_API_KEY` again. |
 | Zip has a nested `PartyTargetMaster/PartyTargetMaster` folder | `.pkgmeta`'s `move-folders` line is wrong. |

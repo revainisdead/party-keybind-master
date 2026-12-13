@@ -19,7 +19,9 @@ Minimap version (round, no frame, transparent corners) `PartyTargetMaster/Media/
 docker run --rm -v "$PWD/art":/w -w /w alpine:latest sh -c "apk add --no-cache -q imagemagick && \
   magick icon-256.png -crop 212x212+22+18 +repage -resize 64x64 \( -size 64x64 xc:none -fill white \
   -draw 'circle 31.5,31.5 31.5,0.5' \) -compose CopyOpacity -composite -compress None icon-round.tga"
+mv art/icon-round.tga PartyTargetMaster/Media/icon-round.tga
 ```
+`icon-round-preview.png`: preview of that round version.
 
 ## Screenshots
 

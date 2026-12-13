@@ -1,6 +1,6 @@
 # Plan: Raid-frame visual cues, our own flavor
 
-**Status: in progress (Dec 12 2026).** Goal: the cues you're used to from Blizzard's raid frames,
+**Status: mostly built (Dec 13 2026; the target arrow defaults to the right side).** Goal: the cues you're used to from Blizzard's raid frames,
 drawn our way, so testing feels familiar. The design gets refined after in-game testing.
 
 ## 1. Target: green arrow instead of the green box

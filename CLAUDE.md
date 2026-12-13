@@ -27,11 +27,11 @@ the app that owns that job. No grand scheme, just clear homes, so the addon can 
 | App | Owns |
 |---|---|
 | `core/` | settings accessors, presets, colors, shared state (`ns.S`), saved positions |
-| `styles/` | how the target marker looks: registry, style files, glow twins, the Designer window |
+| `styles/` | how the target marker and the heal forecast look: registries, style files, glow twins, the Designer window |
 | `auras/` | spell lists, buff/debuff reading, dispel kinds, the game's aura containers, HoT amounts |
 | `frames/` | what's on screen: secure buttons, rows, box, raid frames, pointer marker, main draw loop |
 | `settings/` | the settings window (`/ptm`) |
-| `debug/` | the Debug menu and probes |
+| `debug/` | the Debug menu, probes and the `/ptm` slash command (incl. `reset`) |
 | `Events.lua` (root) | startup wiring: saved-variable defaults, events, minimap button, hiding the game's frames |
 
 - **New code goes in the app that owns the job.** A new job gets a new folder, not a bigger file.

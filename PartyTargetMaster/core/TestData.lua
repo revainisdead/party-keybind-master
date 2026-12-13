@@ -1,3 +1,4 @@
+-- Party Target Master: core app / TestData: the sample raid for TEST RAID (groups, pets, who casts each HoT)
 -- Fake raid for TEST mode:
 -- { name, CLASS, health %, {hot icons}, dispel kind(s), threat %, crowd control icon, role, mana %, tank cooldown icon }
 -- (everything after health optional; role "TANK" shows the shield, "HEALER" the mana strip)

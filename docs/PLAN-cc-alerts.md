@@ -1,6 +1,6 @@
 # Plan: Crowd-control alerts on the box
 
-**Status: planned, not started.**
+**Status: idea.** The basic crowd-control strip (spell icon under the name, with a timer) is built; the alerts below are not.
 
 ## Goal
 

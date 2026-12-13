@@ -1,5 +1,5 @@
 -- Party Target Master: styles app / registry.
--- The "styles" app owns how the target marker looks: this registry, the style files (Sample.lua,
+-- The "styles" app owns how the target marker and the heal forecast look: this registry, the style files (Sample.lua,
 -- Glow.lua) and the Designer window. Its public API lives in its own namespace, ns.styles:
 --   ns.styles.Register(st)  add a style
 --   ns.styles.list          every style, in Designer order
