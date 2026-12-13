@@ -310,27 +310,53 @@ end
 
 -- ===== Your HoTs' remaining healing (HEAL FORECAST) =====
 -- Your own casts are readable even in combat: when a HoT lands, read its total from the
--- tooltip ("Heals ... for 1349 over 12 sec", healing power included) and count it down.
--- The game won't say if it's dispelled early; it then just runs out on its own timer.
+-- tooltip (healing power included) and count it down. Tooltips on Forever read either
+-- "Heals the target for 1349 over 12 sec" or "Heals the target of 830 damage over 15 sec".
+-- Members are keyed by their group unit (raidN in a raid, player/partyN in a party: the same
+-- tokens the rows use), not by GUID: GUIDs can be hidden on Forever. A roster change re-maps
+-- the tokens, so tracking is dropped then. The game won't say if a HoT is dispelled early.
 local HotRemaining -- (unit) -> remaining healing from your HoTs on that unit, or 0
+local HotAmount -- (spellID) -> total, seconds of its HoT part, from the tooltip
+local HotDebug -- () -> lines describing what's tracked (for /pkm probe heals)
 do
-  local mine = {} -- [guid] = { [spell name] = { total, dur, exp } }
+  local mine = {} -- [group unit] = { [spell name] = { total, dur, exp } }
   local sentTo = {} -- [castGUID] = target name (from UNIT_SPELLCAST_SENT)
+  local last = "nothing yet" -- what happened to your last HoT cast, for the probe
   local getDesc = (C_Spell and C_Spell.GetSpellDescription) or GetSpellDescription
   local getName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
-  local function Amount(spellID) -- total and seconds of the HoT part, from the tooltip
+  local function Amount(spellID)
     local ok, d = pcall(getDesc, spellID)
     if not ok or type(d) ~= "string" or not Plain(d) then return end
-    local amt, sec = d:match("([%d,]+) over ([%d%.]+) sec")
+    local amt, sec = d:match("([%d,]+)[%a ]-over ([%d%.]+) sec")
     amt, sec = amt and tonumber((amt:gsub(",", ""))), tonumber(sec)
     if amt and sec and sec > 0 then return amt, sec end
   end
-  local function UnitByName(name) -- a group unit with this name
+  HotAmount = Amount
+  local function Same(a, b)
+    local ok, v = pcall(UnitIsUnit, a, b)
+    return ok and Plain(v) and v == true
+  end
+  -- the group unit the rows use for this unit (raidN in a raid; player / partyN in a party)
+  local function Canon(u)
+    if not u or not UnitExists(u) then return end
+    if IsInRaid() then
+      for i = 1, 40 do if Same(u, "raid" .. i) then return "raid" .. i end end
+      return
+    end
+    if Same(u, "player") then return "player" end
+    for i = 1, 4 do if Same(u, "party" .. i) then return "party" .. i end end
+  end
+  local function UnitByName(name)
     if not name or name == "" or not Plain(name) then return end
     name = name:gsub("%-.*", "")
-    local list = { "player" }
-    for i = 1, 4 do list[#list + 1] = "party" .. i end
-    for i = 1, 40 do list[#list + 1] = "raid" .. i end
+    for _, u in ipairs({ "target", "mouseover", "focus" }) do
+      if UnitExists(u) then
+        local n = UnitName(u)
+        if n and Plain(n) and n == name then return Canon(u) end
+      end
+    end
+    local list = IsInRaid() and {} or { "player", "party1", "party2", "party3", "party4" }
+    if IsInRaid() then for i = 1, 40 do list[#list + 1] = "raid" .. i end end
     for _, u in ipairs(list) do
       if UnitExists(u) then
         local n = UnitName(u)
@@ -341,33 +367,39 @@ do
   local f = CreateFrame("Frame")
   pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SENT", "player")
   pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  f:RegisterEvent("GROUP_ROSTER_UPDATE")
   f:SetScript("OnEvent", function(_, event, _, a, b)
-    pcall(function()
+    if event == "GROUP_ROSTER_UPDATE" then wipe(mine); return end
+    local ok, e = pcall(function()
       if event == "UNIT_SPELLCAST_SENT" then -- (unit, target, castGUID, spellID)
         if b and Plain(b) then sentTo[b] = a end
         return
       end
       local castGUID, spellID = a, b -- (unit, castGUID, spellID)
       if not (spellID and Plain(spellID) and HOT_SET[spellID]) then return end
-      local unit = UnitByName(castGUID and sentTo[castGUID])
-      if castGUID then sentTo[castGUID] = nil end
-      if not unit then
-        unit = (UnitExists("target") and not UnitCanAttack("player", "target")) and "target" or "player"
+      local sent = castGUID and Plain(castGUID) and sentTo[castGUID]
+      if castGUID and Plain(castGUID) then sentTo[castGUID] = nil end
+      local unit = UnitByName(sent)
+      if not unit then -- no name: your friendly target, else yourself (self-cast)
+        unit = (UnitExists("target") and not UnitCanAttack("player", "target")) and Canon("target") or Canon("player")
       end
-      local guid = UnitGUID(unit)
       local total, dur = Amount(spellID)
-      if not (guid and Plain(guid) and total) then return end
-      mine[guid] = mine[guid] or {}
-      mine[guid][getName(spellID) or spellID] = { total = total, dur = dur, exp = GetTime() + dur }
+      local nm = getName(spellID) or tostring(spellID)
+      if not unit then last = nm .. ": couldn't tell who it landed on (sent to " .. tostring(sent) .. ")"; return end
+      if not total then last = nm .. ": no 'N over M sec' in its tooltip"; return end
+      mine[unit] = mine[unit] or {}
+      mine[unit][nm] = { total = total, dur = dur, exp = GetTime() + dur }
+      last = nm .. " on " .. unit .. ": " .. total .. " over " .. dur .. " sec"
     end)
+    if not ok then last = "error: " .. tostring(e) end
   end)
   HotRemaining = function(unit)
     local ok, v = pcall(function()
-      local guid = UnitGUID(unit)
-      local list = guid and Plain(guid) and mine[guid]
+      local key = mine[unit] and unit or Canon(unit)
+      local list = key and mine[key]
       if not list then return 0 end
       local dead = UnitIsDeadOrGhost(unit)
-      if dead and Plain(dead) then mine[guid] = nil; return 0 end
+      if Plain(dead) and dead then mine[key] = nil; return 0 end
       local now, sum = GetTime(), 0
       for k, h in pairs(list) do
         if h.exp <= now then list[k] = nil
@@ -377,9 +409,21 @@ do
     end)
     return ok and v or 0
   end
+  HotDebug = function()
+    local out = { "last HoT cast: " .. last }
+    local now = GetTime()
+    for u, list in pairs(mine) do
+      for nm, h in pairs(list) do
+        out[#out + 1] = string.format("tracking %s on %s: %d left of %d (%.0fs left)",
+          nm, u, h.total * math.max(0, h.exp - now) / h.dur, h.total, math.max(0, h.exp - now))
+      end
+    end
+    return out
+  end
 end
 
 -- exports
 ns.ResetBlockedPasses, ns.ThreatColor, ns.Scan, ns.DotKind = ResetBlockedPasses, ThreatColor, Scan, DotKind
 ns.DetectContainers, ns.InitIcon, ns.InitDot, ns.NewContainer = DetectContainers, InitIcon, InitDot, NewContainer
 ns.Group, ns.DropContainer, ns.HotRemaining, ns.InitCC = Group, DropContainer, HotRemaining, InitCC
+ns.HotAmount, ns.HotDebug = HotAmount, HotDebug

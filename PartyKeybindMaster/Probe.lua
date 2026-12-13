@@ -132,6 +132,16 @@ do
       .. (InCombatLockdown() and " IN COMBAT" or " (out of combat: run again in combat too)"))
     Out("  client: " .. GameLabel() .. ", interface " .. GAME_BUILD .. ", addon " .. version)
 
+    Out(" Own-HoT forecast (bright green):")
+    for _, line in ipairs(ns.HotDebug()) do Out("  " .. line) end
+    Try("forecast on " .. unit .. " now", function() return math.floor(ns.HotRemaining(unit)) end)
+    for _, id in ipairs({ 774, 25299, 139, 25315, 8936, 9858 }) do
+      local nm = ((C_Spell and C_Spell.GetSpellName) or GetSpellInfo)(id)
+      if nm then
+        local t, d = ns.HotAmount(id)
+        Out("  tooltip " .. nm .. " (" .. id .. "): " .. (t and (t .. " over " .. d .. " sec") or "|cffff5555no match|r"))
+      end
+    end
     Out(" Your casts (UNIT_SPELLCAST_SUCCEEDED):")
     Out("  casts seen since login: " .. healLog.casts)
     if healLog.casts > 0 then
