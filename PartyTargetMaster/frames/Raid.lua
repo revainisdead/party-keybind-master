@@ -133,7 +133,7 @@ do
     end
     if InCombatLockdown() then return end
     ns.EnsurePos(raid, "pos") -- before the scale/size change (one spot for box and raid frames)
-    raid:SetScale(PTM_DB and PTM_DB.scale or 1)
+    raid:SetScale(PTM_DB and PTM_DB.scale or ns.DEFAULTS.scale)
     ns.PlacePos(raid, PTM_DB and PTM_DB.pos)
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)

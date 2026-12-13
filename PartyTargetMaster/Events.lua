@@ -87,7 +87,7 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB = PTM_DB or {}
   PTM_DB.up = PTM_DB.up or DEFAULTS.up
   PTM_DB.down = PTM_DB.down or DEFAULTS.down
-  PTM_DB.scale = PTM_DB.scale or 1
+  PTM_DB.scale = PTM_DB.scale or DEFAULTS.scale
   PTM_DB.show = PTM_DB.show or "raid"
   PTM_DB.raidPos = nil -- the raid frames now share the box's spot (PTM_DB.pos)
   PTM_DB.raidPerRow, PTM_DB.raidLayout = ns.RaidPerRow(), nil -- groups per row replaced vertical/horizontal

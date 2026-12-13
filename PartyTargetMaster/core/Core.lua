@@ -3,7 +3,7 @@ local _, ns = ...
 local S = {} -- shared state, changed by several files: TEST mode, picks, container status, ...
 ns.S = S
 
-local DEFAULTS = { up = "`", down = "SHIFT-`" }
+local DEFAULTS = { up = "`", down = "SHIFT-`", scale = 1.5 } -- scale: SIZE 150%
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr

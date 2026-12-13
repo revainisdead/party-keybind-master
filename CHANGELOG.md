@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- SIZE starts at 150%.
 - The minimap button starts at the upper right of the map (most addons crowd the bottom left).
 - The frames start in a fixed spot (a bit left of and above the screen's center) instead of wherever they were created.
 - New `/ptm reset`: every setting back to the defaults (keys, colors, position), then the UI reloads.

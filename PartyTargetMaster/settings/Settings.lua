@@ -1045,7 +1045,7 @@ UpdateUI = function()
   for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
-  sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor((PTM_DB.scale or 1) * 100 + 0.5) .. "%")
+  sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor((PTM_DB.scale or ns.DEFAULTS.scale) * 100 + 0.5) .. "%")
   widthSl.Paint(ns.WidthIndex(), COLORS.box, ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
   local canMove = ShowRows() and not fight
   Paint(moveBtn, COLORS.box, S.unlocked)
@@ -1091,7 +1091,7 @@ ui:EnableKeyboard(false)
 local SIZES = { 0.8, 1, 1.25, 1.5, 2 }
 function ns.SizeIndex()
   local idx = 2
-  for i, v in ipairs(SIZES) do if v == (PTM_DB.scale or 1) then idx = i end end
+  for i, v in ipairs(SIZES) do if v == (PTM_DB.scale or ns.DEFAULTS.scale) then idx = i end end
   return idx
 end
 function ns.WidthIndex()
