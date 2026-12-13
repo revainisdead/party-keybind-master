@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Pets: each member's pet shows under the group in the box, with a green bar, in member order and with no
+  gaps (the warlock's pet in spot 2 is spot 6 if it's the only pet). Works in combat (summoned / dying
+  pets). New target macros `/click PTM6` .. `/click PTM10` target the pets in that order. New PRESETS
+  switch "Pets" (on in HEALER and FULL). TEST shows sample pets. RAID mode: coming next.
+- DEBUG ALL: new BLIZZARD FRAMES section (which frames are hidden, and by whom).
 - Dev: the addon's files are organized in app folders (core, styles, auras, frames, settings, debug), and
   the target marker styles have their own namespace (`ns.styles`). Restart the game once (moved files).
 - Fixed: the Designer listed every "(glow)" style twice.

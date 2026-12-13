@@ -73,6 +73,7 @@ local function HideRaid()
   Both()
 end
 local pendingHide = false
+ns.BlizzState = function() return done, raidHooked end -- for Debug: what we hid this session
 function ns.HideBlizzard()
   local mode = ns.BlizzHide()
   if mode == "keep" or not (ns.ShowRows() or ns.RaidOn()) then return end -- GRID2 only: their frames, their call
@@ -93,6 +94,19 @@ events:SetScript("OnEvent", function(_, event)
   if type(PTM_DB.parts) ~= "table" then
     PTM_DB.parts = {}
     for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PTM_DB.parts[k] = v end -- HEALER
+  end
+  -- a switch added later starts the way your preset has it (else HEALER's), so the preset still matches
+  local from = ns.DETAIL_PRESETS[3]
+  for _, p in ipairs(ns.DETAIL_PRESETS) do
+    local same = true
+    for _, k in ipairs(ns.DETAIL_PARTS) do
+      local v = PTM_DB.parts[k]
+      if v ~= nil and k ~= "hotsFrom" and v ~= p.parts[k] then same = false end
+    end
+    if same then from = p; break end
+  end
+  for _, k in ipairs(ns.DETAIL_PARTS) do
+    if PTM_DB.parts[k] == nil then PTM_DB.parts[k] = from.parts[k] end
   end
   PTM_DB.collapsed = {} -- every section starts open; folding lasts for this session
   PTM_DB.colors = PTM_DB.colors or {}

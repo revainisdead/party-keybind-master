@@ -307,7 +307,7 @@ Choices(show, {
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
 -- Flip a switch yourself and no preset lights up any more: the heading says "custom".
-local detail = Section("detail", "PRESETS", 204, ShowRows)
+local detail = Section("detail", "PRESETS", 230, ShowRows)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS
@@ -339,6 +339,7 @@ local SWITCHES = {
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
+  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
 }
 -- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
 -- grayed out while the part it belongs to is off.
@@ -808,6 +809,7 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
   { slot = "target", t = "Green arrow = targeted" },
   { slot = "danger", t = "Red pulsing glow = under 25% health" },
+  { slot = "pet", t = "Green bars under the group = pets" },
   { head = "Thin strip on left: threat on the mob" },
   { slot = "threatLow", t = "Gray: under 50%" },
   { slot = "threatYellow", t = "Yellow: 50-75%" },

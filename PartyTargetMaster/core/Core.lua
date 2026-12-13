@@ -90,10 +90,11 @@ local OFF = { 0.15, 0.15, 0.15 }
 local TARGET_COLOR = { 0, 1, 0 } -- outline on your target
 local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast (mint)
 local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
+local PET_COLOR = { 0.3, 0.8, 0.3 } -- pets' health bars (raid-style frames: green)
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
 -- so everything that draws with them picks the new color up; PTM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
-  target = TARGET_COLOR, forecast = FORECAST_COLOR, danger = DANGER_COLOR,
+  target = TARGET_COLOR, forecast = FORECAST_COLOR, danger = DANGER_COLOR, pet = PET_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
   curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
 }
@@ -114,16 +115,16 @@ end
 -- DETAIL: presets (CLEAN / TANK / HEALER / FULL) set the parts below, where you can see them;
 -- flip a part yourself and no preset matches ("custom"). PTM_DB.parts holds the switches.
 -- On/off parts (the PRESETS switches), plus hotsFrom ("mine"/"all", shown in OPTIONS) which FULL vs HEALER sets
-local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText", "hotsFrom" }
+local DETAIL_PARTS = { "threat", "mana", "roles", "cc", "dispel", "forecast", "hots", "bigDef", "lowHp", "hpText", "pets", "hotsFrom" }
 local DETAIL_PRESETS = {
   { key = "clean", label = "CLEAN", tip = "Names and health. Nothing else.",
-    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = false, hpText = false, hotsFrom = "mine" } },
+    parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = false, hpText = false, pets = false, hotsFrom = "mine" } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = true, hpText = true, hotsFrom = "mine" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = true, hpText = true, pets = false, hotsFrom = "mine" } },
   { key = "healer", label = "HEALER", tip = "Everything a healer needs, with YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, hotsFrom = "mine" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = true, hotsFrom = "mine" } },
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, hotsFrom = "all" } },
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = true, hotsFrom = "all" } },
 }
 local function Parts() return PTM_DB and PTM_DB.parts or DETAIL_PRESETS[3].parts end
 local function Part(k) return Parts()[k] end
@@ -135,6 +136,16 @@ local function DispelOn() return Part("dispel") == true end
 local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
 local function LowHpOn() return Part("lowHp") == true end
+local function PetsOn() return Part("pets") == true end
+-- a member's pet: player -> pet, partyN -> partypetN, raidN -> raidpetN (nil for anything else)
+local function PetUnit(u)
+  if u == "player" then return "pet" end
+  if type(u) ~= "string" then return nil end
+  local n = u:match("^party(%d+)$")
+  if n then return "partypet" .. n end
+  n = u:match("^raid(%d+)$")
+  if n then return "raidpet" .. n end
+end
 -- multi-choice options (OPTIONS section): health text style, whose HoTs, how many icons
 local function HpTextMode() if not Part("hpText") then return "off" end return PTM_DB and PTM_DB.hpStyle == "num" and "num" or "pct" end
 local function HotsMode() if not Part("hots") then return "off" end return Part("hotsFrom") == "all" and "all" or "mine" end
@@ -228,6 +239,7 @@ ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = CLASS_DISPELS, MAX_ICON, 
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
 ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode
+ns.PetsOn, ns.PetUnit, ns.PET_COLOR = PetsOn, PetUnit, PET_COLOR
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset

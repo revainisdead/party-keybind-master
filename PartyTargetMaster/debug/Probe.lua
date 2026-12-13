@@ -429,11 +429,50 @@ do
     end
   end
 
+  -- Blizzard frames: who is hiding the game's party / raid frames (KEEP should leave them alone)
+  local function ProbeBlizz()
+    Out("|cffff9933PTM DEBUG|r |cff88ccffBlizzard frames|r")
+    local done, hooked = ns.BlizzState()
+    local n = 0; for _ in pairs(done or {}) do n = n + 1 end
+    Out("  setting: " .. tostring(ns.BlizzHide()) .. ", our frames on screen: " .. tostring(ns.ShowRows()))
+    Out("  hidden by PTM this session: " .. n .. " frames, raid hook: " .. tostring(hooked))
+    local function F(label, f)
+      if not f then return Out("  " .. label .. ": none") end
+      local ok, txt = pcall(function()
+        local par = f:GetParent()
+        return ("shown=%s visible=%s alpha=%.2f scale=%.3f parent=%s"):format(tostring(f:IsShown()), tostring(f:IsVisible()),
+          f:GetAlpha(), f:GetScale(), par and (par:GetName() or "unnamed") or "nil")
+      end)
+      Out("  " .. label .. ": " .. (ok and txt or ("error " .. tostring(txt))))
+    end
+    F("PartyFrame", _G.PartyFrame)
+    F("PartyMemberFrame1", _G.PartyMemberFrame1)
+    F("CompactPartyFrame", _G.CompactPartyFrame)
+    F("CompactRaidFrameManager", _G.CompactRaidFrameManager)
+    F("CompactRaidFrameContainer", _G.CompactRaidFrameContainer)
+    local getCVar = (C_CVar and C_CVar.GetCVar) or _G.GetCVar
+    for _, cv in ipairs({ "useCompactPartyFrames", "raidOptionShowBorders" }) do
+      local ok, v = pcall(getCVar, cv)
+      Out("  cvar " .. cv .. ": " .. (ok and tostring(v) or "?"))
+    end
+    local g2 = _G.Grid2
+    local hb = g2 and g2.db and g2.db.profile and g2.db.profile.hideBlizzard
+    if g2 then
+      local parts = {}
+      for k, v in pairs(type(hb) == "table" and hb or {}) do if v then parts[#parts + 1] = k end end
+      table.sort(parts)
+      Out("  Grid2 loaded, its 'hide Blizzard frames': " .. (#parts > 0 and table.concat(parts, ", ") or "none"))
+    else
+      Out("  Grid2 not loaded")
+    end
+  end
+
   -- ALL: every probe in one copy window, with markers between them
   local function ProbeAll()
     quiet = true
     local parts = {
       { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
+      { "BLIZZARD FRAMES", ProbeBlizz },
       { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth },
     }
     for k, p in ipairs(parts) do

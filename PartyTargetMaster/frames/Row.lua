@@ -725,6 +725,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.ring:SetShown(shown and selected and true or false)
   if shown then
     local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
+    if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green
     self.bar:SetMinMaxValues(0, max)
     self.bar:SetValue(hp)
     local fcOn = ForecastOn() and incoming ~= nil

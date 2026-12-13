@@ -19,3 +19,9 @@ PTM_TestGroups = {
   { {"Leafy","DRUID",60,nil,nil,nil,nil,"HEALER",15}, {"Sneaky","ROGUE",20,{},{"Poison","Disease"},30}, {"Smite","PRIEST",75}, {"Thornwick Ashby","WARLOCK",35,{REJUV,LIFE},"Curse",78}, {"Grubb","SHAMAN",100,{},nil,40} },
 }
 PTM_TestGroups.hotClass = HOT_CLASS
+-- pets: [group][member spot] = { name, health % } (shown under the group, packed, when Pets is on)
+PTM_TestGroups.pets = {
+  [2] = { [2] = { "Imp", 80 }, [3] = { "Wolf", 55 } },
+  [3] = { [4] = { "Cat", 35 } },
+  [4] = { [4] = { "Voidwalker", 60 } },
+}

@@ -9,7 +9,8 @@ globals = { "PTM_DB", "PTM_TestGroups", "SLASH_PTM1", "SlashCmdList", "UISpecial
 read_globals = {
   "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers", "GetCursorPosition", "UnitIsVisible",
   "UnregisterUnitWatch", "PartyFrame", "CompactPartyFrame", "CompactRaidFrameManager", "CompactRaidFrameContainer",
-  "CompactRaidFrameManager_UpdateShown", "hooksecurefunc",
+  "CompactRaidFrameManager_UpdateShown", "hooksecurefunc", "RegisterUnitWatch", "SecureHandlerWrapScript",
+  "SecureHandlerExecute", "C_CVar",
   "C_Seasons", "UnitIsDeadOrGhost", "UnitGUID", "CombatLogGetCurrentEventInfo", "GetSpellBonusHealing", "IsPlayerSpell",
   "IsSpellKnown", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
   "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",

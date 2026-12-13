@@ -6,6 +6,20 @@ local CellW, CellH = ns.CellW, ns.CellH
 local header, rows, cells, previewCells, TimerStyle, ShowBox = ns.header, ns.rows, ns.cells, ns.previewCells, ns.TimerStyle, ns.ShowBox
 local names, Check, DetectContainers, DropContainer = ns.names, ns.Check, ns.DetectContainers, ns.DropContainer
 local UpdateMarker, YouFirst, Plain, CcTimerStyle = ns.UpdateMarker, ns.YouFirst, ns.Plain, ns.CcTimerStyle
+local petRows, PetsOn, PetUnit = ns.petRows, ns.PetsOn, ns.PetUnit
+local function Pack() -- re-stack the pet rows (out of combat; in combat their show/hide does it)
+  if not InCombatLockdown() then SecureHandlerExecute(cycle, [[ control:RunAttribute("pack") ]]) end
+end
+-- TEST: sample pets of the shown group (real pets show/hide themselves with their unit watch)
+local function TestPets()
+  if not S.testing or InCombatLockdown() then return end
+  local g = cycle:GetAttribute("group") or 1
+  local pets = PetsOn() and (PTM_TestGroups or {}).pets or {}
+  for i, row in ipairs(petRows) do
+    local want = pets[g] and pets[g][i] and true or false
+    if row.slot:IsShown() ~= want then row.slot:SetShown(want) end
+  end
+end
 
 local function ApplyLayout()
   local cw, ch = CellW(), CellH()
@@ -25,9 +39,13 @@ local function ApplyLayout()
       Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
     end
     for _, row in pairs(cells) do Do("cell size", row.slot.SetSize, row.slot, cw, ch) end
+    for _, row in ipairs(petRows) do Do("pet size", row.slot.SetSize, row.slot, cw, ch) end
+    Do("pet spacing", cycle.SetAttribute, cycle, "rowH", ch)
+    Do("pet pack", Pack)
   end
   for _, row in ipairs(previewCells) do row.slot:SetSize(cw, ch) end
   for _, row in ipairs(rows) do row:Layout() end
+  for _, row in ipairs(petRows) do row:Layout() end
   for _, row in pairs(cells) do row:Layout() end
   for _, row in ipairs(previewCells) do row:Layout() end
   if ns.LayoutRaid then Do("raid frames", ns.LayoutRaid) end
@@ -39,6 +57,7 @@ local function BuildContainers()
   if not S.USE_CONTAINERS then return end
   -- only frames that are on screen; the others build when their mode is turned on (that's a settings change too)
   if ShowBox() then for _, row in ipairs(rows) do row:Build() end end
+  if ShowBox() and PetsOn() then for _, row in ipairs(petRows) do row:Build() end end
   if ns.RaidOn() then for _, row in pairs(cells) do row:Build() end end
 end
 
@@ -72,6 +91,13 @@ local function Draw()
   for i, row in ipairs(rows) do
     row:Draw(buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
   end
+  TestPets()
+  local tp = S.testing and PetsOn() and ((PTM_TestGroups or {}).pets or {})[g] or {}
+  for i, row in ipairs(petRows) do
+    local f = tp[i] and { tp[i][1], "PET", tp[i][2] } or nil
+    local unit = row.slot:GetAttribute("unit")
+    row:Draw(row.slot:IsShown() and unit or nil, row.slot:IsShown() and f or nil, false, 5 + i)
+  end
   if ns.DrawRaid then ns.DrawRaid() end
   UpdateMarker()
 end
@@ -89,6 +115,7 @@ function ns.Timers()
   local now = GetTime()
   local all = {}
   for _, row in ipairs(rows) do all[#all + 1] = row end
+  for _, row in ipairs(petRows) do all[#all + 1] = row end
   for _, row in pairs(cells) do all[#all + 1] = row end
   for _, row in ipairs(previewCells) do all[#all + 1] = row end
   for _, row in ipairs(all) do
@@ -201,6 +228,8 @@ local function RefreshInner()
     units[1] = { "player" }
     for p = 1, GetNumSubgroupMembers() do table.insert(units[1], "party" .. p) end
   end
+  local petsOn = PetsOn() and not S.testing
+  cycle:SetAttribute("petsOn", petsOn)
   for g = 1, 8 do
     names[g] = {}
     local fake = S.testing and ((PTM_TestGroups or {})[g] or {})
@@ -209,6 +238,7 @@ local function RefreshInner()
     for i = 1, 5 do
       local u = units[g][i]
       cycle:SetAttribute("g" .. g .. "u" .. i, u)
+      cycle:SetAttribute("g" .. g .. "p" .. i, PetUnit(u))
       if fake then
         local e = fake[i]
         if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class
@@ -225,8 +255,14 @@ local function RefreshInner()
   for i = 1, 5 do
     buttons[i]:SetAttribute("unit", units[cur][i])
     rows[i].slot:SetAttribute("unit", units[cur][i])
+    -- pet rows: a real pet shows/hides itself (unit watch); TEST shows sample pets by hand
+    local ps = petRows[i].slot
+    ps:SetAttribute("unit", petsOn and PetUnit(units[cur][i]) or nil)
+    if petsOn then RegisterUnitWatch(ps) else UnregisterUnitWatch(ps); if not S.testing then ps:Hide() end end
   end
   cycle:SetAttribute("group", cur)
+  TestPets()
+  Pack()
   for i = 1, 5 do ns.BindRowAt(i) end -- TEST on/off doesn't always change the unit attribute
   for _, row in pairs(cells) do row:Bind() end
   ns.Show()

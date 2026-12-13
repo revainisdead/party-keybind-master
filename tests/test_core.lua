@@ -109,3 +109,17 @@ H.test("class dispels: druid cures curse + poison", function()
   H.eq(ns.CLASS_DISPELS.DRUID.Curse, true); H.eq(ns.CLASS_DISPELS.DRUID.Poison, true)
   H.eq(ns.CLASS_DISPELS.DRUID.Disease, nil); H.eq(#ns.DISPEL_ORDER, 4)
 end)
+
+H.group("core: pets")
+H.test("a member's pet unit", function()
+  local ns = H.Load(nil)
+  H.eq(ns.PetUnit("player"), "pet"); H.eq(ns.PetUnit("party3"), "partypet3")
+  H.eq(ns.PetUnit("raid17"), "raidpet17"); H.eq(ns.PetUnit("target"), nil); H.eq(ns.PetUnit(nil), nil)
+end)
+H.test("Pets switch: on in HEALER and FULL, off in CLEAN and TANK", function()
+  local ns = H.Load(nil)
+  local want = { clean = false, tank = false, healer = true, full = true }
+  for _, p in ipairs(ns.DETAIL_PRESETS) do H.eq(p.parts.pets, want[p.key], p.key) end
+  H.eq(H.Load({ parts = { pets = true } }).PetsOn(), true)
+  H.eq(H.Load({ parts = { pets = false } }).PetsOn(), false)
+end)

@@ -6,7 +6,8 @@ local cycle = CreateFrame("Button", "PTMNext", UIParent, "SecureHandlerClickTemp
 cycle:RegisterForClicks("AnyDown")
 
 local buttons = {}
-for i = 1, 5 do
+-- PTM1-5 target the group's members; PTM6-10 the pets shown under them, in that order (see PACK)
+for i = 1, 10 do
   local b = CreateFrame("Button", "PTM" .. i, UIParent, "SecureActionButtonTemplate")
   b:RegisterForClicks("AnyUp", "AnyDown")
   b:SetAttribute("type", "target")
@@ -31,8 +32,31 @@ cycle:SetAttribute("_onclick", [[
     local u = self:GetAttribute("g" .. g .. "u" .. i)
     self:GetFrameRef("b" .. i):SetAttribute("unit", u)
     self:GetFrameRef("r" .. i):SetAttribute("unit", u) -- box rows follow, for mouseover
+    local p = self:GetFrameRef("p" .. i) -- pet rows: their unit watch shows/hides them
+    if p then p:SetAttribute("unit", self:GetAttribute("petsOn") and self:GetAttribute("g" .. g .. "p" .. i) or nil) end
   end
   self:SetAttribute("group", g)
+  control:RunAttribute("pack")
+]])
+
+-- PACK: stack the shown pet rows under member 5, in member order, no gaps, and point PTM6-10 at
+-- them in that order. Secure, so it runs in combat: on every group switch and whenever a pet row
+-- shows or hides (a pet summoned or dying mid-fight; see Box.lua).
+cycle:SetAttribute("pack", [[
+  local h = self:GetAttribute("rowH") or 20
+  local anchor = self:GetFrameRef("r5")
+  local k = 0
+  for i = 1, 5 do
+    local p = self:GetFrameRef("p" .. i)
+    if p and p:IsShown() then
+      k = k + 1
+      p:ClearAllPoints()
+      p:SetPoint("TOP", anchor, "BOTTOM", 0, -(k - 1) * h)
+      self:GetFrameRef("b" .. (5 + k)):SetAttribute("unit", p:GetAttribute("unit"))
+    end
+  end
+  for j = k + 1, 5 do self:GetFrameRef("b" .. (5 + j)):SetAttribute("unit", nil) end
+  self:SetAttribute("npets", k)
 ]])
 
 -- exports
