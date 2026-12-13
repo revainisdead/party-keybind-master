@@ -34,7 +34,7 @@ Plain pushes to `main` never upload anything.
 2. Fill in:
    - **Name:** Party Target Master
    - **Summary:** *"Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover. Healer frames included. WoW Forever."*
-   - **Description:** can start from `README.md`.
+   - **Description:** paste `docs/curseforge-description.md`.
    - **Main category: Raid Frames.** Additional categories: **Unit Frames** and **Healer**.
      CurseForge has no separate "party frames" category. Grid2 uses exactly these three
      (Unit Frames, Raid Frames, Healer), so people looking for Grid-style frames find it there.
