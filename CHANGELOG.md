@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Settings: new DESIGNER section (left column, above TARGET ARROW) opens the Designer and names the current
+  marker style; it replaces the Designer button in the title bar. It also fills the left column's slack,
+  so both columns end level with no gap. POINTER STYLE moved to the right column.
 - Fixed: the dispel dot / box showed kinds you didn't pick (a Disease dot with only Curse + Poison on). Kinds
   you don't care about are now invisible.
 - DISPELS YOU CARE ABOUT is saved per class: a priest starts with priest kinds, your druid keeps druid kinds.

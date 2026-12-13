@@ -2,7 +2,6 @@
 -- A small window for how things look. First piece: the target marker style (Styles/*.lua),
 -- picked from a list, with a live preview row. See docs/PLAN-designer.md for where this goes.
 local _, ns = ...
-local ui = ns.ui
 
 local W, H = 300, 196
 local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
@@ -104,6 +103,7 @@ local function Build()
       list:Hide()
       ns.ApplyLayout() -- redraws every row's marker; no aura rebuild needed
       Update()
+      if ns.UpdateUI then ns.UpdateUI() end -- the DESIGNER tile names the style
     end)
   end
   list:SetHeight(#ns.TARGET_STYLES * 18 + 4)
@@ -112,20 +112,8 @@ pick:SetScript("OnClick", function() list:SetShown(not list:IsShown()) end)
 win:SetScript("OnShow", function() Build(); Update() end)
 win:SetScript("OnHide", function() list:Hide() end)
 
--- Button in the settings title bar, left of Debug
-local open = CreateFrame("Button", nil, ui, "UIPanelButtonTemplate")
-open:SetSize(64, 18)
-open:SetPoint("TOPRIGHT", -82, -2)
-open:SetText("Designer")
-open:SetNormalFontObject("GameFontNormalSmall")
-open:SetHighlightFontObject("GameFontHighlightSmall")
-open:SetScript("OnClick", function() win:SetShown(not win:IsShown()) end)
-open:SetScript("OnEnter", function(self)
-  GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-  GameTooltip:SetText("Designer")
-  GameTooltip:AddLine("Pick how things look, like the target marker.", 1, 1, 1, true)
-  GameTooltip:Show()
-end)
-open:SetScript("OnLeave", function() GameTooltip:Hide() end)
+-- Opened from the DESIGNER section in the settings window; the tile there lights while this is open
+win:HookScript("OnShow", function() if ns.UpdateUI then ns.UpdateUI() end end)
+win:HookScript("OnHide", function() if ns.UpdateUI then ns.UpdateUI() end end)
 
 ns.designer = win

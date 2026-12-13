@@ -27,6 +27,7 @@ local COLORS = {
   test    = { 1.00, 0.25, 0.25 }, -- red
   target  = { 0.20, 1.00, 0.30 }, -- green: the target arrow's own color
   blizz   = { 0.55, 0.75, 1.00 }, -- light blue: the game's own frames
+  designer = { 1.00, 0.55, 0.85 }, -- pink-violet: looks
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PTMWindow", UIParent, "BasicFrameTemplateWithInset")
@@ -415,6 +416,22 @@ Choices(pointer, {
   { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
 }, "pointerMark")
 
+-- Designer: opens the Designer window (looks: the target marker style). It also takes up the
+-- slack at the bottom of its column (flex), so both columns end level with no gap.
+local designerSec = Section("designer", "DESIGNER", 62, function() return ShowRows() end)
+designerSec.flex = true
+local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
+  "Pick how things look: the target marker's shape, with a live preview.")
+designerBtn:SetPoint("TOPLEFT", 0, -22)
+designerBtn:SetPoint("BOTTOMRIGHT", 0, 0) -- grows with the section
+designerBtn.label:ClearAllPoints()
+designerBtn.label:SetPoint("CENTER", 0, 6)
+designerBtn.label:SetFontObject("GameFontNormal")
+designerBtn.label:SetText("OPEN DESIGNER")
+designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
+designerBtn:SetScript("OnClick", function() if ns.designer then ns.designer:SetShown(not ns.designer:IsShown()) end end)
+
 -- Target arrow: which side of the row the green target marker sits on (its shape: the Designer)
 local targetSec = Section("target", "TARGET ARROW", 84, function() return ShowRows() or RaidOn() end)
 Choices(targetSec, {
@@ -669,8 +686,8 @@ widthHint:SetText("width: wider = longer names")
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
 -- right = what the rows show
 local COLUMNS = {
-  { "intro", "keys", "show", "box", "raid", "pointer", "target" },
-  { "detail", "timing", "dispel", "blizz" },
+  { "intro", "keys", "show", "box", "raid", "designer", "target" },
+  { "detail", "timing", "dispel", "pointer", "blizz" },
 }
 local function Layout()
   local byKey = {}
@@ -680,32 +697,43 @@ local function Layout()
   test.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12, -30)
   test.outer:SetHeight(test.openH)
   local top = -30 - test.openH - 8
-  local lowest = top
-  local ends = {} -- per column: bottom y and its last open section (stretched so both columns end level)
+  -- pass 1: each column's natural height, and which open section takes the slack (a flex one, else the last)
+  local cols = {}
   for c, order in ipairs(COLUMNS) do
-    local y = top
-    local last
+    local h, grow, last = 0, nil, nil
     for _, key in ipairs(order) do
       local s = byKey[key]
       if s and s.visible() then
-        local folded = key ~= "test" and PTM_DB.collapsed and PTM_DB.collapsed[key]
-        s.outer:SetHeight(folded and 18 or s.openH)
+        local folded = PTM_DB.collapsed and PTM_DB.collapsed[key]
+        h = h + (folded and 18 or s.openH) + 8
+        if not folded then last = s; if s.flex then grow = s end end
+      end
+    end
+    cols[c] = { h = h, grow = grow or last }
+  end
+  local tallest = 0
+  for _, col in ipairs(cols) do tallest = math.max(tallest, col.h) end
+  -- pass 2: place them; the shorter column's grow section gets the difference, so both end level
+  local lowest = top - tallest
+  for c, order in ipairs(COLUMNS) do
+    local y = top
+    for _, key in ipairs(order) do
+      local s = byKey[key]
+      if s and s.visible() then
+        local folded = PTM_DB.collapsed and PTM_DB.collapsed[key]
+        local h = folded and 18 or s.openH
+        if s == cols[c].grow then h = h + (tallest - cols[c].h) end
+        s.outer:SetHeight(h)
         s:SetShown(not folded)
-        s.arrow:SetText(key == "test" and "" or (folded and "+" or "-"))
+        s.arrow:SetText(folded and "+" or "-")
         s.outer:ClearAllPoints()
         s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12 + (c - 1) * (UI_W - 12), y)
         s.outer:Show()
-        y = y - s.outer:GetHeight() - 8
-        last = not folded and s or nil
+        y = y - h - 8
       elseif s then
         s.outer:Hide()
       end
     end
-    lowest = math.min(lowest, y)
-    ends[c] = { y = y, last = last }
-  end
-  for _, e in ipairs(ends) do
-    if e.last and e.y > lowest then e.last.outer:SetHeight(e.last.outer:GetHeight() + (e.y - lowest)) end
   end
   ui:SetHeight(-lowest + 22) -- room under the taller column for the credit / version stamp line
 end
@@ -834,6 +862,8 @@ legend:SetHeight(-ly + 10) -- fits the key
 S.unlocked = false
 local SetUnlocked
 UpdateUI = function()
+  Paint(designerBtn, COLORS.designer, ns.designer and ns.designer:IsShown())
+  designerBtn.sub:SetText("Target marker: " .. ((ns.TargetStyle and ns.TargetStyle() or {}).name or "Arrow"))
   if not PTM_DB then return end
   for _, s in ipairs(sections) do
     if s.tiles then
