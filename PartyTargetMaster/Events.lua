@@ -11,6 +11,70 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
+-- ===== Blizzard's own party / raid frames: hidden while ours are on screen (BLIZZARD FRAMES) =====
+-- Same way Grid2 does it: parent them to a hidden frame, stop their events, re-hide if shown.
+-- Can't be undone without /reload (the game's frames don't come back cleanly), and only out of combat.
+local hidden = CreateFrame("Frame")
+hidden:Hide()
+local done = {}
+local function Rehide(f) if not InCombatLockdown() then f:Hide() end end
+local function HideFrame(f)
+  if not f or done[f] then return end
+  done[f] = true
+  pcall(function()
+    if UnregisterUnitWatch then UnregisterUnitWatch(f) end
+    f:Hide()
+    f:UnregisterAllEvents()
+    f:SetParent(hidden)
+    f:HookScript("OnShow", Rehide)
+    for _, k in ipairs({ "healthbar", "manabar", "HealthBar", "ManaBar", "spellbar" }) do
+      if f[k] and f[k].UnregisterAllEvents then f[k]:UnregisterAllEvents() end
+    end
+  end)
+end
+local function HideParty()
+  if PartyFrame then
+    HideFrame(PartyFrame)
+    if PartyFrame.PartyMemberFramePool then
+      pcall(function()
+        for f in PartyFrame.PartyMemberFramePool:EnumerateActive() do HideFrame(f) end
+        PartyFrame.PartyMemberFramePool:ReleaseAll()
+      end)
+    end
+  end
+  for i = 1, 4 do HideFrame(_G["PartyMemberFrame" .. i]) end -- older party frames
+  HideFrame(CompactPartyFrame) -- "raid-style party frames"
+end
+local raidHooked = false
+local function HideRaid()
+  if not CompactRaidFrameManager then return end
+  local function Off(f)
+    if not f then return end
+    pcall(function()
+      f:SetAlpha(0)
+      if not InCombatLockdown() then f:SetScale(0.001); f:Hide() end
+      f:UnregisterAllEvents()
+    end)
+  end
+  local function Both() Off(CompactRaidFrameManager); Off(CompactRaidFrameContainer) end
+  if not raidHooked then
+    raidHooked = true
+    if CompactRaidFrameManager_UpdateShown then hooksecurefunc("CompactRaidFrameManager_UpdateShown", Both) end
+    CompactRaidFrameManager:HookScript("OnShow", Both)
+    if CompactRaidFrameContainer then CompactRaidFrameContainer:HookScript("OnShow", Both) end
+  end
+  Both()
+end
+local pendingHide = false
+function ns.HideBlizzard()
+  local mode = ns.BlizzHide()
+  if mode == "keep" or not (ns.ShowRows() or ns.RaidOn()) then return end -- GRID2 only: their frames, their call
+  if InCombatLockdown() then pendingHide = true; return end
+  pendingHide = false
+  HideParty()
+  if mode == "both" then HideRaid() end
+end
+
 events:SetScript("OnEvent", function(_, event)
   PTM_DB = PTM_DB or {}
   PTM_DB.up = PTM_DB.up or DEFAULTS.up
@@ -29,6 +93,7 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
   PTM_DB.pointerMark = PTM_DB.pointerMark == "arrow" and "arrow" or "box"
   PTM_DB.targetSide = PTM_DB.targetSide == "left" and "left" or "right"
+  PTM_DB.blizzHide = ns.BlizzHide()
   if not PTM_DB.dispel then -- first run: what your class can remove, or everything
     local mine = CLASS_DISPELS[select(2, UnitClass("player"))]
     PTM_DB.dispel = {}
@@ -48,6 +113,7 @@ events:SetScript("OnEvent", function(_, event)
     if S.unlocked then SetUnlocked(false) end -- the drag overlay would block row clicks in a fight
     S.testing = false
   end
+  if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
   ApplyLayout()
   Refresh()
   if ui:IsShown() then UpdateUI() end

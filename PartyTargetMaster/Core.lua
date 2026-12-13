@@ -196,6 +196,13 @@ local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side, right to
 -- left, this many per row, then the next row (1 = stacked, 8 = one long row)
 local function RaidPerRow() local n = PTM_DB and tonumber(PTM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
+-- BLIZZARD FRAMES: hide the game's own frames while ours show. both (default) / party / keep
+local function BlizzHide()
+  local v = PTM_DB and PTM_DB.blizzHide
+  return (v == "party" or v == "keep") and v or "both"
+end
+ns.BlizzHide = BlizzHide
+
 -- TARGET ARROW: which side of the row the target marker sits on (default right)
 local function TargetSide() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
 ns.TargetSide = TargetSide

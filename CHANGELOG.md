@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- New BLIZZARD FRAMES section: the game's own party frames and raid frames (and its raid manager tab) are
+  hidden while this addon's frames are on screen. HIDE ALL (default), HIDE PARTY, or KEEP (needs a /reload
+  to bring them back). Not touched in GRID2 mode. Changes wait until combat ends.
 - New TARGET ARROW section (left column): the green target arrow sits LEFT or RIGHT of the row (default
   right). Every Designer style follows the side, mirrored. The settings columns now end level at the bottom.
 - Designer window sits above the settings window and can be dragged from anywhere.

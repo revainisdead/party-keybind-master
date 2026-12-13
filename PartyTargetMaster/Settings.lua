@@ -26,6 +26,7 @@ local COLORS = {
   raid    = { 1.00, 0.55, 0.30 }, -- orange
   test    = { 1.00, 0.25, 0.25 }, -- red
   target  = { 0.20, 1.00, 0.30 }, -- green: the target arrow's own color
+  blizz   = { 0.55, 0.75, 1.00 }, -- light blue: the game's own frames
 }
 local UI_W = 300
 local ui = CreateFrame("Frame", "PTMWindow", UIParent, "BasicFrameTemplateWithInset")
@@ -136,6 +137,15 @@ local function TargetArt(f, right) -- a little group, the green arrow on one sid
     Rect(f, right and (x0 + 36 + i) or (x0 - 2 - i - 1), 17 - math.floor(h / 2), 1, h, { 0.2, 1, 0.3 })
   end
 end
+local function BlizzArt(f, party, raids) -- the game's frames: party portraits left, raid grid right; red X = hidden
+  for i = 0, 3 do Rect(f, 4, 1 + i * 8, 6, 6, { 0.85, 0.75, 0.4 }, 0.8); Rect(f, 11, 2 + i * 8, 14, 4, { 0.2, 0.8, 0.2 }, 0.8) end
+  for r = 0, 3 do for c = 0, 2 do Rect(f, 34 + c * 9, 1 + r * 8, 8, 6, { 0.2, 0.75, 0.2 }, 0.7) end end
+  local function X(x0)
+    for i = 0, 15 do Rect(f, x0 + i, 8 + i, 2, 2, { 1, 0.2, 0.2 }); Rect(f, x0 + 15 - i, 8 + i, 2, 2, { 1, 0.2, 0.2 }) end
+  end
+  if party then X(7) end
+  if raids then X(39) end
+end
 local ART = {
   box     = function(f) MiniBox(f, 19, 30) end,
   pointer = function(f) RaidGrid(f, 13, 5, "box") end,
@@ -145,6 +155,9 @@ local ART = {
   full    = function(f) Row(f, true, 4) end,
   outline = function(f) RaidGrid(f, 13, 5, "box") end,
   arrow   = function(f) RaidGrid(f, 10, 5, "arrow") end,
+  blizzKeep  = function(f) BlizzArt(f, false, false) end, -- BLIZZARD FRAMES
+  blizzParty = function(f) BlizzArt(f, true, false) end,
+  blizzBoth  = function(f) BlizzArt(f, true, true) end,
   sideLeft  = function(f) TargetArt(f, false) end, -- TARGET ARROW
   sideRight = function(f) TargetArt(f, true) end,
   raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
@@ -409,6 +422,14 @@ Choices(targetSec, {
   { value = "right", art = "sideRight", label = "RIGHT", tip = "The green target arrow sits right of the row, pointing left at it." },
 }, "targetSide")
 
+-- Blizzard frames: the game's own party / raid frames, hidden while ours are on screen
+local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84, function() return ShowRows() or RaidOn() end)
+Choices(blizzSec, {
+  { value = "both", art = "blizzBoth", label = "HIDE ALL", tip = "Hide the game's party frames and raid frames (and its raid manager tab) while this addon's frames show." },
+  { value = "party", art = "blizzParty", label = "HIDE PARTY", tip = "Hide only the game's party frames; keep its raid frames." },
+  { value = "keep", art = "blizzKeep", label = "KEEP", tip = "Keep the game's own frames. Switching back to KEEP needs a /reload to bring them back." },
+}, "blizzHide")
+
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
 local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, function() return ShowRows() and DispelOn() end)
@@ -649,7 +670,7 @@ widthHint:SetText("width: wider = longer names")
 -- right = what the rows show
 local COLUMNS = {
   { "intro", "keys", "show", "box", "raid", "pointer", "target" },
-  { "detail", "timing", "dispel" },
+  { "detail", "timing", "dispel", "blizz" },
 }
 local function Layout()
   local byKey = {}
@@ -870,7 +891,7 @@ UpdateUI = function()
   Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
 end
-function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show() end
+function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show(); if ns.HideBlizzard then ns.HideBlizzard() end end
 
 local function StopWaiting()
   S.waiting = nil
