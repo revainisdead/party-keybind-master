@@ -48,7 +48,7 @@ function Row.New(slot)
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
   local cc = CreateFrame("Frame", nil, bar) -- a strip through the middle of the name area (width in Layout)
-  cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 1)
+  cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0) -- flush with the bar bottom
   cc:SetHeight(CC_H)
   cc:SetFrameLevel(slot:GetFrameLevel() + 3)
   local top = CreateFrame("Frame", nil, bar)
