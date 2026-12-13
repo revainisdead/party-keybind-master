@@ -1,7 +1,7 @@
 # Plan: Server code cross-check (buyer codes for packs)
 
-**Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. **Chosen direction: a checksum on
-the pack, bound to the buyer's identity** (sections below). Internal only: nothing about
+**Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. **Chosen direction: a signed pack,
+licensed to the buyer's email** (sections below). Internal only: nothing about
 paid packs or codes goes in the README, CurseForge text, changelog or in game. Background: the pack
 ideas in [PLAN-post-launch.md](PLAN-post-launch.md) (look packs, Designer import, paid content as import strings).
 
@@ -54,50 +54,38 @@ spending effort on stopping the few who'll always find a way.
   (and the buyer code). The addon checks it before importing: an edited or made-up pack is refused. Nothing
   hidden, no website call. This is the "light in-game check" above.
 
-## Packs bound to the buyer (chosen direction, Dec 13)
+## Packs licensed to the buyer's email (chosen direction, Dec 13)
 
-**No accounts (user's preference, Dec 13): pay with an email, that's it.** The addon is free; buying needs
-only the email the checkout collects anyway, plus the buyer's BattleTag. Each pack is signed for that
-BattleTag. No sign-up, no password, no login page; the server keeps the least personal data.
-
-**Which identity the addon can see (no website call):**
-
-| In-game identity | API | Covers | Notes |
-|---|---|---|---|
-| **BattleTag** (Name#1234) | `BNGetInfo()` (2nd value) | every character on the account | **Best fit.** Rarely changes (paid name change) |
-| Character + realm | `UnitName("player")`, `GetRealmName()` | one character | Too narrow: alts would be refused |
-
-To check first: that `BNGetInfo()` gives a readable BattleTag on WoW Forever (add it to Debug > ALL).
+**No accounts: pay with an email, that's it.** The checkout (PayPal / Stripe) collects the email anyway;
+nothing else is asked. No sign-up, no password, no login page, the least personal data on the server.
 
 **Flow:**
-1. Buy: checkout (PayPal / Stripe) collects the email; one extra field asks for the BattleTag (`/ptm id`
-   in game prints it so it can be copied exactly).
-2. Delivery by email (attachment or download link, plus the buyer code): the server builds the pack string with `{ pack data, BattleTag hash, buyer code, date }` and
-   **signs** it with our private key.
-3. Designer > Import: the addon
-   - checks the signature with the public key built into the addon: edited or made-up pack -> refused
-     ("This pack is damaged or not genuine");
-   - hashes the player's own BattleTag and compares it with the pack's: someone else's pack -> refused
-     ("This pack belongs to another account");
-   - imports into PTM_DB. Checked again at login, so a copied SavedVariables file doesn't carry it over.
-4. Leaks point back to the buyer code inside the pack (block further downloads for that code).
+1. Buy: checkout collects the email.
+2. Delivery by email (attachment or download link, plus the buyer code). The server builds the pack string
+   with `{ pack data, buyer email, buyer code, date }` and **signs** it with our private key.
+3. Designer > Import: the addon checks the signature with the public key built into the addon. Edited or
+   made-up pack -> refused ("This pack is damaged or not genuine"). Otherwise it imports into PTM_DB.
+4. The pack shows **"Licensed to j•••@gmail.com"** in the Designer (masked, but recognizable to its owner).
+5. Lost pack: enter the email on the site, get a one-time link that re-sends the packs. The email is the
+   only key.
+
+**Why this is enough:** sharing technically works, but the pack shows up in the friend's Designer as
+licensed to someone else. It *feels wrong*, so most people won't use someone else's pack or pass theirs
+around with their email on it. And a leaked pack traces straight back to its buyer code.
 
 **Why a signature, not a plain checksum:** a plain checksum can be recomputed by anyone who reads our Lua,
-so a made-up pack would pass. A signature can only be made with the private key, which never leaves the
-server. The addon only holds the public key (fine to be public). Cost: a small, readable signature verifier
-in Lua (Ed25519 in pure Lua exists, one check per import/login is fast enough).
+so a made-up pack (or a changed "Licensed to") would pass. A signature can only be made with the private
+key, which never leaves the server. The addon only holds the public key (fine to be public). Cost: a small,
+readable signature verifier in Lua (Ed25519 in pure Lua exists; one check per import/login is fast enough).
 
-**Privacy:** the server stores only a hash of the BattleTag, never shows it; the addon never sends anything
-anywhere (it can't).
+**Privacy:** the full email is inside the buyer's own pack only; the Designer shows it masked. The addon
+never sends anything anywhere (it can't).
 
-**What it doesn't stop (accepted):** someone editing our Lua to skip the checks. That's the motivated 1%;
-see "Why a lock that can be picked is still worth having".
+**What it doesn't stop (accepted):** sharing by people who don't mind, and someone editing our Lua to skip
+the check. That's the motivated 1%; see "Why a lock that can be picked is still worth having".
 
-**Lost pack / new BattleTag:** enter the email on the site, get a one-time link that re-sends the packs
-(a new BattleTag gets a newly signed copy). The email is the only key; no login.
-
-**Edge cases:** BattleTag change (re-send by email link, above), playing on a second account (allow a
-few BattleTags per purchase), BattleTag unreadable on this client (fall back to a per-buyer code typed once).
+**Step up, if needed:** tie packs to the buyer's BattleTag so a shared pack is refused. Not now:
+[ideas/battletag_signing_idea.md](ideas/battletag_signing_idea.md).
 
 ## Open questions (when this wakes up)
 
