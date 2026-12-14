@@ -18,6 +18,26 @@ H.test("one row of 8: groups in use pushed to the right edge, in order", functio
   H.eq(x3 - x2, step, "group 3 right of group 2")
   H.eq(x3, 4 + 7 * step, "the last group in use holds the top-right spot")
 end)
+H.test("RAID pets: under the group's 5th slot, packed down; groups in the next row make room", function()
+  local db = { raidPerRow = 4, parts = { pets = true } }
+  local ns = H.Load(db)
+  ns.S.raidN = 8
+  local x1, y1 = ns.RaidCellPos(1, 1)
+  local _, y5 = ns.RaidCellPos(1, 5)
+  local px, py = ns.RaidPetPos(1, 1)
+  local _, py2 = ns.RaidPetPos(1, 2)
+  H.ok(py < y5 - ns.CellH(), "first pet below member 5")
+  H.ok(py2 < py, "second pet under the first")
+  H.ok(px >= x1, "pets sit inside the group's column")
+  local _, below = ns.RaidCellPos(5, 1) -- group 5: next row
+  local _, lastPet = ns.RaidPetPos(1, 5)
+  H.ok(below < lastPet, "the next row of groups starts under the pets")
+  local off = H.Load({ raidPerRow = 4, parts = { pets = false } })
+  off.S.raidN = 8
+  local _, belowOff = off.RaidCellPos(5, 1)
+  H.ok(belowOff > below, "pets off: no room kept")
+  H.eq(select(2, off.RaidCellPos(1, 1)), y1)
+end)
 H.test("a new group takes the corner, the others shift left", function()
   local db = { raidPerRow = 8, parts = { cc = false } }
   local before = pos(db, 2, 1, 1)

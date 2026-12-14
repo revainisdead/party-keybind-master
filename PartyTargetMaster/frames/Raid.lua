@@ -15,6 +15,22 @@ local raid -- the raid frames container (used by MOVE below)
 do
   local RAID_GAP = 6 -- between rows of groups
   local RAID_GAP_X = 16 -- between groups side by side: room for the selected-group box and the target arrow
+  local PET_TOP = 3 -- gap between a group's 5th member slot and its first pet
+  local function PetSize() -- pets: smaller than members (same math as Row:CellSize)
+    return math.floor(CellW() * ns.PET_W + 0.5), math.max(12, math.floor(CellH() * ns.PET_H + 0.5))
+  end
+  local function PetRoom() -- height kept under each group for up to 5 pets (Pets on)
+    if not ns.PetsOn() then return 0 end
+    local _, ph = PetSize()
+    return PET_TOP + 5 * (ph + 1)
+  end
+  -- pets have their own small dark background (the group's background ends at member 5), as in the box
+  local function PetBack(slot)
+    local back = slot:CreateTexture(nil, "BACKGROUND", nil, -8)
+    back:SetPoint("TOPLEFT", -2, 2)
+    back:SetPoint("BOTTOMRIGHT", 2, -2)
+    back:SetColorTexture(0, 0, 0, 0.7)
+  end
   raid = CreateFrame("Frame", "PTMRaid", UIParent)
   raid:SetSize(100, 100)
   raid:SetPoint("CENTER", 0, -120)
@@ -28,10 +44,11 @@ do
   raidTitle:SetPoint("BOTTOMLEFT", raidBg, "TOPLEFT", 2, 1)
 
   local headers = {}
-  local function InitCell(btn)
+  local function InitCell(btn, pet, g)
     if not btn or cells[btn] then return end
     local row = Row.New(btn)
     row.isCell = true
+    if pet then row.isPet, row.group = true, g; PetBack(btn) end
     cells[btn] = row
     ClickCastFrames = ClickCastFrames or {}
     ClickCastFrames[btn] = true
@@ -67,6 +84,35 @@ do
     h:Show()
     headers[g] = h
   end
+  -- Pets: the game's own pet header per group, under the group's 5 member slots. It lists the group's
+  -- pets in member order and shows/hides them itself when they're summoned or die, in combat too.
+  local petHeaders = {}
+  for g = 1, 8 do
+    local ok, h = pcall(CreateFrame, "Frame", "PTMRaidPets" .. g, raid, "SecureGroupPetHeaderTemplate")
+    if ok and h then
+      h:SetAttribute("template", "SecureUnitButtonTemplate")
+      h:SetAttribute("groupFilter", tostring(g))
+      h:SetAttribute("showRaid", true)
+      if g == 1 then
+        h:SetAttribute("showParty", true)
+        h:SetAttribute("showPlayer", true)
+        h:SetAttribute("showSolo", true)
+      end
+      h:SetAttribute("sortMethod", "INDEX")
+      h:SetAttribute("point", "TOP")
+      h:SetAttribute("yOffset", -1)
+      h:SetAttribute("initialConfigFunction", [[
+        self:SetWidth(self:GetParent():GetAttribute("cellW") or 98)
+        self:SetHeight(self:GetParent():GetAttribute("cellH") or 14)
+        self:SetAttribute("*type1", "target")
+        self:GetParent():CallMethod("PTMInitPet", self:GetName())
+      ]])
+      h.PTMInitPet = function(_, name) InitCell(_G[name], true, g) end
+      petHeaders[g] = h
+    elseif g == 1 then
+      ns.Report("raid pets: no pet header on this client (" .. tostring(h) .. ")")
+    end
+  end
 
   -- TEST mode: headers can only show real units, so a plain (non-secure) grid shows the fake raid
   local preview = CreateFrame("Frame", nil, raid)
@@ -86,6 +132,21 @@ do
       ns.Show()
     end)
     previewCells[k] = row
+  end
+  -- TEST pets: 5 per group, packed under the group like real ones
+  local previewPets = {}
+  for gg = 1, 8 do
+    previewPets[gg] = {}
+    for k = 1, 5 do
+      local btn = CreateFrame("Button", nil, preview)
+      btn:SetSize(98, 14) -- resized by ApplyLayout
+      local row = Row.New(btn)
+      row.isPet, row.group, row.index = true, gg, k
+      PetBack(btn)
+      btn:Hide()
+      previewPets[gg][k] = row
+      previewCells[#previewCells + 1] = row
+    end
   end
 
   -- Gold box / arrow on the selected group (green is your target, so this is gold)
@@ -120,15 +181,23 @@ do
     local row = math.floor((g - 1) / per)
     local inRow = math.min(per, n - row * per) -- groups in this row
     local col = (g - 1) % per
-    return 4 + (per - inRow + col) * step, my - row * (5 * (ch + 1) + RAID_GAP)
+    return 4 + (per - inRow + col) * step, my - row * (5 * (ch + 1) + PetRoom() + RAID_GAP)
+  end
+  -- Where a group's k-th pet goes: centered under its 5th member slot, packed top to bottom
+  local function PetPos(g, k)
+    local x, y = CellPos(g, 1)
+    local pw, ph = PetSize()
+    return x + math.floor((CellW() - pw) / 2), y - 5 * (CellH() + 1) - PET_TOP - (k - 1) * (ph + 1)
   end
 
-  ns.RaidCellPos = CellPos -- pure math (also used by the unit tests)
+  ns.raidPetHeaders = petHeaders
+  ns.RaidCellPos, ns.RaidPetPos = CellPos, PetPos -- pure math (also used by the unit tests)
 
   function ns.LayoutRaid()
     local cw = CellW()
     for _, row in ipairs(previewCells) do
-      local x, y = CellPos(row.group, row.index)
+      local x, y
+      if row.isPet then x, y = PetPos(row.group, row.index) else x, y = CellPos(row.group, row.index) end
       row.slot:ClearAllPoints()
       row.slot:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
@@ -146,7 +215,15 @@ do
       h:ClearAllPoints()
       h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
-    local stackH = 5 * (CellH() + 1)
+    local pw, ph = PetSize()
+    for g, h in pairs(petHeaders) do
+      h:SetAttribute("cellW", pw)
+      h:SetAttribute("cellH", ph)
+      local x, y = PetPos(g, 1)
+      h:ClearAllPoints()
+      h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
+    end
+    local stackH = 5 * (CellH() + 1) + PetRoom()
     local per = RaidPerRow()
     local rows = math.ceil(8 / per)
     raid:SetSize(per * cw + (per - 1) * RAID_GAP_X + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
@@ -180,6 +257,13 @@ do
       h:SetAttribute("startingIndex", -4)
       h:SetAttribute("startingIndex", 1)
     end
+    for _, h in pairs(petHeaders) do
+      local shown = h:IsShown()
+      h:Show()
+      h:SetAttribute("startingIndex", -4)
+      h:SetAttribute("startingIndex", 1)
+      h:SetShown(shown)
+    end
     raid:SetShown(was)
     ns.LayoutRaid()
   end
@@ -190,6 +274,10 @@ do
       if raid:IsShown() ~= on then raid:SetShown(on) end
       for _, h in ipairs(headers) do
         local want = on and not S.testing
+        if h:IsShown() ~= want then h:SetShown(want) end
+      end
+      for _, h in pairs(petHeaders) do
+        local want = on and not S.testing and ns.PetsOn()
         if h:IsShown() ~= want then h:SetShown(want) end
       end
     end
@@ -220,9 +308,22 @@ do
     end
     if S.testing then
       for k, row in ipairs(previewCells) do
-        local fake = names[row.group] and names[row.group][row.index] or nil
-        row.slot:SetShown(fake ~= nil)
-        if fake then DrawCell(row, nil, fake, row.group == S.pickedG and S.picked == row.index, k) end
+        if not row.isPet then
+          local fake = names[row.group] and names[row.group][row.index] or nil
+          row.slot:SetShown(fake ~= nil)
+          if fake then DrawCell(row, nil, fake, row.group == S.pickedG and S.picked == row.index, k) end
+        end
+      end
+      -- sample pets, packed in member order under their group
+      local pets = ns.PetsOn() and (PTM_TestGroups or {}).pets or {}
+      for gg = 1, 8 do
+        local list = {}
+        for i = 1, 5 do local p = pets[gg] and pets[gg][i]; if p and names[gg] and names[gg][i] then list[#list + 1] = p end end
+        for k, row in ipairs(previewPets[gg]) do
+          local p = list[k]
+          row.slot:SetShown(p ~= nil)
+          if p then DrawCell(row, nil, { p[1], "PET", p[2], [10] = p[3] }, false, 5 + k) end
+        end
       end
     else
       for btn, row in pairs(cells) do

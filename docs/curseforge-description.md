@@ -52,7 +52,7 @@ Each member shows, at a glance:
 - **Healer mana** and a **tank shield**
 - **A low-health glow** when someone drops under 25%
 - **Out of range** (past 40 yards): the whole row goes gray and faded, so you know who you can't heal right now
-- **Pets,** in green under their group (in the box; raid frames next)
+- **Pets,** in green under their group
 
 ## Simple settings
 

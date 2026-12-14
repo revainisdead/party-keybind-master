@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Pets in RAID mode: each group's pets show under its 5 member slots (green, smaller, their own dark
+  background), appearing and disappearing by themselves in combat too. TEST RAID shows sample pets there.
 - RAID mode: more room between groups side by side, so the target arrow and the selected-group box
   don't sit on the next group's dispel squares.
 - Out of range (40 yd, heal range): the whole row goes gray and faded (the name too), so you can see who you can't heal

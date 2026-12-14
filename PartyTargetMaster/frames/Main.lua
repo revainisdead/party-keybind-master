@@ -38,13 +38,16 @@ local function ApplyLayout()
       Do("row size", row.slot.SetSize, row.slot, cw, ch)
       Do("row spot", function() row.slot:ClearAllPoints(); row.slot:SetPoint("TOP", 0, -15 - (i - 1) * ch) end)
     end
-    for _, row in pairs(cells) do Do("cell size", row.slot.SetSize, row.slot, cw, ch) end
+    for _, row in pairs(cells) do -- pets: smaller (Row:CellSize)
+      local w, h = row:CellSize()
+      Do("cell size", row.slot.SetSize, row.slot, w(), h())
+    end
     local pw, ph = petRows[1]:CellSize()
     for _, row in ipairs(petRows) do Do("pet size", row.slot.SetSize, row.slot, pw(), ph()) end
     Do("pet spacing", cycle.SetAttribute, cycle, "rowH", ph() + 1)
     Do("pet pack", Pack)
   end
-  for _, row in ipairs(previewCells) do row.slot:SetSize(cw, ch) end
+  for _, row in ipairs(previewCells) do local w, h = row:CellSize(); row.slot:SetSize(w(), h()) end
   for _, row in ipairs(rows) do row:Layout() end
   for _, row in ipairs(petRows) do row:Layout() end
   for _, row in pairs(cells) do row:Layout() end
@@ -199,7 +202,7 @@ function ns.Timers()
 end
 
 local watch = CreateFrame("Frame")
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true

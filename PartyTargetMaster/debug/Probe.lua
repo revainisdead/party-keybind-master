@@ -494,7 +494,7 @@ do
     for g = 1, 8 do -- each group's TEST cells: how many are drawn, where the first one is, and if it's on screen
       local n, first = 0, nil
       for _, row in ipairs(ns.previewCells or {}) do
-        if row.group == g and row.slot:IsShown() then n = n + 1; first = first or row end
+        if row.group == g and not row.isPet and row.slot:IsShown() then n = n + 1; first = first or row end
       end
       if first then
         local ok, txt = pcall(function()
@@ -503,6 +503,17 @@ do
         end)
         Out(("  raid TEST group %d: %d cells, first %s"):format(g, n, ok and txt or ("error " .. tostring(txt))))
       end
+    end
+    do -- RAID mode pets: the game's pet header per group, and TEST sample pets
+      local pl = {}
+      for g = 1, 8 do
+        local h = ns.raidPetHeaders and ns.raidPetHeaders[g]
+        local real, test = 0, 0
+        for btn, row in pairs(ns.cells or {}) do if row.isPet and row.group == g and btn:IsVisible() then real = real + 1 end end
+        for _, row in ipairs(ns.previewCells or {}) do if row.isPet and row.group == g and row.slot:IsShown() then test = test + 1 end end
+        pl[#pl + 1] = ("g%d:%s %d/%d"):format(g, h and (h:IsShown() and "on" or "off") or "none", real, test)
+      end
+      Out("  raid pets (header, real/TEST shown): " .. table.concat(pl, " "))
     end
     for i, row in ipairs(ns.petRows or {}) do
       local sl = row.slot
