@@ -456,7 +456,7 @@ Choices(pointer, {
 
 -- Designer: opens the Designer window (looks: the target marker style). It also takes up the
 -- slack at the bottom of its column (flex), so both columns end level with no gap.
-local designerSec = Section("designer", "DESIGNER", 62, function() return ShowRows() end)
+local designerSec = Section("designer", "ARROW DESIGNER", 62, function() return ShowRows() end)
 designerSec.flex = true
 local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
   "Pick how things look: the target marker and the heal forecast, with a live preview.")
@@ -465,7 +465,7 @@ designerBtn:SetPoint("BOTTOMRIGHT", 0, 0) -- grows with the section
 designerBtn.label:ClearAllPoints()
 designerBtn.label:SetPoint("CENTER", 0, 6)
 designerBtn.label:SetFontObject("GameFontNormal")
-designerBtn.label:SetText("OPEN DESIGNER")
+designerBtn.label:SetText("OPEN ARROW DESIGNER")
 designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
 designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w then w:SetShown(not w:IsShown()) end end)
@@ -496,10 +496,10 @@ do
     t:SetScript("OnClick", function() PTM_DB.look = LOOK[c]; ns.Changed() end)
     targetSec.look[#targetSec.look + 1] = t
   end
-  Look("POINTER", "The group you're on gets the Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
+  Look("POINTER", "The group you're on gets the Arrow Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
   Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
   Look("BOX", "Your target gets a gold box on its row's edge. The group gets the pointer.", 2, 1)
-  Look("POINTER", "Your target gets the Designer's pointer beside its row. The group gets the gold box.", 2, 2)
+  Look("POINTER", "Your target gets the Arrow Designer's pointer beside its row. The group gets the gold box.", 2, 2)
   -- Side: where the pointer sits. Member has it: LEFT / RIGHT of the row. Party has it: TOP / BOTTOM of the group.
   targetSec.side = {
     Small("LEFT", "The pointer sits left of your target's row, pointing right at it.", 3, 1),
@@ -513,7 +513,7 @@ do
     end)
   end
   HelpMark(targetSec, "Pointer or box", {
-    "One of the two gets the pointer (the Designer's style, color and motion), the other a gold box.",
+    "One of the two gets the pointer (the Arrow Designer's style and color), the other a gold box.",
     { head = "Party POINTER, Member BOX" }, "Pointer under the group you're on; gold box on your target's row.",
     { head = "Party BOX, Member POINTER" }, "Gold box around the group; pointer beside your target's row.",
     "Side: where the pointer sits. On your target: LEFT or RIGHT of the row. On the party: TOP or BOTTOM of the group.",

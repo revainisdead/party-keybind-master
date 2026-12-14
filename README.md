@@ -26,7 +26,7 @@ out-of-range rows (gray and faded past 40 yards). Pick a preset
 ## Settings
 
 `/ptm` opens the settings window. TEST RAID loads sample groups so every change shows right away, even solo.
-The Designer picks how the target marker and the heal forecast look.
+The Arrow Designer picks how the target marker and the heal forecast look.
 
 ---
 

@@ -15,7 +15,7 @@ actually use. That is bad design and **PTM never does it.**
    the outlined raid frames, the row with its strip/dot/icons), so you think about what the
    setting *does*, not what a word means.
 4. **Each section has its own color.** Red = test, gold = how it works, purple = keys, blue = what you
-   see, green = presets, silver = options, teal = size, orange = groups per row, pink-violet = designer,
+   see, green = presets, silver = options, teal = size, orange = groups per row, pink-violet = arrow designer,
    green = target arrow, amber = pointer style, pink = dispels, light blue = Blizzard frames. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
 5. **Hide what doesn't apply.** PRESETS, OPTIONS, SIZE, DESIGNER, DISPELS and the like disappear in

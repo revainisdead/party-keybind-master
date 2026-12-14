@@ -21,7 +21,7 @@ win:Hide()
 tinsert(UISpecialFrames, "PTMDesigner") -- Esc closes it
 local title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 title:SetPoint("TOP", 0, -6)
-title:SetText("Designer")
+title:SetText("Arrow Designer")
 
 local head = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 head:SetPoint("TOPLEFT", 14, -34)

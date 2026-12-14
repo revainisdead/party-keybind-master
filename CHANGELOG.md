@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The Designer is called the **Arrow Designer** now (window title, its section and button in /ptm).
 - Pets are off by default (the HEALER preset leaves them off; FULL turns them on, or flip the Pets switch).
 - Heals being cast are drawn as diagonal stripes by default (was solid), like your HoTs, each in its own color.
 - Minimap button starts at the upper left of the map now (drag it anywhere on the edge, as before).

@@ -62,7 +62,7 @@ Type **/ptm**.
 - **Presets:** Clean, Tank, Healer or Full. Or switch on exactly the parts you want.
 - **Test Raid** fills the frames with sample groups, so every change shows right away, even solo.
 - **Every choice is a picture.** Click it and see the result on screen.
-- **Designer:** choose how your target marker and the heal forecast look.
+- **Arrow Designer:** choose how your target marker and the heal forecast look.
 - **Colors:** click any color in the color key to change it.
 - **Size, width and position:** a slider and a Move button.
 - **Blizzard frames:** hide the game's party and raid frames while these show, keep only its raid

@@ -90,6 +90,6 @@ Full rules: `docs/DESIGN.md`. The ones that matter most:
 
 - Free addon, MIT. Donations: PayPal, on the CurseForge page only, **never in game**.
 - Content / look packs, paid packs and pack licensing are internal plans only (`docs/PLAN-*.md`,
-  `docs/ideas/`): never in the README, CurseForge text, changelog or in game. In game: "Designer", "styles".
+  `docs/ideas/`): never in the README, CurseForge text, changelog or in game. In game: "Arrow Designer", "styles".
 - Don't name other addons used for comparison in docs or public text.
 - `docs/` file names use hyphens.
