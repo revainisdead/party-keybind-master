@@ -572,11 +572,28 @@ end
 -- Point a self's containers at its unit (or nothing, in TEST mode / empty slot)
 -- Two stacked boxes while crowd-controlled: name in the top half, CC strip under it.
 -- Otherwise the name sits in the middle as usual.
+-- Tripwire: a CC icon of ours showing anywhere but on its own row (a "box on the far left" was seen in
+-- combat). Reported once per row to Debug's error list, with where it was and whose it was.
+local function CheckCCSpot(row, b)
+  if row.ccStray then return end
+  local ok, l, t, sl, sr, st, sb = pcall(function()
+    return b:GetLeft(), b:GetTop(), row.slot:GetLeft(), row.slot:GetRight(), row.slot:GetTop(), row.slot:GetBottom()
+  end)
+  if not ok or not (l and t and sl and sr and st and sb) then return end
+  local s1, s2 = b:GetEffectiveScale(), row.slot:GetEffectiveScale()
+  local x, y = l * s1, t * s1
+  if x < sl * s2 - 8 or x > sr * s2 + 8 or y > st * s2 + 8 or y < sb * s2 - 8 then
+    row.ccStray = true
+    Report(("CC icon away from its row: icon at %d,%d (screen px), row %s at %d,%d; parent %s, shown %s"):format(
+      x, y, tostring(row.curUnit or (row.isCell and "raid cell" or "box row")), sl * s2, st * s2,
+      tostring(b:GetParent() and (b:GetParent():GetName() or "unnamed")), tostring(b:IsShown())))
+  end
+end
 function Row:UpdateCCSpot()
   local on = self.cc:IsShown()
   for b in pairs(self.ccButtons or {}) do
     local ok, v = pcall(b.IsVisible, b)
-    if ok and Plain(v) and v then on = true end
+    if ok and Plain(v) and v then on = true; pcall(CheckCCSpot, self, b) end
   end
   if on == self.ccShown then return end
   self.ccShown = on
