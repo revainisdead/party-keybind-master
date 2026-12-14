@@ -175,7 +175,7 @@ end
 
 -- ===== Heal styles: how the heal forecast after the health looks (Designer > HEALS) =====
 -- Two parts, each with its own style and color: YOUR HOTS (healing still to tick: may not save
--- them if they get hit hard, so by default striped) and HEALS BEING CAST (solid).
+-- them if they get hit hard, so by default striped) and HEALS BEING CAST (also striped, in its own color).
 --   ns.styles.RegisterHeal(st)  add a heal style: { key, name, desc, file, tile = true, alpha }
 --   ns.styles.heals             every heal style, in Designer order
 --   ns.styles.Heal(part)        the picked style for "hot" / "cast" (PTM_DB.hotStyle / castStyle)
@@ -187,7 +187,7 @@ function styles.RegisterHeal(st)
   heals[#heals + 1] = st
   healByKey[st.key] = st
 end
-local HEAL_DEFAULT = { hot = "stripes", cast = "solid" }
+local HEAL_DEFAULT = { hot = "stripes", cast = "stripes" }
 function styles.Heal(part)
   local key = PTM_DB and PTM_DB[part .. "Style"]
   return healByKey[key] or healByKey[HEAL_DEFAULT[part]] or heals[1]
