@@ -282,13 +282,17 @@ end
 local BOX_TEX = "Interface\\AddOns\\PartyTargetMaster\\Media\\box"
 
 -- The inner dispel box hangs on the dot's own button: shown exactly when the dot is, same color.
--- One texture (outline + corner squares), 9-sliced so lines stay 1px and corners 3px at any size.
+-- One texture (outline + corner squares), 9-sliced so lines stay 1px and corners 3px at any size. Drawn
+-- twice, the second 1px further in: 2px lines that read clearly.
 local function PlaceDotBox(b, inset)
-  local t, bar = b.box, b.boxBar
-  if not (t and bar) then return end
-  t:ClearAllPoints()
-  t:SetPoint("TOPLEFT", bar, "TOPLEFT", inset, -inset)
-  t:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -inset, inset)
+  local bar = b.boxBar
+  if not (b.box and bar) then return end
+  for k, t in ipairs({ b.box, b.box2 }) do
+    local i = inset + k - 1
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", bar, "TOPLEFT", i, -i)
+    t:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -i, i)
+  end
   b.inset = inset
 end
 
@@ -306,30 +310,36 @@ local function InitDot(b, colorMap, bar)
     customDispelColorMap = colorMap,
   }
   b:AddDispelTypeTexture(b.dot, opts)
-  if b.box then b.box:Hide() end
+  if b.box then b.box:Hide(); b.box2:Hide() end
   if not bar then return end
   -- the box is extra: if anything about it fails, the dot must still work
   local ok, e = pcall(function()
     if not b.box then
-      local t = b:CreateTexture(nil, "OVERLAY")
-      t:SetTexture(BOX_TEX)
-      -- without slicing the 1px lines would stretch thick: then no box at all
-      if not t.SetTextureSliceMargins then error("no SetTextureSliceMargins on this client") end
-      t:SetTextureSliceMargins(3, 3, 3, 3)
-      if t.SetTextureSliceMode and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
-      t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
-      b.box = t
+      local function Sliced()
+        local t = b:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(BOX_TEX)
+        -- without slicing the 1px lines would stretch thick: then no box at all
+        if not t.SetTextureSliceMargins then error("no SetTextureSliceMargins on this client") end
+        t:SetTextureSliceMargins(3, 3, 3, 3)
+        if t.SetTextureSliceMode and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
+        t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
+        return t
+      end
+      b.box, b.box2 = Sliced(), Sliced()
     end
     b.boxBar = bar
     PlaceDotBox(b, b.inset or 0)
     b:AddDispelTypeTexture(b.box, opts)
+    b:AddDispelTypeTexture(b.box2, opts)
   end)
   S.boxWhy = ok and "ok" or tostring(e)
-  if not ok and b.box then b.box:Hide(); b.box:SetAlpha(0) end
+  if not ok and b.box then
+    for _, t in ipairs({ b.box, b.box2 }) do if t then t:Hide(); t:SetAlpha(0) end end
+  end
 end
 
--- Inner box pieces: top, bottom, left, right edge (1px), then 4 corner squares; inset px from the bar edge.
--- The dispel box sits 1px in while the red threat box is on the edge, and on the edge otherwise.
+-- Inner box pieces: top, bottom, left, right edge (BOX_LINE px), then 4 corner squares; inset px from the bar
+-- edge. The dispel box sits just inside your target's gold box while that's on the edge, else on the edge.
 local function PlaceBox(list, i)
   local P = {
     { "TOPLEFT", i, -i, "TOPRIGHT", -i, -i }, { "BOTTOMLEFT", i, i, "BOTTOMRIGHT", -i, i },
@@ -343,13 +353,14 @@ local function PlaceBox(list, i)
     if p[4] then t:SetPoint(p[4], p[5], p[6]) end
   end
 end
+local BOX_LINE = 2 -- line thickness of the inner boxes (target, dispel): thick enough to read at a glance
 local function NewBox(parent, layer, corner) -- the pieces, sized; placed with PlaceBox
   local list = {}
   for k = 1, corner and 8 or 4 do
     local t = parent:CreateTexture(nil, layer)
     t:SetColorTexture(1, 1, 1, 1)
-    t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- 1px lines must never vanish
-    if k <= 2 then t:SetHeight(1) elseif k <= 4 then t:SetWidth(1) else t:SetSize(corner, corner) end
+    t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) -- thin lines must never vanish
+    if k <= 2 then t:SetHeight(BOX_LINE) elseif k <= 4 then t:SetWidth(BOX_LINE) else t:SetSize(corner, corner) end
     list[k] = t
   end
   PlaceBox(list, 0)

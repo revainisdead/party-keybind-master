@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Thicker boxes on the bar: your target's gold box and the dispel box inside it are 2px lines now, easier to
+  read at a glance.
 - Low health glow: a soft red glow in the thin space just above and below the bar, no line around it
   (the bar's edge belongs to your target's gold box).
 - Threat shows only on the strip at the front of each row: the red box on the health bar's edge is gone

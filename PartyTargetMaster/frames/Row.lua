@@ -204,7 +204,7 @@ function Row.New(slot)
   local cues = CreateFrame("Frame", nil, bar)
   cues:SetAllPoints(bar)
   cues:SetFrameLevel(slot:GetFrameLevel() + 5)
-  row.threatBox, row.dispelBox = NewBox(cues, "OVERLAY"), NewBox(cues, "OVERLAY", 3)
+  row.threatBox, row.dispelBox = NewBox(cues, "OVERLAY"), NewBox(cues, "OVERLAY", 4)
   for _, t in ipairs(row.threatBox) do t:Hide() end
   for _, t in ipairs(row.dispelBox) do t:Hide() end
   row.cues = cues
@@ -813,8 +813,8 @@ function Row:Draw(unit, fake, pickSel, seed)
     -- the edge box is only ever your target (gold, when TARGET ARROW gives the member the BOX). Threat shows
     -- only on the strip at the front of the row, never on the bar's edge.
     local tbox = ns.Redesign() and selected and not self.isPreview and true or false
-    -- dispel box: one pixel in while the edge box is taken, else out on the edge
-    local inset = tbox and 1 or 0
+    -- dispel box: just inside the gold box while that's on the edge (lines are 2px), else out on the edge
+    local inset = tbox and 2 or 0
     if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
     for b in pairs(self.boxButtons or {}) do
       if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
