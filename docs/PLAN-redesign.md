@@ -3,12 +3,12 @@
 **Status: built (Dec 14 2026).** Tried in the Lab, then moved to **TARGET ARROW** in the main window:
 two linked rows (each column is one choice, so the pointer and the box always go to different targets):
 
-| | column 1 | column 2 (default) |
+| | column 1 (default) | column 2 |
 |---|---|---|
 | Target party | POINTER | BOX |
 | Target member | BOX | POINTER |
 
-Saved as `PTM_DB.look = "redesign"` (column 1); column 2 is the current look.
+Default (Dec 14): column 1, party POINTER + member BOX, Side BOTTOM. Column 2 is saved as `PTM_DB.look = "current"`.
 
 ## Why
 

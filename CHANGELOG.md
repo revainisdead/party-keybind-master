@@ -17,9 +17,9 @@
   unchanged rows cost nothing each tick; Designer clicks no longer redo the whole layout. Debug > ALL has a
   PERFORMANCE section with timings.
 - New **Lab** window (button left of Debug in /ptm) for settings being tried out (empty right now).
-- TARGET ARROW, compact: who gets the pointer. Party POINTER + Member BOX puts the Designer's pointer at
-  the selected group and a gold box on your target's row; Party BOX +
-  Member POINTER is the look so far. Side follows it: LEFT / RIGHT of the row, or TOP / BOTTOM of the group.
+- TARGET ARROW, compact: who gets the pointer. Party POINTER + Member BOX (the default) puts the Designer's
+  pointer at the selected group and a gold box on your target's row; Party BOX + Member POINTER is the
+  look so far. Side follows it: LEFT / RIGHT of the row, or TOP / BOTTOM of the group.
 - Designer: every style beside the row comes three ways: plain, "(glow)" with a still glow behind it, and
   "(glow pulse)" where only the glow breathes (the shape itself stays still). The Motion setting is gone,
   and the Glow halo style. New style: the game's plain orange arrow.

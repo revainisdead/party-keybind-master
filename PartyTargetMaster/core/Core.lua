@@ -247,9 +247,9 @@ local function RaidOn() return ShowMode() == "raid" end
 -- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PTM1-5 match Grid2's rows.
 local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
--- Lab > LOOK: "current" (default) or "redesign" (docs/PLAN-redesign.md): threat only on the left strip,
--- your target gets the gold box on its row's edge, the selected group a gold arrow under it
-local function Redesign() return PTM_DB ~= nil and PTM_DB.look == "redesign" end
+-- TARGET ARROW > Party / Member: by default the party (selected group) gets the Designer's pointer and your
+-- target the gold box on its row's edge; PTM_DB.look = "current" swaps them (docs/PLAN-redesign.md)
+local function Redesign() return not (PTM_DB and PTM_DB.look == "current") end -- default: party POINTER, member BOX
 local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side in order
 -- (1, 2, 3... left to right), this many per row, then the next row (1 = stacked, 8 = one long row);

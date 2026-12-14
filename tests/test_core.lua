@@ -210,11 +210,11 @@ H.test("first dispel kinds per class (what each class can remove; everything if 
 end)
 
 H.group("core: Lab look")
-H.test("current look by default; the redesign only when picked in the Lab", function()
-  H.eq(H.Load(nil).Redesign(), false)
-  H.eq(H.Load({}).Redesign(), false)
-  H.eq(H.Load({ look = "redesign" }).Redesign(), true)
-  H.eq(H.Load({ look = "banana" }).Redesign(), false)
+H.test("TARGET ARROW: party POINTER + member BOX by default; the old look when picked", function()
+  H.eq(H.Load(nil).Redesign(), true, "default: party POINTER, member BOX")
+  H.eq(H.Load({}).Redesign(), true)
+  H.eq(H.Load({ look = "current" }).Redesign(), false, "party BOX, member POINTER")
+  H.eq(H.Load({ look = "banana" }).Redesign(), true)
 end)
 
 H.group("core: performance timing")

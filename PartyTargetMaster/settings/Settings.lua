@@ -472,7 +472,7 @@ designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w the
 
 -- Target arrow, compact: who gets the pointer (the Designer's style) and who the gold box, and the pointer's
 -- side on a row. Party and Member are opposite rows: each column is one choice (pointer and box never on both).
---   column 1: party POINTER, member BOX (PTM_DB.look = "redesign")   column 2: party BOX, member POINTER (default)
+--   column 1: party POINTER, member BOX (default)   column 2: party BOX, member POINTER (PTM_DB.look = "current")
 local targetSec = Section("target", "TARGET ARROW", 98, function() return ShowRows() or RaidOn() end)
 do
   local LW, gap = 58, 6
@@ -493,7 +493,7 @@ do
   local function Look(label, tip, r, c)
     local t = Small(label, tip, r, c)
     t.col = c
-    t:SetScript("OnClick", function() PTM_DB.look = LOOK[c] ~= "current" and LOOK[c] or nil; ns.Changed() end)
+    t:SetScript("OnClick", function() PTM_DB.look = LOOK[c] == "current" and "current" or nil; ns.Changed() end)
     targetSec.look[#targetSec.look + 1] = t
   end
   Look("POINTER", "The group you're on gets the Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
