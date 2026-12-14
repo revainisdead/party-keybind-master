@@ -30,7 +30,7 @@ the app that owns that job. No grand scheme, just clear homes, so the addon can 
 | `styles/` | how the target marker and the heal forecast look: registries, style files, glow twins, the Designer window |
 | `auras/` | spell lists, buff/debuff reading, dispel kinds, the game's aura containers, HoT amounts |
 | `frames/` | what's on screen: secure buttons, rows, box, raid frames, pointer marker, main draw loop |
-| `settings/` | the settings window (`/ptm`) |
+| `settings/` | the settings window (`/ptm`), and the Lab window (new settings being tried out, `docs/PLAN-redesign.md`) |
 | `debug/` | the Debug menu, probes and the `/ptm` slash command (incl. `reset`) |
 | `Events.lua` (root) | startup wiring: saved-variable defaults, events, minimap button, hiding the game's frames |
 

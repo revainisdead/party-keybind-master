@@ -826,7 +826,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot, self.fakeFar = nil, nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
-  self.ring:SetShown(shown and selected and true or false)
+  self.ring:SetShown(shown and selected and not ns.Redesign() and true or false) -- redesign: the gold edge box instead
   if shown then
     local c = CLASS_COLOR[class] or RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
     if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green
@@ -855,16 +855,21 @@ function Row:Draw(unit, fake, pickSel, seed)
       local ok, st = pcall(UnitThreatSituation, unit)
       aggro = ok and Plain(st) and st ~= nil and st >= 2
     end
-    -- dispel box: one pixel in while the threat box takes the edge, else out on the edge
-    local inset = aggro and 1 or 0
+    -- the edge box: red threat (current look), or your target in gold (Lab > Possible redesign: threat
+    -- shows only on the left strip there)
+    local redesign = ns.Redesign()
+    local tbox = redesign and selected and true or false
+    if redesign then aggro = false end
+    -- dispel box: one pixel in while the edge box is taken, else out on the edge
+    local inset = (aggro or tbox) and 1 or 0
     if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
     for b in pairs(self.boxButtons or {}) do
       if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
     end
-    local rc = THREAT.red
+    local rc = tbox and { 1, 0.82, 0 } or THREAT.red -- gold: the same as the selected-group marker
     for _, t in ipairs(self.threatBox) do
       t:SetVertexColor(rc[1], rc[2], rc[3], 1)
-      t:SetShown(aggro and true or false)
+      t:SetShown((aggro or tbox) and true or false)
     end
     -- health number: the game prints it (it may be hidden from us)
     local hm = HpTextMode()

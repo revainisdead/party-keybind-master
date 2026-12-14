@@ -208,3 +208,11 @@ H.test("first dispel kinds per class (what each class can remove; everything if 
     for _, k in ipairs(ns.DISPEL_ORDER) do H.eq(t[k], kinds[k], class .. " " .. k) end
   end
 end)
+
+H.group("core: Lab look")
+H.test("current look by default; the redesign only when picked in the Lab", function()
+  H.eq(H.Load(nil).Redesign(), false)
+  H.eq(H.Load({}).Redesign(), false)
+  H.eq(H.Load({ look = "redesign" }).Redesign(), true)
+  H.eq(H.Load({ look = "banana" }).Redesign(), false)
+end)

@@ -232,6 +232,9 @@ local function RaidOn() return ShowMode() == "raid" end
 -- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PTM1-5 match Grid2's rows.
 local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid" end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
+-- Lab > LOOK: "current" (default) or "redesign" (docs/PLAN-redesign.md): threat only on the left strip,
+-- your target gets the gold box on its row's edge, the selected group a gold arrow under it
+local function Redesign() return PTM_DB ~= nil and PTM_DB.look == "redesign" end
 local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side in order
 -- (1, 2, 3... left to right), this many per row, then the next row (1 = stacked, 8 = one long row);
@@ -276,6 +279,6 @@ ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn 
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.ShowMode = HotsMax, ForecastOn, TimerStyle, ShowBox, ShowMode
 ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
-ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidPerRow = RaidOn, ShowRows, MarkStyle, RaidPerRow
+ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidPerRow, ns.Redesign = RaidOn, ShowRows, MarkStyle, RaidPerRow, Redesign
 ns.YouFirst = YouFirst
 ns.PointerStyle, ns.names, ns.Plain, ns.Check = PointerStyle, names, Plain, Check

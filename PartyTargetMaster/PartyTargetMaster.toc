@@ -21,6 +21,7 @@ frames\Marker.lua
 frames\Raid.lua
 frames\Main.lua
 settings\Settings.lua
+settings\Lab.lua
 debug\Probe.lua
 styles\Designer.lua
 Events.lua

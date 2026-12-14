@@ -362,8 +362,27 @@ do
     raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
     raidMark:SetSize(r - l + 4, t - b + 4)
     local style = MarkStyle()
-    for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
-    rArrow:SetShown(style == "arrow")
+    rArrow:ClearAllPoints()
+    if ns.Redesign() then -- Lab > Possible redesign: no box, a gold arrow under the group pointing up at it
+      local np = 0 -- below the group's shown pets
+      if S.testing then
+        for _, row in ipairs(previewPets[g]) do if row.slot:IsShown() then np = np + 1 end end
+      else
+        for btn, row in pairs(cells) do if row.isPet and row.group == g and btn:IsVisible() then np = np + 1 end end
+      end
+      local _, ph = PetSize()
+      for _, e in ipairs(rEdges) do e:Hide() end
+      rArrow:SetSize(22, 22)
+      rArrow:SetRotation(math.pi)
+      rArrow:SetPoint("TOP", raidMark, "BOTTOM", 0, 3 - (np > 0 and (PET_TOP + np * (ph + 1)) or 0))
+      rArrow:Show()
+    else
+      for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
+      rArrow:SetSize(14, 14)
+      rArrow:SetRotation(-math.pi / 2)
+      rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
+      rArrow:SetShown(style == "arrow")
+    end
     raidMark:Show()
   end
 end
