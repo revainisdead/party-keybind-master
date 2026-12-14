@@ -114,7 +114,7 @@ local function HealLine(part, label, y)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:SetScript("OnClick", function()
       PTM_DB[part .. "Style"] = st.key
-      ns.ApplyLayout() -- restyles every row's heal forecast
+      ns.Restyle() -- restyles every row's heal forecast
       win.Update()
     end)
     b.part, b.key, b.st = part, st.key, st
@@ -162,8 +162,7 @@ local function Build()
     b:SetScript("OnClick", function()
       PTM_DB.targetStyle = st.key
       list:Hide()
-      ns.ApplyLayout() -- redraws every row's marker; no aura rebuild needed
-      if ns.Show then ns.Show() end -- and the party pointer under the group (Lab)
+      ns.Restyle() -- every row's pointer (and the party pointer under the group, on the next draw)
       Update()
       if ns.UpdateUI then ns.UpdateUI() end -- the DESIGNER tile names the style
     end)

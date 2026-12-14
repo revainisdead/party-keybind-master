@@ -112,14 +112,18 @@ local function Draw()
   if ns.DrawRaid then ns.DrawRaid() end
   UpdateMarker()
 end
-local drawing = false
-function ns.Show()
-  if drawing then return end -- a row showing/hiding mid-draw asks again: the draw running now covers it
+-- Drawing is coalesced: ns.Show() only asks for a draw, and the next frame draws ONCE, however many
+-- things asked (a group switch changes 5 rows + pets + the group: that used to be a dozen full draws).
+local drawing, soon = false, false
+local function DrawNow()
+  if drawing then return end
   drawing = true
-  local ok, e = pcall(Draw)
+  local ok, e = pcall(ns.Timed, "draw (everything)", Draw)
   drawing = false
   if not ok then Report(e) end
 end
+function ns.Show() soon = true end
+ns.DrawNow = DrawNow
 cycle:HookScript("OnAttributeChanged", function(_, name, value)
   if name ~= "group" then return end
   -- TEST: the picked party number follows to the new group, like the real target does (SWITCH)
@@ -132,14 +136,15 @@ end)
 
 -- Countdown numbers on HoT icons. exp > 0: the aura's expiration time.
 -- exp < 0: TEST mode, a looping fake timer of -exp seconds. Hidden values: no number.
+local timerRows = {}
 function ns.Timers()
   local now = GetTime()
-  local all = {}
-  for _, row in ipairs(rows) do all[#all + 1] = row end
-  for _, row in ipairs(petRows) do all[#all + 1] = row end
-  for _, row in pairs(cells) do all[#all + 1] = row end
-  for _, row in ipairs(previewCells) do all[#all + 1] = row end
-  for _, row in ipairs(all) do
+  wipe(timerRows) -- only rows on screen (hidden TEST cells and empty slots cost nothing)
+  for _, row in ipairs(rows) do if row.slot:IsVisible() then timerRows[#timerRows + 1] = row end end
+  for _, row in ipairs(petRows) do if row.slot:IsVisible() then timerRows[#timerRows + 1] = row end end
+  for _, row in pairs(cells) do if row.slot:IsVisible() then timerRows[#timerRows + 1] = row end end
+  for _, row in ipairs(previewCells) do if row.slot:IsVisible() then timerRows[#timerRows + 1] = row end end
+  for _, row in ipairs(timerRows) do
     if row.bar:IsShown() then row:UpdateForecast() end
     row:UpdatePower()
     pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
@@ -207,18 +212,53 @@ function ns.Timers()
   end
 end
 
+-- Events: a change to ONE member (health, auras, heals, their threat) redraws only that member's rows,
+-- matched by GUID (the same person can be "raid9", "party1" or "player"). Target changes draw on the very
+-- next frame. Roster changes and anything unknown redraw everything, at most 5 times a second.
 local watch = CreateFrame("Frame")
+local PER_UNIT = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_AURA = true, UNIT_HEAL_PREDICTION = true,
+  UNIT_THREAT_SITUATION_UPDATE = true }
+local pending, allRows = {}, false
+local function EachRow(f)
+  for _, row in ipairs(rows) do f(row) end
+  for _, row in ipairs(petRows) do f(row) end
+  for _, row in pairs(cells) do f(row) end
+end
+local function DrawPending()
+  EachRow(function(row)
+    local g = row.curGUID
+    if row.curUnit and (allRows or (g and pending[g])) and row.slot:IsVisible() then
+      local ok, e = pcall(row.Draw, row, row.curUnit, nil, false, 1)
+      if not ok then Report("row: " .. tostring(e)) end
+    end
+  end)
+  wipe(pending)
+  allRows = false
+end
 for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
-watch:SetScript("OnEvent", function() dirty = true end)
+watch:SetScript("OnEvent", function(_, ev, unit)
+  if ev == "PLAYER_TARGET_CHANGED" then soon = true; return end
+  if S.testing then dirty = true; return end
+  if PER_UNIT[ev] and type(unit) == "string" then
+    local ok, g = pcall(UnitGUID, unit)
+    if ok and g and Plain(g) then pending[g] = true; return end
+  end
+  -- a mob's threat list: every member's threat strip may change (threat is against your/their target)
+  if ev == "UNIT_THREAT_LIST_UPDATE" then allRows = true; return end
+  dirty = true
+end)
 watch:SetScript("OnUpdate", function(_, elapsed)
+  if soon then soon, dirty = false, false; wipe(pending); allRows = false; DrawNow() end
   acc = acc + elapsed
   if acc < 0.2 then return end
   acc = 0
-  if dirty then dirty = false; ns.Show() else UpdateMarker() end
-  ns.Timers()
+  if dirty then dirty = false; wipe(pending); allRows = false; DrawNow()
+  elseif allRows or next(pending) then ns.Timed("draw (changed members)", DrawPending); UpdateMarker()
+  else UpdateMarker() end
+  ns.Timed("timers", ns.Timers)
 end)
 
 local function RefreshInner()
@@ -309,4 +349,15 @@ local function Refresh()
 end
 
 -- exports
-ns.ApplyLayout, ns.Refresh = ApplyLayout, Refresh
+ns.ApplyLayout = function() ns.Timed("layout (sizes, all rows)", ApplyLayout) end
+-- Designer picks: restyle every row's pointer and heal forecast only (a full layout made clicks lag)
+function ns.Restyle()
+  ns.Timed("restyle (Designer)", function()
+    for _, row in ipairs(rows) do row:Restyle() end
+    for _, row in ipairs(petRows) do row:Restyle() end
+    for _, row in pairs(cells) do row:Restyle() end
+    for _, row in ipairs(previewCells) do row:Restyle() end
+  end)
+  ns.Show()
+end
+ns.Refresh = Refresh

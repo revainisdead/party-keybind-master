@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Faster: your target shows on the next frame (it waited up to 0.2 s); a group switch draws once instead
+  of a dozen times; a change to one member redraws only that member, not the whole raid; hidden and
+  unchanged rows cost nothing each tick; Designer clicks no longer redo the whole layout. Debug > ALL has a
+  PERFORMANCE section with timings.
 - New **Lab** window (button left of Debug in /ptm) for settings being tried out (empty right now).
 - TARGET ARROW, compact: who gets the pointer. Party POINTER + Member BOX puts the Designer's pointer under
   the selected group (pointing up) and a gold box on your target's row (threat then only on the left

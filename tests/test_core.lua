@@ -216,3 +216,15 @@ H.test("current look by default; the redesign only when picked in the Lab", func
   H.eq(H.Load({ look = "redesign" }).Redesign(), true)
   H.eq(H.Load({ look = "banana" }).Redesign(), false)
 end)
+
+H.group("core: performance timing")
+H.test("Timed passes results through and keeps count / max / last per job", function()
+  local clock = 0
+  local ns = H.Load(nil, { debugprofilestop = function() return clock end })
+  local function Job(ms, v) clock = clock + ms; return v, v * 2 end
+  local a, b = ns.Timed("job", Job, 5, 7)
+  H.eq(a, 7); H.eq(b, 14)
+  ns.Timed("job", Job, 1, 1)
+  local p = ns.perf.job
+  H.eq(p.n, 2); H.eq(p.max, 5); H.eq(p.last, 1); H.eq(p.total, 6)
+end)

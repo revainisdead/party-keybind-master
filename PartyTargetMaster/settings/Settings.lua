@@ -1109,7 +1109,8 @@ UpdateUI = function()
   Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
 end
-function ns.Changed() ApplyLayout(); ns.Rebuild(); Refresh(); UpdateUI(); ns.Show(); if ns.HideBlizzard then ns.HideBlizzard() end end
+local function ChangedInner() ApplyLayout(); ns.Timed("rebuild icons", ns.Rebuild); Refresh(); UpdateUI(); ns.Show(); if ns.HideBlizzard then ns.HideBlizzard() end end
+function ns.Changed() ns.Timed("settings change", ChangedInner) end
 
 local function StopWaiting()
   S.waiting = nil

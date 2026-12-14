@@ -223,6 +223,20 @@ local function EnsurePos(frame, key)
   if frame:GetRight() and frame:GetTop() then PTM_DB[key] = SavePos(frame) end
 end
 ns.SavePos, ns.PlacePos, ns.EnsurePos, ns.DefaultPos = SavePos, PlacePos, EnsurePos, DefaultPos
+-- Performance: how long the addon's main jobs take, in ms (Debug > ALL prints it). Plain bookkeeping.
+local perf = {}
+ns.perf = perf
+function ns.Timed(name, f, ...)
+  if not debugprofilestop then return f(...) end
+  local t0 = debugprofilestop()
+  local a, b = f(...)
+  local ms = debugprofilestop() - t0
+  local p = perf[name]
+  if not p then p = { n = 0, total = 0, max = 0 }; perf[name] = p end
+  p.n, p.total, p.last = p.n + 1, p.total + ms, ms
+  if ms > p.max then p.max = ms end
+  return a, b
+end
 -- WHAT YOU SEE: raid (default) / box / pointer (GRID2) / both
 local SHOW_MODES = { raid = true, box = true, pointer = true, both = true }
 local function ShowMode() local v = PTM_DB and PTM_DB.show; return SHOW_MODES[v] and v or "raid" end

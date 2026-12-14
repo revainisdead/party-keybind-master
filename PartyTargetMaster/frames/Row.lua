@@ -266,6 +266,13 @@ end
 --   d:Tex(path, x, y, w, h, c)      a game texture, tinted
 --   d:Fade(x, y, w, h, c, a1, a2, dir)  soft gradient box (dir "HORIZONTAL"/"VERTICAL", a1 -> a2)
 --   d:At(point, x, y, w, h, c, layer)   box anchored at a corner/side ("around" styles: TOPLEFT...)
+-- Only the looks the Designer picks (pointer style, heal forecast styles): cheap, no relayout
+function Row:Restyle()
+  if not self.markerH then return end
+  self:ShapeTarget(self.markerH, ns.TARGET_COLOR)
+  ns.styles.PaintHeal(self.hotShade, "hot", ns.COLOR_SLOTS.hotForecast)
+  ns.styles.PaintHeal(self.castShade, "cast", ns.FORECAST_COLOR)
+end
 function Row:ShapeTarget(H, color) -- the pointer beside this row (styles app's shape kit)
   ns.styles.Shape(self.ring, ns.styles.Current(), H, color, ns.styles.Side(), self.slot)
 end
@@ -315,8 +322,12 @@ function Row:UpdateRange()
   local v = true
   if self.fakeFar ~= nil then v = not self.fakeFar
   elseif self.curUnit and self.bar:IsShown() then v = ns.frames.InRange(self.curUnit) end
-  local parts = { self.bar, self.fcClip, self.threat, self.dispel, self.dotClip }
   local c = ns.COLOR_SLOTS.range
+  -- nothing changed since last time (the usual case, 5 times a second): no work
+  if Plain(v) and self.rangeV == v and self.rangeC1 == c[1] and self.rangeC2 == c[2] and self.rangeC3 == c[3] then return end
+  self.rangeV = Plain(v) and v or nil
+  self.rangeC1, self.rangeC2, self.rangeC3 = c[1], c[2], c[3]
+  local parts = { self.bar, self.fcClip, self.threat, self.dispel, self.dotClip }
   self.rangeShade:SetColorTexture(c[1], c[2], c[3], 1)
   if Plain(v) then
     local a = v and 1 or RANGE_FADE
@@ -342,7 +353,9 @@ end
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 function Row:FitName(name)
   local fs, maxw = self.name, (self.nameMax or NAME_W) - (self.isTank and ROLE_W or 0)
-  if issecretvalue and issecretvalue(name) then fs:SetWidth(maxw); fs:SetText(name); return end -- hidden: let the game truncate
+  if issecretvalue and issecretvalue(name) then self.fitName = nil; fs:SetWidth(maxw); fs:SetText(name); return end -- hidden: let the game truncate
+  if self.fitName == name and self.fitW == maxw then return end -- same name, same room: already cut
+  self.fitName, self.fitW = name, maxw
   local chars = {}
   for ch in name:gmatch(UTF8_CHAR) do chars[#chars + 1] = ch end
   fs:SetWidth(0) -- measure without truncation
@@ -393,6 +406,7 @@ end
 ns.PET_W, ns.PET_H = PET_W, PET_H
 
 function Row:Layout()
+  self.fitName, self.rangeV = nil, nil -- sizes or fonts may change: cut the name and fade again
   local ok, e = pcall(function()
     local thr, dot, grid = ThreatOn(), DispelOn() and not self.isPet, GridMode()
     local cellW, cellH = self:CellSize() -- pets: smaller than members
@@ -432,10 +446,8 @@ function Row:Layout()
       self.ccFrame:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 0, 0)
     end
     self.bar:SetSize(w, h)
-    local tc = ns.TARGET_COLOR -- colors from the color key
-    self:ShapeTarget(math.min(cellH(), 28), tc)
-    ns.styles.PaintHeal(self.hotShade, "hot", ns.COLOR_SLOTS.hotForecast)
-    ns.styles.PaintHeal(self.castShade, "cast", ns.FORECAST_COLOR)
+    self.markerH = math.min(cellH(), 28)
+    self:Restyle()
     self.low:SetWidth(w * LOW_STRETCH)
     self.lowGlow:SetWidth(w)
     local dc = ns.DANGER_COLOR
@@ -764,6 +776,9 @@ function Row:Draw(unit, fake, pickSel, seed)
     end
     self.forecast:SetShown(fcOn)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
+    local gok, guid = false, nil -- for redrawing just this member when only they change (Main.lua)
+    if not fake and unit then gok, guid = pcall(UnitGUID, unit) end
+    self.curGUID = gok and Plain(guid) and guid or nil
     self:UpdateForecast()
     self:UpdatePower()
     -- inner boxes: dispel (drawn here in TEST / without containers) and threat
@@ -844,6 +859,7 @@ function Row:Draw(unit, fake, pickSel, seed)
       tex.cd:Hide()
     end
   end
+  self.rangeV = nil -- the draw reset the name color: apply the range look again
   self:UpdateRange()
 end
 

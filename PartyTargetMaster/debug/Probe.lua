@@ -530,12 +530,27 @@ do
   end
 
   -- ALL: every probe in one copy window, with markers between them
+  -- How long the main jobs took this session, in ms (ns.Timed). "last" is the most recent run.
+  local function ProbePerf()
+    Out("PTM DEBUG performance (ms; avg / max / last, how many times)")
+    local names = {}
+    for k in pairs(ns.perf or {}) do names[#names + 1] = k end
+    table.sort(names)
+    if #names == 0 then Out("  nothing timed yet (or no debugprofilestop on this client)") end
+    for _, k in ipairs(names) do
+      local p = ns.perf[k]
+      Out(("  %-26s %6.2f / %6.2f / %6.2f  x%d"):format(k, p.total / math.max(1, p.n), p.max, p.last or 0, p.n))
+    end
+    local n = 0
+    for _ in pairs(ns.cells or {}) do n = n + 1 end
+    Out(("  rows: box 5, pets 5, raid cells %d, TEST cells %d; in combat=%s"):format(n, #(ns.previewCells or {}), tostring(InCombatLockdown())))
+  end
   local function ProbeAll()
     quiet = true
     local parts = {
       { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
       { "GROUPS + PETS", ProbeGroups }, { "BLIZZARD FRAMES", ProbeBlizz },
-      { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth },
+      { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth }, { "PERFORMANCE", ProbePerf },
     }
     for k, p in ipairs(parts) do
       Out(("===== PTM [%d/%d] %s ====="):format(k, #parts, p[1]))
