@@ -374,7 +374,7 @@ local SWITCHES = {
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons after the name. Whose and how many: OPTIONS below." },
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
-  { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
+  { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow just above and below the bar of anyone under 25% health." },
   { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
 }
 -- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
@@ -911,7 +911,7 @@ local SLOTS = ns.COLOR_SLOTS
 local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
   { slot = "target", t = "Green arrow = targeted" },
-  { slot = "danger", t = "Red pulsing glow = under 25% health" },
+  { slot = "danger", t = "Red glow above and below = under 25% health" },
   { slot = "pet", t = "Green bars under the group = pets" },
   { slot = "range", t = "Gray, faded row = out of range (40 yd)" },
   { head = "Thin strip on left: threat on the mob" },

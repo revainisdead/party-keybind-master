@@ -25,6 +25,7 @@ local LOW_PCT, LOW_STRETCH = 0.25, 100
 local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15, SHAMAN = 0.05 } -- paladin: pinker, apart from priest white
 -- class colors we set ourselves: shaman a deep blue, well apart from mage's light cyan
 local CLASS_COLOR = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
+local LOW_OUT = 3 -- low health glow: how far it reaches above and below the bar (the gap between rows)
 local CC_H = 7 -- crowd control strip: lower half of the bar; the name moves up into the top half while it shows
 local CC_SQ = 13 -- GRID: crowd control is a square icon in the bottom-right corner
 local NAME_UP = 4 -- how far the name moves up while crowd-controlled
@@ -227,7 +228,10 @@ function Row.New(slot)
   -- Its fill only reaches the visible window (the health bar, clipped) when 25% >= health; the glow
   -- rides on the fill's end, so it slides in under 25% and sits off-window (clipped away) above.
   local lowClip = CreateFrame("Frame", nil, slot)
-  lowClip:SetAllPoints(bar)
+  -- LOW_OUT px taller above and below the bar: the glow lives in that thin space outside the bar (clipping
+  -- only matters sideways, where the glow slides in)
+  lowClip:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, LOW_OUT)
+  lowClip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, -LOW_OUT)
   lowClip:SetClipsChildren(true)
   lowClip:SetFrameLevel(slot:GetFrameLevel() + 7) -- over name and icons, under the target outline
   local low = CreateFrame("StatusBar", nil, lowClip)
@@ -238,17 +242,17 @@ function Row.New(slot)
   glow:SetPoint("TOPRIGHT", low:GetStatusBarTexture(), "TOPRIGHT")
   glow:SetPoint("BOTTOMRIGHT", low:GetStatusBarTexture(), "BOTTOMRIGHT")
   row.lowTex = {}
-  local function Glow(p1, p2, w, h, fade) -- solid 1px edge, or a soft band fading inward
+  -- a soft glow just outside the bar, above and below it, fading away from the bar. No edge line (the
+  -- bar's edge is your target's gold box).
+  local function Glow(p1, p2, fade)
     local t = glow:CreateTexture(nil, "OVERLAY")
     t:SetTexture("Interface\\Buttons\\WHITE8X8")
     t:SetPoint(p1); t:SetPoint(p2)
-    if w then t:SetWidth(w) else t:SetHeight(h) end
+    t:SetHeight(LOW_OUT)
     t.fade = fade
     row.lowTex[#row.lowTex + 1] = t
   end
-  Glow("TOPLEFT", "TOPRIGHT", nil, 1); Glow("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
-  Glow("TOPLEFT", "BOTTOMLEFT", 1); Glow("TOPRIGHT", "BOTTOMRIGHT", 1)
-  Glow("TOPLEFT", "TOPRIGHT", nil, 5, "down"); Glow("BOTTOMLEFT", "BOTTOMRIGHT", nil, 5, "up")
+  Glow("TOPLEFT", "TOPRIGHT", "up"); Glow("BOTTOMLEFT", "BOTTOMRIGHT", "down")
   local pulse = glow:CreateAnimationGroup()
   pulse:SetLooping("BOUNCE")
   local a = pulse:CreateAnimation("Alpha")
@@ -453,8 +457,9 @@ function Row:Layout()
     local dc = ns.DANGER_COLOR
     for _, t in ipairs(self.lowTex) do
       if t.fade then
-        local solid, clear = CreateColor(dc[1], dc[2], dc[3], 0.7), CreateColor(dc[1], dc[2], dc[3], 0)
-        if t.fade == "down" then t:SetGradient("VERTICAL", clear, solid) else t:SetGradient("VERTICAL", solid, clear) end
+        local solid, clear = CreateColor(dc[1], dc[2], dc[3], 0.9), CreateColor(dc[1], dc[2], dc[3], 0)
+        -- strongest against the bar, fading outward (VERTICAL: bottom color, top color)
+        if t.fade == "up" then t:SetGradient("VERTICAL", solid, clear) else t:SetGradient("VERTICAL", clear, solid) end
       else
         t:SetVertexColor(dc[1], dc[2], dc[3], 1)
       end

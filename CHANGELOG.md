@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Low health glow: a soft red glow in the thin space just above and below the bar, no line around it
+  (the bar's edge belongs to your target's gold box).
 - Threat shows only on the strip at the front of each row: the red box on the health bar's edge is gone
   (the edge box is now only ever your target, in gold).
 - Faster: your target shows on the next frame (it waited up to 0.2 s); a group switch draws once instead
