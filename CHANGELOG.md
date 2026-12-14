@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: changing GROUPS PER ROW could shove the raid frames across the screen (the screen clamp used the
+  old size). They now stay anchored at their top-right corner.
 - Switching groups keeps your party number: if you targeted party 2 (with the target macros), the group
   key targets party 2 of the new group. Any other target (an enemy, someone you clicked) stays as it was.
 - Pets in RAID mode: each group's pets show under its 5 member slots (green, smaller, their own dark

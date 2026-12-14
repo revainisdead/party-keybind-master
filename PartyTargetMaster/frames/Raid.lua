@@ -12,6 +12,7 @@ local RaidOn, MarkStyle, RaidPerRow, names = ns.RaidOn, ns.MarkStyle, ns.RaidPer
 -- built and drawn by the same Row class (Row.New, row:Layout/Build/Draw) as the box rows.
 -- See docs/PLAN-raid-frames.md.
 local raid -- the raid frames container (used by MOVE below)
+local FitBg -- background + screen clamp for the groups in use (set below)
 do
   local RAID_GAP = 6 -- between rows of groups
   local RAID_GAP_X = 16 -- between groups side by side: room for the selected-group box and the target arrow
@@ -191,6 +192,30 @@ do
   end
 
   ns.raidPetHeaders = petHeaders
+  local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
+    local x, y = CellPos(gg, 1)
+    local _, y5 = CellPos(gg, 5)
+    return x, x + CellW(), y, y5 - CellH()
+  end
+  -- Background around groups 1 to the highest in use (right to left, maybe over several rows), and the
+  -- screen clamp: the empty slots (groups not in use) may go off screen, only the groups must stay on it.
+  -- The clamp margins must match the frame's CURRENT size: LayoutRaid calls this right after resizing and
+  -- before placing the frame, else the game shoves the frame to fit stale margins (it jumped around when
+  -- GROUPS PER ROW changed, and stayed there).
+  function FitBg(lastG)
+    local left, right, bottom = math.huge, -math.huge, 0
+    for gg = 1, math.max(1, lastG or 1) do
+      local gl, gr, _, gb = GroupRect(gg)
+      left, right, bottom = math.min(left, gl), math.max(right, gr), math.min(bottom, gb)
+    end
+    left = left - 4
+    raidBg:ClearAllPoints()
+    raidBg:SetPoint("TOPLEFT", raid, "TOPLEFT", left, 0)
+    raidBg:SetSize(right + 4 - left, -bottom + 4)
+    if not InCombatLockdown() then
+      pcall(raid.SetClampRectInsets, raid, left, 0, 0, math.max(0, raid:GetHeight() - raidBg:GetHeight()))
+    end
+  end
   ns.RaidCellPos, ns.RaidPetPos = CellPos, PetPos -- pure math (also used by the unit tests)
 
   function ns.LayoutRaid()
@@ -204,7 +229,6 @@ do
     if InCombatLockdown() then return end
     ns.EnsurePos(raid, "pos") -- before the scale/size change (one spot for box and raid frames)
     raid:SetScale(PTM_DB and PTM_DB.scale or ns.DEFAULTS.scale)
-    ns.PlacePos(raid, PTM_DB and PTM_DB.pos)
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
       h:SetAttribute("cellH", CellH())
@@ -227,6 +251,8 @@ do
     local per = RaidPerRow()
     local rows = math.ceil(8 / per)
     raid:SetSize(per * cw + (per - 1) * RAID_GAP_X + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
+    FitBg(S.raidN or 8) -- clamp margins for the new size first...
+    ns.PlacePos(raid, PTM_DB and PTM_DB.pos) -- ...then the saved top-right corner
   end
 
   -- Your own group lists you first (by name list) when the addon draws the frames; every other
@@ -330,26 +356,7 @@ do
         if btn:IsVisible() then DrawCell(row, btn:GetAttribute("unit"), nil, false, 1) end
       end
     end
-    local cw = CellW()
-    local function GroupRect(gg) -- left, right, top, bottom of a full 5-slot group (raid-local)
-      local x, y = CellPos(gg, 1)
-      local _, y5 = CellPos(gg, 5)
-      return x, x + cw, y, y5 - CellH()
-    end
-    -- background: around groups 1 to the highest in use (right to left, maybe over several rows)
-    local left, right, bottom = math.huge, -math.huge, 0
-    for gg = 1, lastG do
-      local gl, gr, _, gb = GroupRect(gg)
-      left, right, bottom = math.min(left, gl), math.max(right, gr), math.min(bottom, gb)
-    end
-    left = left - 4
-    raidBg:ClearAllPoints()
-    raidBg:SetPoint("TOPLEFT", raid, "TOPLEFT", left, 0)
-    raidBg:SetSize(right + 4 - left, -bottom + 4)
-    -- the empty slots (groups not in use) may go off screen; only the groups must stay on it
-    if not InCombatLockdown() then
-      pcall(raid.SetClampRectInsets, raid, left, 0, 0, math.max(0, raid:GetHeight() - raidBg:GetHeight()))
-    end
+    FitBg(lastG)
     local l, r, t, b = GroupRect(g)
     raidMark:ClearAllPoints()
     raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
