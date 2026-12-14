@@ -5,12 +5,11 @@
 --   ns.styles.list          every style, in Designer order
 --   ns.styles.Current()     the picked style (PTM_DB.targetStyle), falling back to Arrow
 --   ns.styles.Side()        "left" / "right": which side of the row it sits (TARGET ARROW)
---   ns.styles.Moving()      true when the marker pulses / nudges (Designer > Motion; default still)
 --   ns.styles.window        the Designer window (set by Designer.lua)
 -- A style draws the "this is your target" marker from simple shapes, with the shape kit below
 -- (styles.Shape; d:Rect, d:Tri, ...). The pointer can sit beside a row or under a group (Lab).
---   { key, name, desc, place = "left" | "around", pulse = 0.35 (dim to, nil = steady), nudge = 4,
---     build = function(d) ... end, glow = function(d) ... end (optional: its "(glow)" twin's own glow) }
+--   { key, name, desc, place = "left" | "around", pulse = 0.35 (its "(glow)" twin dims to this), nudge = 4,
+--     build = function(d) ... end }   (the "(glow)" twins pulse: Glow.lua)
 local _, ns = ...
 local styles = {}
 ns.styles = styles
@@ -25,11 +24,9 @@ end
 function styles.Current() return byKey[PTM_DB and PTM_DB.targetStyle or "arrow"] or list[1] end
 -- TARGET ARROW: which side of the row the target marker sits on (default right)
 function styles.Side() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
--- Designer > Motion: the marker pulses and nudges only when switched on (default: still)
-function styles.Moving() return PTM_DB ~= nil and PTM_DB.targetMotion == true end
 
--- built in: the big arrow (shaft + head, dark outline); pulses and nudges with Designer > Motion on
-styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow left of the row, pointing at it.",
+-- built in: the big arrow (shaft + head, dark outline); its "(glow)" twin pulses and nudges
+styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow, pointing at the row.",
   place = "left", pulse = 0.35, nudge = 4,
   build = function(d)
     local H = d.H
@@ -65,7 +62,7 @@ function styles.NewMarker(parent)
   ring.nudge = alive:CreateAnimation("Translation")
   ring.nudge:SetOffset(4, 0); ring.nudge:SetDuration(0.45); ring.nudge:SetSmoothing("IN_OUT")
   ring.alive = alive
-  ring:SetScript("OnShow", function() if styles.Moving() then alive:Play() end end)
+  ring:SetScript("OnShow", function() if ring.pulses then alive:Play() end end)
   ring:Hide()
   return ring
 end
@@ -120,6 +117,15 @@ function styles.Shape(ring, st, H, color, side, target)
       t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
       return t
     end
+    -- a picture of an arrow that points DOWN in its file, turned to point at the target
+    function d.Pointer(_, path, x, y, w, h, c)
+      local t = New()
+      t:SetTexture(path)
+      Place(t, "LEFT", x, y, w, h)
+      pcall(t.SetRotation, t, below and math.pi or (m and -math.pi / 2 or math.pi / 2))
+      t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+      return t
+    end
     function d.Fade(_, x, y, w, h, c, a1, a2, dir)
       local t = New()
       t:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -147,10 +153,11 @@ function styles.Shape(ring, st, H, color, side, target)
     if not ok and ns.Report then ns.Report("target style " .. tostring(st.key) .. ": " .. tostring(e)) end
   end
   ring.alive:Stop()
+  ring.pulses = st.pulses and true or false -- only the "(glow)" twins move
   ring.dim:SetToAlpha(st.pulse or 1)
   local n = st.nudge or 0
   if below then ring.nudge:SetOffset(0, n) else ring.nudge:SetOffset(sx * n, 0) end
-  if ring:IsShown() and styles.Moving() then ring.alive:Play() end
+  if ring:IsShown() and ring.pulses then ring.alive:Play() end
 end
 
 -- ===== Heal styles: how the heal forecast after the health looks (Designer > HEALS) =====

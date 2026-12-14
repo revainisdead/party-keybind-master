@@ -1,10 +1,12 @@
 # Changelog
 
 ## [Unreleased]
-- New **Lab** window (button left of Debug in /ptm) for settings being tried out. First: who gets the
-  pointer. Target party: POINTER / BOX, Target member: BOX / POINTER (one each). With the party on POINTER,
-  the Designer's pointer (style, color, motion) sits under the selected group pointing up, your target gets
-  a gold box on its row's edge, and threat shows only on the left strip.
+- New **Lab** window (button left of Debug in /ptm) for settings being tried out (empty right now).
+- TARGET ARROW, compact: who gets the pointer. Party POINTER + Member BOX puts the Designer's pointer under
+  the selected group (pointing up) and a gold box on your target's row (threat then only on the left
+  strip); Party BOX + Member POINTER is the look so far. Side (left / right) for the pointer on a row.
+- Designer: every style now has a "(glow)" version that pulses; the originals stay still. The Motion
+  setting and the glow halos are gone (and the Glow style). New style: the game's plain orange arrow.
 - Fixed: changing GROUPS PER ROW could shove the raid frames across the screen (the screen clamp used the
   old size). They now stay anchored at their top-right corner.
 - Switching groups keeps your party number: if you targeted party 2 (with the target macros), the group

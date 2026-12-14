@@ -1,6 +1,6 @@
 # Plan: Possible redesign (target box, group arrow, threat strip only)
 
-**Status: trying it out (Dec 14 2026).** Switch in the **Lab** window (button left of Debug in `/ptm`),
+**Status: built (Dec 14 2026).** Tried in the Lab, then moved to **TARGET ARROW** in the main window:
 two linked rows (each column is one choice, so the pointer and the box always go to different targets):
 
 | | column 1 | column 2 (default) |

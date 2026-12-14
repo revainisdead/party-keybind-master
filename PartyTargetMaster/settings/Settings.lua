@@ -469,12 +469,52 @@ designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighligh
 designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
 designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w then w:SetShown(not w:IsShown()) end end)
 
--- Target arrow: which side of the row the green target marker sits on (its shape: the Designer)
-local targetSec = Section("target", "TARGET ARROW", 84, function() return ShowRows() or RaidOn() end)
-Choices(targetSec, {
-  { value = "left", art = "sideLeft", label = "LEFT", tip = "The green target arrow sits left of the row, pointing right at it." },
-  { value = "right", art = "sideRight", label = "RIGHT", tip = "The green target arrow sits right of the row, pointing left at it." },
-}, "targetSide")
+-- Target arrow, compact: who gets the pointer (the Designer's style) and who the gold box, and the pointer's
+-- side on a row. Party and Member are opposite rows: each column is one choice (pointer and box never on both).
+--   column 1: party POINTER, member BOX (PTM_DB.look = "redesign")   column 2: party BOX, member POINTER (default)
+local targetSec = Section("target", "TARGET ARROW", 98, function() return ShowRows() or RaidOn() end)
+do
+  local LW, gap = 58, 6
+  local tw = math.floor((UI_W - 24 - LW - gap) / 2)
+  local function Label(text, r)
+    local fs = targetSec:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetPoint("TOPLEFT", 0, -22 - (r - 1) * 25 - 5)
+    fs:SetText(text)
+  end
+  local function Small(label, tip, r, c)
+    local t = Tile(targetSec, tw, 21, label, nil, tip)
+    t:SetPoint("TOPLEFT", LW + (c - 1) * (tw + gap), -22 - (r - 1) * 25)
+    return t
+  end
+  Label("Party", 1); Label("Member", 2); Label("Side", 3)
+  local LOOK = { "redesign", "current" }
+  targetSec.look = {}
+  local function Look(label, tip, r, c)
+    local t = Small(label, tip, r, c)
+    t.col = c
+    t:SetScript("OnClick", function() PTM_DB.look = LOOK[c] ~= "current" and LOOK[c] or nil; ns.Changed() end)
+    targetSec.look[#targetSec.look + 1] = t
+  end
+  Look("POINTER", "The group you're on gets the Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
+  Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
+  Look("BOX", "Your target gets a gold box on its row's edge (threat then shows only on the left strip). The group gets the pointer.", 2, 1)
+  Look("POINTER", "Your target gets the Designer's pointer beside its row. The group gets the gold box.", 2, 2)
+  targetSec.tiles, targetSec.setting = {
+    Small("LEFT", "The pointer sits left of your target's row, pointing right at it.", 3, 1),
+    Small("RIGHT", "The pointer sits right of your target's row, pointing left at it.", 3, 2),
+  }, "targetSide"
+  for i, v in ipairs({ "left", "right" }) do
+    local t = targetSec.tiles[i]
+    t.value = v
+    t:SetScript("OnClick", function() PTM_DB.targetSide = v; ns.Changed() end)
+  end
+  HelpMark(targetSec, "Pointer or box", {
+    "One of the two gets the pointer (the Designer's style, color and motion), the other a gold box.",
+    { head = "Party POINTER, Member BOX" }, "Pointer under the group you're on; gold box on your target's row.",
+    { head = "Party BOX, Member POINTER" }, "Gold box around the group; pointer beside your target's row.",
+    "Side: which side of the row the pointer sits on (grayed while your target gets the box).",
+  })
+end
 
 -- Blizzard frames: the game's own party / raid frames, hidden while ours are on screen
 local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84, function() return ShowRows() or RaidOn() end)
@@ -988,6 +1028,16 @@ UpdateUI = function()
   for _, s in ipairs(sections) do
     if s.tiles then
       for _, t in ipairs(s.tiles) do Paint(t, s.color, PTM_DB[s.setting] == t.value) end
+    end
+  end
+  do -- TARGET ARROW: the lit column, and Side grayed while the member gets the box
+    local col = ns.Redesign() and 1 or 2
+    for _, t in ipairs(targetSec.look) do Paint(t, COLORS.target, t.col == col) end
+    local side = ns.styles.Side()
+    for _, t in ipairs(targetSec.tiles) do
+      Paint(t, COLORS.target, t.value == side)
+      t:SetEnabled(col == 2)
+      t:SetAlpha(col == 2 and 1 or 0.45)
     end
   end
   local needGrid = PTM_DB.show ~= "box" and not Grid2Frame

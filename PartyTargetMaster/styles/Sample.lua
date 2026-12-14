@@ -45,17 +45,13 @@ Register({ key = "dot", name = "Dot", desc = "A round dot left of the row, breat
     end
   end })
 
--- A bright bar along the row's side. Its "(glow)" twin uses its own glow (glow = ...): a soft fade
--- leading into the bar, instead of the generic ovals.
+-- A bright bar along the row's side
 Register({ key = "bar", name = "Side bar", desc = "A bright bar down the row's side.",
   place = "left", pulse = 0.4, nudge = 0,
   build = function(d)
     local h = d.H
     d:Size(14, h + 2)
     d:Rect(10, 0, 4, h + 2, d.color)
-  end,
-  glow = function(d)
-    d:Fade(0, 0, 10, d.H, d.color, 0, 0.7)
   end })
 
 -- Corner brackets around the whole row: [ ]
@@ -67,25 +63,6 @@ Register({ key = "brackets", name = "Brackets", desc = "Corner brackets around t
       d:At(p[1], 0, 0, L, T, c)
       d:At(p[1], 0, 0, T, L, c)
     end
-  end })
-
--- Soft glow around the row's edges
-Register({ key = "glow", name = "Glow", desc = "A soft glow around the row.",
-  place = "around", pad = 4, pulse = 0.3, nudge = 0,
-  build = function(d)
-    local c, g = d.color, 4
-    local top = d:At("TOPLEFT", 0, 0, 1, g, c); top:SetPoint("TOPRIGHT")
-    top:SetTexture("Interface\\Buttons\\WHITE8X8")
-    top:SetGradient("VERTICAL", CreateColor(c[1], c[2], c[3], 0), CreateColor(c[1], c[2], c[3], 0.8))
-    local bot = d:At("BOTTOMLEFT", 0, 0, 1, g, c); bot:SetPoint("BOTTOMRIGHT")
-    bot:SetTexture("Interface\\Buttons\\WHITE8X8")
-    bot:SetGradient("VERTICAL", CreateColor(c[1], c[2], c[3], 0.8), CreateColor(c[1], c[2], c[3], 0))
-    local left = d:At("TOPLEFT", 0, 0, g, 1, c); left:SetPoint("BOTTOMLEFT")
-    left:SetTexture("Interface\\Buttons\\WHITE8X8")
-    left:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 0.8), CreateColor(c[1], c[2], c[3], 0))
-    local right = d:At("TOPRIGHT", 0, 0, g, 1, c); right:SetPoint("BOTTOMRIGHT")
-    right:SetTexture("Interface\\Buttons\\WHITE8X8")
-    right:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 0), CreateColor(c[1], c[2], c[3], 0.8))
   end })
 
 -- Two-tone arrow: the big arrow with a white core line
@@ -101,4 +78,13 @@ Register({ key = "duo", name = "Two-tone arrow", desc = "The big arrow with a wh
     d:Rect(1, 0, shaftL + 1, shaftH, d.color)
     d:Tri(shaftL + 1, head, H, d.color)
     d:Rect(2, 0, shaftL + math.floor(head / 2), 2, { 1, 1, 1, 0.9 }, "OVERLAY")
+  end })
+
+-- The game's plain orange arrow (its own colors, not the target color): the first party pointer
+Register({ key = "goldarrow", name = "Orange arrow", desc = "The game's small orange arrow, in its own colors.",
+  place = "left", pulse = 0.4, nudge = 3,
+  build = function(d)
+    local s = math.max(12, math.floor(d.H * 0.8 + 0.5))
+    d:Size(s + 2, s)
+    d:Pointer("Interface\\BUTTONS\\UI-MicroStream-Yellow", 0, 0, s, s, { 1, 1, 1 })
   end })

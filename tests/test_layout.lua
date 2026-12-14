@@ -61,22 +61,24 @@ H.test("Arrow is built in and the default; unknown style falls back", function()
   H.eq(H.Load({ targetStyle = "nope" }).styles.Current().key, "arrow")
   H.eq(H.Load({ targetStyle = "chevrons" }).styles.Current().key, "chevrons")
 end)
-H.test("marker motion: still by default, pulses only when switched on", function()
-  H.eq(H.Load(nil).styles.Moving(), false)
-  H.eq(H.Load({}).styles.Moving(), false)
-  H.eq(H.Load({ targetMotion = true }).styles.Moving(), true)
+H.test("originals stay still; their (glow) twins are the pulsing versions", function()
+  local ns = H.Load(nil)
+  for _, st in ipairs(ns.styles.list) do
+    if st.glowOf then H.eq(st.pulses, true, st.key) else H.ok(not st.pulses, st.key .. " is still") end
+  end
 end)
-H.test("every side style has a (glow) twin right under it; around-styles don't", function()
+H.test("every style has a (glow) twin right under it; no glow halo style; the orange arrow is there", function()
   local ns = H.Load(nil)
   local list, keys = ns.styles.list, {}
   for i, st in ipairs(list) do
     H.ok(not keys[st.key], "unique key " .. st.key); keys[st.key] = true
     H.ok(type(st.build) == "function" and st.name, st.key .. " has a name and build")
-    if st.place ~= "around" and not st.glowOf then
+    if not st.glowOf then
       H.eq(list[i + 1] and list[i + 1].key, st.key .. "_glow", st.key .. " twin")
     end
   end
-  H.eq(keys.brackets_glow, nil); H.eq(keys.glow_glow, nil)
+  H.eq(keys.glow, nil, "the Glow halo style is gone")
+  H.ok(keys.goldarrow and keys.goldarrow_glow, "orange arrow + its pulsing twin")
 end)
 H.test("size and width sliders: saved values -> stops", function()
   H.eq(H.Load({ scale = 1 }).SizeIndex(), 2)
@@ -123,7 +125,7 @@ H.test("a style needs a key and a build; duplicates are ignored", function()
   ns.styles.Register({ key = "new", build = function() end })
   H.eq(#ns.styles.list, n + 1)
 end)
-H.test("Side bar is just the bar; its (glow) twin adds its own fade", function()
+H.test("a (glow) twin draws exactly like its original (the pulse is the only difference)", function()
   local ns = H.Load(nil)
   local byKey = {}; for _, st in ipairs(ns.styles.list) do byKey[st.key] = st end
   local function Draw(st)
@@ -133,8 +135,8 @@ H.test("Side bar is just the bar; its (glow) twin adds its own fade", function()
     st.build(d)
     return calls
   end
-  H.eq(Draw(byKey.bar).Fade, nil, "plain bar: no fade")
-  H.eq(Draw(byKey.bar_glow).Fade, 1, "glow twin: the fade")
+  H.eq(Draw(byKey.bar).Rect, Draw(byKey.bar_glow).Rect)
+  H.eq(Draw(byKey.bar_glow).Fade, nil, "no glow halo")
 end)
 H.test("heal styles paint: tiling texture for patterns, plain for solid, tinted in the part's color", function()
   local ns = H.Load(nil)

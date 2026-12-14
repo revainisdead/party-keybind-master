@@ -216,7 +216,7 @@ function Row.New(slot)
   hpText:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
   hpText:Hide()
   row.hpText = hpText
-  -- selected = the target marker (DESIGNER style; default a big arrow left of the row; pulses only with Designer > Motion on).
+  -- selected = the target marker (DESIGNER style; default a big arrow; its "(glow)" twin pulses).
   -- Drawn in ShapeTarget (Layout) from simple shapes: crisp at any size, any color.
   local ring = ns.styles.NewMarker(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
