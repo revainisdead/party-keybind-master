@@ -117,9 +117,9 @@ H.test("a member's pet unit", function()
   H.eq(ns.PetUnit("player"), "pet"); H.eq(ns.PetUnit("party3"), "partypet3")
   H.eq(ns.PetUnit("raid17"), "raidpet17"); H.eq(ns.PetUnit("target"), nil); H.eq(ns.PetUnit(nil), nil)
 end)
-H.test("Pets switch: on in HEALER and FULL, off in CLEAN and TANK", function()
+H.test("Pets switch: on only in FULL (off by default: HEALER)", function()
   local ns = H.Load(nil)
-  local want = { clean = false, tank = false, healer = true, full = true }
+  local want = { clean = false, tank = false, healer = false, full = true }
   for _, p in ipairs(ns.DETAIL_PRESETS) do H.eq(p.parts.pets, want[p.key], p.key) end
   H.eq(H.Load({ parts = { pets = true } }).PetsOn(), true)
   H.eq(H.Load({ parts = { pets = false } }).PetsOn(), false)

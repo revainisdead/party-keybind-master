@@ -9,7 +9,7 @@ frames show each member's pet (green bar) at the bottom of the group.
   has a pet, that pet is spot 6. Two pets (spots 2 and 4): spots 6 and 7.
 - Green health bars (COLOR KEY slot "pet"); otherwise drawn like members (HoTs, dispel, CC, low health).
 - Target macros follow the same order: `/click PTM6` .. `/click PTM10` target the pet in spot 6..10.
-- **PRESETS switch "Pets"**: on in HEALER and FULL, off in CLEAN and TANK.
+- **PRESETS switch "Pets"**: on in FULL only; off in CLEAN, TANK and HEALER (the default), Dec 14 2026.
 
 ## Combat (the hard part)
 

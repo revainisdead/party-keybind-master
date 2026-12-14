@@ -134,9 +134,9 @@ local DETAIL_PRESETS = {
     parts = { threat = false, mana = false, roles = false, cc = false, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = false, hpText = false, pets = false, hotsFrom = "mine" } },
   { key = "tank", label = "TANK", tip = "For tanks: threat, the healers' mana, tank shields and crowd control. No HoTs.",
     parts = { threat = true, mana = true, roles = true, cc = true, dispel = false, forecast = false, hots = false, bigDef = false, lowHp = true, hpText = true, pets = false, hotsFrom = "mine" } },
-  { key = "healer", label = "HEALER", tip = "Everything a healer needs, with YOUR HoTs and shields.",
-    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = true, hotsFrom = "mine" } },
-  { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers.",
+  { key = "healer", label = "HEALER", tip = "Everything a healer needs, with YOUR HoTs and shields. No pets.",
+    parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = false, hotsFrom = "mine" } },
+  { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers, and pets.",
     parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = true, hotsFrom = "all" } },
 }
 local function Parts() return PTM_DB and PTM_DB.parts or DETAIL_PRESETS[3].parts end

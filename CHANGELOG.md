@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Pets are off by default (the HEALER preset leaves them off; FULL turns them on, or flip the Pets switch).
 - Heals being cast are drawn as diagonal stripes by default (was solid), like your HoTs, each in its own color.
 - Minimap button starts at the upper left of the map now (drag it anywhere on the edge, as before).
 - Designer: styles listed A to Z. The preview is a sample group of 5 now, marked the way your settings mark
