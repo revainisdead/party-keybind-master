@@ -45,11 +45,11 @@ Each member shows, at a glance:
 
 - **Health,** with an optional number (% or amount)
 - **Heal forecast:** heals being cast, then your HoTs still to tick, each in its own color and style
-- **HoT and shield icons,** with timers; big defensives first
+- **HoT and shield icons,** with timers; big defensives and tank cooldowns (Shield Wall, Barkskin...) first, gold-framed
 - **A dispel dot** for the kinds *you* can cure (your class is picked for you)
 - **Crowd control:** stuns, fears and sheep, with a timer
 - **Threat** on the mob, from safe to "it's on them"
-- **Healer mana,** a **tank shield** and **tank cooldowns** (Shield Wall, Divine Shield, Barkskin...)
+- **Healer mana** and a **tank shield**
 - **A low-health glow** when someone drops under 25%
 - **Pets,** in green under their group (in the box; raid frames next)
 

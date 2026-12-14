@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Tank cooldowns no longer show twice (Barkskin appeared both first in the HoT icons and as a separate
+  gold icon). They now count as big defensives: one gold-framed icon, first in line. The separate Tank CDs
+  icon and its OPTIONS tile are gone.
+- Shaman bars are a deeper blue, easier to tell apart from mage.
 - The target marker no longer flashes by default. Designer > Motion: Still (default) or Pulse.
 - The "?" by SWITCH GROUP KEYS also covers pets (/click PTM6 .. PTM10 = pets in the order they show) and
   says why the game's own "target party member" keys don't work across a raid.

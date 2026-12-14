@@ -11,7 +11,6 @@ local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Gro
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
 local LowHpOn, HpTextMode, THREAT, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
-local TankCdMode, TANK_CD_SET = ns.TankCdMode, ns.TANK_CD_SET
 
 -- can the game show this unit's auras? (a secret answer counts as yes, like EnjoyLoseControlForever)
 local function AuraVisible(unit)
@@ -23,7 +22,9 @@ end
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
-local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15 } -- paladin: pinker, apart from priest white
+local LIGHTEN = { DRUID = 0.1, WARRIOR = 0, PALADIN = 0.15, SHAMAN = 0.05 } -- paladin: pinker, apart from priest white
+-- class colors we set ourselves: shaman a deep blue, well apart from mage's light cyan
+local CLASS_COLOR = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 local CC_H = 7 -- crowd control strip: lower half of the bar; the name moves up into the top half while it shows
 local CC_SQ = 13 -- GRID: crowd control is a square icon in the bottom-right corner
 local NAME_UP = 4 -- how far the name moves up while crowd-controlled
@@ -209,19 +210,6 @@ function Row.New(slot)
   hpText:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
   hpText:Hide()
   row.hpText = hpText
-  -- tank cooldown (OPTIONS): a gold-framed icon just left of the health number while Shield Wall & co. are up
-  local cdFrame = CreateFrame("Frame", nil, top)
-  cdFrame:SetSize(ICON, ICON)
-  cdFrame:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
-  cdFrame:Hide()
-  local cdTex = cdFrame:CreateTexture(nil, "ARTWORK") -- TEST: the sample cooldown (real ones: the container)
-  cdTex:SetPoint("TOPLEFT", 1, -1)
-  cdTex:SetPoint("BOTTOMRIGHT", -1, 1)
-  cdTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  local cdGold = cdFrame:CreateTexture(nil, "BACKGROUND")
-  cdGold:SetAllPoints()
-  cdGold:SetColorTexture(1, 0.82, 0, 1)
-  row.cdFrame, row.cdTex, row.cdGold = cdFrame, cdTex, cdGold
   -- selected = the target marker (DESIGNER style; default a big arrow left of the row; pulses only with Designer > Motion on).
   -- Drawn in ShapeTarget (Layout) from simple shapes: crisp at any size, any color.
   local ring = CreateFrame("Frame", nil, slot)
@@ -508,7 +496,7 @@ function Row:Build()
   -- Building containers is the expensive part of a settings change (new game frames each time):
   -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
   local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),
-    tostring(GridMode()), TankCdMode(), math.floor(self.ccW or 0), math.floor(self.bar:GetWidth() + 0.5), math.floor(self.bar:GetHeight() + 0.5) }
+    tostring(GridMode()), math.floor(self.ccW or 0), math.floor(self.bar:GetWidth() + 0.5), math.floor(self.bar:GetHeight() + 0.5) }
   for _, k in ipairs(ns.DISPEL_ORDER) do
     local c = DISPEL[k]
     sig[#sig + 1] = (care[k] and "1" or "0") .. string.format("%.2f,%.2f,%.2f", c[1], c[2], c[3])
@@ -521,8 +509,8 @@ function Row:Build()
   local colorMap = {}
   for k, c in pairs(DISPEL) do colorMap[k] = { r = c[1], g = c[2], b = c[3], a = care[k] and 1 or 0 } end
   for _, k in ipairs({ "None", "Enrage", "Bleed" }) do colorMap[k] = { r = 0, g = 0, b = 0, a = 0 } end
-  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC); DropContainer(self.cdC)
-  self.iconC, self.dotC, self.ccC, self.cdC = nil, nil, nil, nil
+  DropContainer(self.iconC); DropContainer(self.dotC); DropContainer(self.ccC)
+  self.iconC, self.dotC, self.ccC = nil, nil, nil
   self.boxButtons = {}
   self.ccButtons = {}
   self.iconClip = self.iconClip or CreateFrame("Frame", nil, self.top)
@@ -535,7 +523,7 @@ function Row:Build()
     -- Explicit spell-ID lists, not Blizzard's RAID/RAID_IN_COMBAT categories: those don't
     -- know Classic HoTs, so the icons vanished as soon as combat started.
     if hl then
-      Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, false) end)
+      Group(c, "1pri", "HELPFUL", 1, { includeSpellIDs = PRIORITY_SET }, function(b) InitIcon(b, true) end) -- gold frame
     end
     Group(c, "2mine", "HELPFUL|PLAYER", maxn, { includeSpellIDs = HOT_SET }, function(b) InitIcon(b, false) end)
     if mode == "all" then
@@ -569,11 +557,6 @@ function Row:Build()
       self.ccButtons[b] = true
     end)
     self.ccC = c
-  end
-  if TankCdMode() ~= "off" then -- tank cooldown: one gold-framed icon (Draw shows its frame on tanks / everyone)
-    local c = NewContainer(self.cdFrame, "TOPLEFT", 1)
-    Group(c, "tankcd", "HELPFUL", 1, { includeSpellIDs = TANK_CD_SET }, function(b) InitIcon(b, true) end)
-    self.cdC = c
   end
   self:Bind()
 end
@@ -635,7 +618,7 @@ function Row:Bind()
   -- Row:CheckVis (each timer tick) re-binds when that changes. Same order as Grid2.
   local vis = unit ~= "none" and AuraVisible(unit)
   self.auraUnit, self.auraVis = unit, vis
-  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do -- keys, not a list of frames: a nil must not end the loop
+  for _, k in ipairs({ "iconC", "dotC", "ccC" }) do -- keys, not a list of frames: a nil must not end the loop
     local c = self[k]
     if c then
       if vis then
@@ -653,7 +636,7 @@ end
 
 -- each tick: did the unit come into / go out of sight for auras? (cheap; re-binds only on a change)
 function Row:CheckVis()
-  if not S.USE_CONTAINERS or not (self.iconC or self.dotC or self.ccC or self.cdC) then return end
+  if not S.USE_CONTAINERS or not (self.iconC or self.dotC or self.ccC) then return end
   local unit = self.slot:GetAttribute("unit")
   if S.testing or not unit then unit = "none" end
   local vis = unit ~= "none" and AuraVisible(unit)
@@ -715,7 +698,7 @@ end
 function Row:Draw(unit, fake, pickSel, seed)
   local mode, maxn = HotsMode(), HotsMax()
   local thr, dot, ccOnSet = ThreatOn(), DispelOn() and not self.isPet, CcOn()
-  local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming, cc, role, fakeMana, fakeCd
+  local name, class, hp, max, selected, hots, kinds, threat, npri, exps, durs, incoming, cc, role, fakeMana
   if fake then
     name, class, hp, max = fake[1], fake[2], fake[3], 100
     threat = fake[6] and ThreatPctColor(fake[6])
@@ -742,7 +725,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     self.fakeHot = nMine > 0 and math.min(100 - hp, 9 * nMine) or nil -- fake forecast: YOUR HoTs only
     incoming = hp < 60 and 10 or nil -- fake incoming cast
     if fake[7] then cc = { fake[7], -(8 + seed % 5) } end -- looping test crowd control
-    role, fakeMana, fakeCd = fake[8], fake[9] or 70, fake[10]
+    role, fakeMana = fake[8], fake[9] or 70
   elseif not S.testing and unit and UnitExists(unit) then
     self.fakeHot = nil
     name, class = UnitName(unit), select(2, UnitClass(unit))
@@ -762,13 +745,6 @@ function Row:Draw(unit, fake, pickSel, seed)
   local tank = shown and RolesOn() and role == "TANK" or false
   if tank ~= self.isTank then self.isTank = tank; self:PlaceName() end
   self.roleIcon:SetShown(tank)
-  -- tank cooldown: on tanks (any role check, not only with the shield shown) or on everyone
-  local cdMode = TankCdMode()
-  local cdOn = shown and cdMode ~= "off" and (cdMode == "all" or role == "TANK") or false
-  self.cdFrame:SetShown(cdOn)
-  self.cdTex:SetShown(cdOn and fakeCd ~= nil)
-  self.cdGold:SetShown(cdOn and fakeCd ~= nil) -- real ones: the container's icon has its own gold frame
-  if cdOn and fakeCd then self.cdTex:SetTexture(fakeCd) end
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
@@ -777,7 +753,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
   if shown then
-    local c = RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
+    local c = CLASS_COLOR[class] or RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
     if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green
     self.bar:SetMinMaxValues(0, max)
     self.bar:SetValue(hp)
@@ -828,13 +804,6 @@ function Row:Draw(unit, fake, pickSel, seed)
       end
     end)
     self.hpText:SetShown(hpOn and true or false)
-    local cdAt = hpOn and "hp" or "bar" -- the cooldown icon sits left of the health number, or at the bar's end
-    if self.cdAt ~= cdAt then
-      self.cdAt = cdAt
-      self.cdFrame:ClearAllPoints()
-      if hpOn then self.cdFrame:SetPoint("RIGHT", self.hpText, "LEFT", -2, 0)
-      else self.cdFrame:SetPoint("RIGHT", self.bar, "RIGHT", -2, 0) end
-    end
     local dead = not fake and UnitIsDeadOrGhost(unit)
     if not Plain(dead) then dead = false end
     local lowOn = LowHpOn() and not dead and pcall(function()

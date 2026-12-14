@@ -148,11 +148,6 @@ local function ForecastOn() return Part("forecast") == true end
 local function BigDefOn() return Part("bigDef") == true end
 local function LowHpOn() return Part("lowHp") == true end
 local function PetsOn() return Part("pets") == true end
--- OPTIONS > Tank cooldowns: show a tank's big cooldown (Shield Wall...) on tanks / on everyone / off
-local function TankCdMode()
-  local v = PTM_DB and PTM_DB.tankCd
-  return (v == "off" or v == "all") and v or "tanks"
-end
 -- a member's pet: player -> pet, partyN -> partypetN, raidN -> raidpetN (nil for anything else)
 local function PetUnit(u)
   if u == "player" then return "pet" end
@@ -274,7 +269,7 @@ ns.ClassStartDispels, ns.CLASS_DISPELS, ns.MAX_ICON, ns.ICON, ns.ICON_STEP = Cla
 ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM, THREAT, ThreatPctColor
 ns.OFF, ns.HotsMode = OFF, HotsMode
 ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode
-ns.PetsOn, ns.PetUnit, ns.PET_COLOR, ns.TankCdMode = PetsOn, PetUnit, PET_COLOR, TankCdMode
+ns.PetsOn, ns.PetUnit, ns.PET_COLOR = PetsOn, PetUnit, PET_COLOR
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset

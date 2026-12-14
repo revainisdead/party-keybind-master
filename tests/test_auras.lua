@@ -45,10 +45,11 @@ H.test("reads both tooltip wordings, with thousands commas", function()
   a, s = ns.HotAmount(3); H.eq(a, 1428); H.eq(s, 21)
   H.eq(ns.HotAmount(4), nil)
 end)
-H.test("tank cooldown list: Shield Wall, Last Stand, Divine Shield, Barkskin...", function()
+H.test("tank cooldowns are big defensives (one gold icon, first in line, never twice)", function()
   local ns = H.Load(nil)
-  for _, id in ipairs({ 871, 12975, 498, 642, 22812, 22842 }) do H.ok(ns.TANK_CD_SET[id], "missing " .. id) end
-  H.eq(ns.TANK_CD_SET[774], nil, "Rejuvenation is not a tank cooldown")
+  for _, id in ipairs({ 871, 12975, 498, 642, 22812, 22842 }) do H.ok(ns.PRIORITY_SET[id], "missing " .. id) end
+  H.eq(ns.PRIORITY_SET[774], nil, "Rejuvenation is not a big defensive")
+  H.eq(ns.TANK_CD_SET, nil, "no separate tank cooldown list")
 end)
 H.test("short buffs (HoTs, shields) count; long raid buffs don't; hidden durations count", function()
   local ns = H.Load(nil)
@@ -74,19 +75,19 @@ local function BoundRow(visible, unit, testing)
   local ns = H.Load({}, { UnitIsVisible = function() return visible end })
   ns.S.USE_CONTAINERS, ns.S.testing = true, testing or false
   local row = setmetatable({ slot = { GetAttribute = function() return unit end } }, { __index = ns.Row })
-  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do row[k] = FakeContainer() end
+  for _, k in ipairs({ "iconC", "dotC", "ccC" }) do row[k] = FakeContainer() end
   row:Bind()
   return row
 end
 H.test("a member the game can see: every list follows that member only", function()
   local row = BoundRow(true, "raid7")
-  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do
+  for _, k in ipairs({ "iconC", "dotC", "ccC" }) do
     H.eq(row[k].unit, "raid7", k); H.eq(row[k].enabled, true, k)
   end
 end)
 H.test("a member out of sight: every list off and on no unit (never everyone's auras)", function()
   local row = BoundRow(false, "raid7")
-  for _, k in ipairs({ "iconC", "dotC", "ccC", "cdC" }) do
+  for _, k in ipairs({ "iconC", "dotC", "ccC" }) do
     H.eq(row[k].unit, "none", k); H.eq(row[k].enabled, false, k); H.eq(row[k].shown, false, k)
   end
 end)

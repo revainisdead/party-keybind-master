@@ -83,8 +83,8 @@ function ns.Rebuild()
     for _, row in ipairs(petRows) do all[#all + 1] = row end
     for _, row in pairs(cells) do all[#all + 1] = row end
     for _, row in ipairs(all) do
-      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC); pcall(DropContainer, row.cdC)
-      row.iconC, row.dotC, row.ccC, row.cdC, row.builtSig = nil, nil, nil, nil, nil
+      pcall(DropContainer, row.iconC); pcall(DropContainer, row.dotC); pcall(DropContainer, row.ccC)
+      row.iconC, row.dotC, row.ccC, row.builtSig = nil, nil, nil, nil
     end
   end
 end

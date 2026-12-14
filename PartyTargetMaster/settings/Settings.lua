@@ -371,7 +371,7 @@ local SWITCHES = {
   { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons after the name. Whose and how many: OPTIONS below." },
-  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives (BoP, Divine Shield, Ice Block, Shield Wall...) take the first icon slot, from anyone." },
+  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
   { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
@@ -384,9 +384,7 @@ local TIMER_SWITCHES = {
   { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch. (Grayed out while HoTs are off in PRESETS.)" },
   { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch. (Grayed out while Crowd control is off in PRESETS.)" },
   { key = "hpStyle", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health number as % or as the number (12.3k). Click to switch." },
-  { key = "tankCd", label = "Tank CDs", c = { 1, 0.82, 0 }, tip = "A gold-framed icon while a tank's big cooldown is up (Shield Wall, Last Stand, Divine Shield, Divine Protection, Barkskin, Frenzied Regeneration...). On tanks only, on everyone, or off. Click to switch." },
 }
-local TANK_CD_NEXT = { off = "tanks", tanks = "all", all = "off" }
 local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local tiles = {}
   local gap = 6
@@ -406,7 +404,6 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
       elseif sw.key == "maxHots" then PTM_DB.maxHots = ns.HotsMax() % ns.MAX_ICON + 1
       elseif sw.key == "hpStyle" then PTM_DB.hpStyle = ns.HpTextMode() == "num" and "pct" or "num"
       elseif sw.key == "hotTimer" then PTM_DB.timerStyle = TimerStyle() == "swipe" and "numbers" or "swipe"
-      elseif sw.key == "tankCd" then PTM_DB.tankCd = TANK_CD_NEXT[ns.TankCdMode()]
       elseif sw.key == "ccTimer" then PTM_DB.ccTimer = CcTimerStyle() == "numbers" and "swipe" or "numbers"
       else PTM_DB.parts[sw.key] = not Part(sw.key) end
       ns.Changed()
@@ -425,7 +422,6 @@ local function SwitchState(key) -- lit?, label
   if key == "hpStyle" then return Part("hpText") and true or false, "Health: " .. ((PTM_DB and PTM_DB.hpStyle == "num") and "number" or "%") end
   if key == "hotTimer" then return HotsMode() ~= "off", "HoT timers: " .. (TimerStyle() == "swipe" and "swipe" or "numbers") end
   if key == "ccTimer" then return CcOn(), "CC timer: " .. (CcTimerStyle() == "numbers" and "numbers" or "swipe") end
-  if key == "tankCd" then return true, "Tank CDs: " .. ns.TankCdMode() end
   return Part(key) and true or false, nil
 end
 
@@ -889,8 +885,8 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { slot = "poison", t = "Green: Poison" },
   { head = "Faded spell icon behind the name" },
   { c = { 0.6, 0.6, 0.6 }, t = "Crowd control: stun, fear, sheep..." },
-  { head = "Gold-framed icon by the health" },
-  { c = { 1, 0.82, 0 }, t = "Tank cooldown up: Shield Wall..." },
+  { head = "First HoT icon, gold-framed" },
+  { c = { 1, 0.82, 0 }, t = "Big defensive or tank cooldown up" },
 }
 -- Palette: click a swatch in the key, pick a color here
 local PALETTE = {

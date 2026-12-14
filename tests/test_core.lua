@@ -125,13 +125,6 @@ H.test("Pets switch: on in HEALER and FULL, off in CLEAN and TANK", function()
   H.eq(H.Load({ parts = { pets = false } }).PetsOn(), false)
 end)
 
-H.group("core: tank cooldowns")
-H.test("Tank CDs option: tanks by default, off / all when set, junk falls back", function()
-  H.eq(H.Load(nil).TankCdMode(), "tanks")
-  H.eq(H.Load({ tankCd = "off" }).TankCdMode(), "off")
-  H.eq(H.Load({ tankCd = "all" }).TankCdMode(), "all")
-  H.eq(H.Load({ tankCd = "banana" }).TankCdMode(), "tanks")
-end)
 
 H.group("core: parts switches")
 H.test("each part accessor reads its own switch (true only when exactly true)", function()
