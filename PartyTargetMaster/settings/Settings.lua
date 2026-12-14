@@ -498,7 +498,7 @@ do
   end
   Look("POINTER", "The group you're on gets the Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
   Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
-  Look("BOX", "Your target gets a gold box on its row's edge (threat then shows only on the left strip). The group gets the pointer.", 2, 1)
+  Look("BOX", "Your target gets a gold box on its row's edge. The group gets the pointer.", 2, 1)
   Look("POINTER", "Your target gets the Designer's pointer beside its row. The group gets the gold box.", 2, 2)
   -- Side: where the pointer sits. Member has it: LEFT / RIGHT of the row. Party has it: TOP / BOTTOM of the group.
   targetSec.side = {
@@ -918,7 +918,7 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { slot = "threatLow", t = "Gray: under 50%" },
   { slot = "threatYellow", t = "Yellow: 50-75%" },
   { slot = "threatOrange", t = "Orange: 75-99%, it'll turn soon" },
-  { slot = "threatRed", t = "Red: 100%+, it's on them (red inner box)" },
+  { slot = "threatRed", t = "Red: 100%+, it's on them" },
   { head = "After the health: heal forecast" },
   { slot = "hotForecast", t = "Your HoTs still to tick" },
   { slot = "forecast", t = "Heals being cast" },

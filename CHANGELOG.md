@@ -1,13 +1,15 @@
 # Changelog
 
 ## [Unreleased]
+- Threat shows only on the strip at the front of each row: the red box on the health bar's edge is gone
+  (the edge box is now only ever your target, in gold).
 - Faster: your target shows on the next frame (it waited up to 0.2 s); a group switch draws once instead
   of a dozen times; a change to one member redraws only that member, not the whole raid; hidden and
   unchanged rows cost nothing each tick; Designer clicks no longer redo the whole layout. Debug > ALL has a
   PERFORMANCE section with timings.
 - New **Lab** window (button left of Debug in /ptm) for settings being tried out (empty right now).
 - TARGET ARROW, compact: who gets the pointer. Party POINTER + Member BOX puts the Designer's pointer at
-  the selected group and a gold box on your target's row (threat then only on the left strip); Party BOX +
+  the selected group and a gold box on your target's row; Party BOX +
   Member POINTER is the look so far. Side follows it: LEFT / RIGHT of the row, or TOP / BOTTOM of the group.
 - Designer: every style beside the row comes three ways: plain, "(glow)" with a still glow behind it, and
   "(glow pulse)" where only the glow breathes (the shape itself stays still). The Motion setting is gone,

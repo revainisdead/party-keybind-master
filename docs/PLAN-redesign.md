@@ -21,7 +21,7 @@ Saved as `PTM_DB.look = "redesign"` (column 1); column 2 is the current look.
 
 | | Current | Possible redesign |
 |---|---|---|
-| Threat | left strip + red edge box at 100% | **left strip only** |
+| Threat | left strip only (the red edge box was removed in both looks, Dec 14) | left strip only |
 | Your target | Designer marker (arrow) beside the row | **gold box on the row's edge** (where the threat box was) |
 | Selected group (RAID) | gold box around the group, or arrow (POINTER STYLE) | **the Designer's pointer under the group, pointing up** (under its pets, if any); "around" styles wrap the group |
 

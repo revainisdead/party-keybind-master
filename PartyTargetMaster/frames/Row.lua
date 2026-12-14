@@ -9,7 +9,7 @@ local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.Mana
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
 local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
-local LowHpOn, HpTextMode, THREAT, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.THREAT, ns.PlaceDotBox
+local LowHpOn, HpTextMode, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
 
 -- can the game show this unit's auras? (a secret answer counts as yes, like EnjoyLoseControlForever)
@@ -788,26 +788,18 @@ function Row:Draw(unit, fake, pickSel, seed)
       if dc then t:SetVertexColor(dc[1], dc[2], dc[3], 1) end
       t:SetShown(dc and true or false)
     end
-    local aggro = thr and threat == THREAT.red
-    if thr and not aggro and not fake and UnitThreatSituation then
-      local ok, st = pcall(UnitThreatSituation, unit)
-      aggro = ok and Plain(st) and st ~= nil and st >= 2
-    end
-    -- the edge box: red threat (current look), or your target in gold (Lab > Possible redesign: threat
-    -- shows only on the left strip there)
-    local redesign = ns.Redesign()
-    local tbox = redesign and selected and not self.isPreview and true or false
-    if redesign then aggro = false end
+    -- the edge box is only ever your target (gold, when TARGET ARROW gives the member the BOX). Threat shows
+    -- only on the strip at the front of the row, never on the bar's edge.
+    local tbox = ns.Redesign() and selected and not self.isPreview and true or false
     -- dispel box: one pixel in while the edge box is taken, else out on the edge
-    local inset = (aggro or tbox) and 1 or 0
+    local inset = tbox and 1 or 0
     if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
     for b in pairs(self.boxButtons or {}) do
       if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
     end
-    local rc = tbox and { 1, 0.82, 0 } or THREAT.red -- gold: the same as the selected-group marker
-    for _, t in ipairs(self.threatBox) do
-      t:SetVertexColor(rc[1], rc[2], rc[3], 1)
-      t:SetShown((aggro or tbox) and true or false)
+    for _, t in ipairs(self.threatBox) do -- (the textures keep their old name: they were the threat box)
+      t:SetVertexColor(1, 0.82, 0, 1) -- gold, the same as the selected-group box
+      t:SetShown(tbox)
     end
     -- health number: the game prints it (it may be hidden from us)
     local hm = HpTextMode()
