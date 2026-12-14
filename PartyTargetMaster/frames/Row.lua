@@ -399,8 +399,11 @@ function Row:UpdateRange()
   if Plain(v) then
     local a = v and 1 or RANGE_FADE
     for _, f in pairs(parts) do f:SetAlpha(a) end
+    self.rangeShade:SetAlpha(1) -- (a hidden answer earlier may have left its own alpha on these)
     self.rangeShade:SetShown(not v)
-    if v then self.name:SetTextColor(1, 1, 1) else self.name:SetTextColor(0.35, 0.35, 0.35) end -- name: dark gray too, not white
+    self.name:SetAlpha(1)
+    -- name: crisp full white in range, dark gray out of range (a stark difference)
+    if v then self.name:SetTextColor(1, 1, 1, 1) else self.name:SetTextColor(0.35, 0.35, 0.35, 1) end
   else -- hidden in combat: the game picks the alpha
     self.rangeShade:Show()
     for _, f in pairs(parts) do
