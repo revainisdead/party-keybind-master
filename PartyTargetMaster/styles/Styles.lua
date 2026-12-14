@@ -44,7 +44,7 @@ styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow, pointing at 
 -- ===== Drawing a marker: the shape kit =====
 -- A style's build(d) draws with d:Rect / d:Tri / d:Fade / d:At / d:Tex / d:Pointer in its own frame of
 -- reference: x runs from the far end (0) TOWARD the thing it points at, y is up/down from the middle, d.H
--- the size across. The kit maps that onto the screen for where the marker sits ("side"):
+-- the size across, d.span the full length of the target across (row height, or group width). The kit maps that onto the screen for where the marker sits ("side"):
 --   "left"  : left of the target, pointing right (as drawn)   "right": right of it, mirrored
 --   "below" : under the target, pointing up                    "above": over it, pointing down
 --   ("around" styles wrap the target whatever the side)
@@ -94,7 +94,10 @@ function styles.Shape(ring, st, H, color, side, target)
     ring.sig = sig
     for _, t in ipairs(ring.pool) do t:Hide() end
     ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
-    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
+    -- d.span: how long the target is across the marker's size (a row's height beside it; a group's width
+    -- under or over it), for styles that run the full length (Bracket)
+    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 },
+      span = math.floor(((S.swap and target:GetWidth() or target:GetHeight()) or H) + 0.5) }
     local function New(layer)
       local t = (d.glowing and ring.glow or ring.body):CreateTexture(nil, layer or "OVERLAY")
       t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)

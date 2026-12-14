@@ -68,6 +68,22 @@ Register({ key = "brackets", name = "Brackets", desc = "Corner brackets around t
     end
   end })
 
+-- A bracket the full length of what it marks: "[" beside a row, and under (or over) a group it runs the
+-- whole width of the group, arms toward it
+Register({ key = "bracket", name = "Bracket", desc = "A bracket the whole length of what it marks: beside a row, or under a whole group.",
+  place = "left",
+  build = function(d)
+    local L = math.max(d.H, d.span or d.H)
+    local T, arm = 2, math.max(5, math.floor(d.H * 0.35 + 0.5))
+    d:Size(arm + 2, L + 2)
+    d:Rect(0, 0, T + 2, L + 2, d.DARK, "ARTWORK") -- dark outline behind, so it reads on any background
+    d:At("TOPLEFT", 0, 0, arm + 2, T + 2, d.DARK, "ARTWORK")
+    d:At("BOTTOMLEFT", 0, 0, arm + 2, T + 2, d.DARK, "ARTWORK")
+    d:Rect(1, 0, T, L, d.color)
+    d:At("TOPLEFT", 1, -1, arm, T, d.color)
+    d:At("BOTTOMLEFT", 1, 1, arm, T, d.color)
+  end })
+
 -- Two-tone arrow: the big arrow with a white core line
 Register({ key = "duo", name = "Two-tone arrow", desc = "The big arrow with a white core, extra visible.",
   place = "left",

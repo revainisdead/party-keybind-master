@@ -80,6 +80,7 @@ H.test("every side style: (glow) and (glow pulse) right under it; around-styles 
   end
   H.eq(keys.brackets_glow, nil); H.eq(keys.glow, nil, "no Glow halo style")
   H.ok(keys.goldarrow and keys.goldarrow_glow and keys.goldarrow_pulse, "orange arrow + twins")
+  H.ok(keys.bracket and keys.bracket_glow and keys.bracket_pulse, "bracket + twins")
 end)
 H.test("size and width sliders: saved values -> stops", function()
   H.eq(H.Load({ scale = 1 }).SizeIndex(), 2)

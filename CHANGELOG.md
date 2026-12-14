@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- New Designer style: **Bracket**, the whole length of what it marks: a "[" beside your target's row, or
+  a bracket under (or over) the whole selected group. With (glow) and (glow pulse) versions.
 - Disease is light orange now (was a sickly yellow).
 - Color key: "Gold box" and "Green pointer" lines for whichever target (party or member) has each; the box
   color can be changed now too. The Designer has a "Pointer color" swatch: the same color as the key's.
