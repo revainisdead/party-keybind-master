@@ -218,18 +218,8 @@ function Row.New(slot)
   row.hpText = hpText
   -- selected = the target marker (DESIGNER style; default a big arrow left of the row; pulses only with Designer > Motion on).
   -- Drawn in ShapeTarget (Layout) from simple shapes: crisp at any size, any color.
-  local ring = CreateFrame("Frame", nil, slot)
+  local ring = ns.styles.NewMarker(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
-  ring.pool = {}
-  local alive = ring:CreateAnimationGroup()
-  alive:SetLooping("BOUNCE")
-  ring.dim = alive:CreateAnimation("Alpha")
-  ring.dim:SetFromAlpha(1); ring.dim:SetToAlpha(0.35); ring.dim:SetDuration(0.45); ring.dim:SetSmoothing("IN_OUT")
-  ring.nudge = alive:CreateAnimation("Translation")
-  ring.nudge:SetOffset(4, 0); ring.nudge:SetDuration(0.45); ring.nudge:SetSmoothing("IN_OUT")
-  ring.alive = alive
-  ring:SetScript("OnShow", function() if ns.styles.Moving() then alive:Play() end end)
-  ring:Hide()
   row.ring = ring
   -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
   -- the answer (the Does It Die trick): an invisible bar LOW_STRETCH times the health bar's width,
@@ -276,76 +266,8 @@ end
 --   d:Tex(path, x, y, w, h, c)      a game texture, tinted
 --   d:Fade(x, y, w, h, c, a1, a2, dir)  soft gradient box (dir "HORIZONTAL"/"VERTICAL", a1 -> a2)
 --   d:At(point, x, y, w, h, c, layer)   box anchored at a corner/side ("around" styles: TOPLEFT...)
-function Row:ShapeTarget(H, color)
-  local ring, st = self.ring, ns.styles.Current()
-  -- side: the marker sits left or right of the row (TARGET ARROW). "right" mirrors the style's drawing.
-  local m = st.place ~= "around" and ns.styles.Side() == "right"
-  local sx = m and -1 or 1
-  local FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
-    BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" }
-  local function Side(point) return m and FLIP[point] or point end
-  local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. (self.slot:GetWidth() or 0) .. tostring(m)
-  if ring.sig == sig then return end
-  ring.sig = sig
-  for _, t in ipairs(ring.pool) do t:Hide() end
-  ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
-  local function New(layer)
-    local t = ring:CreateTexture(nil, layer or "OVERLAY")
-    t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
-    ring.pool[#ring.pool + 1] = t
-    return t
-  end
-  local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
-  function d.Size(_, w, h) ring:SetSize(w, h) end
-  function d.At(_, point, x, y, w, h, c, layer)
-    local t = New(layer)
-    local p = Side(point)
-    t:SetPoint(p, ring, p, sx * x, y)
-    t:SetSize(w, h)
-    t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
-    return t
-  end
-  function d.Rect(_, x, y, w, h, c, layer) return d:At("LEFT", x, y, w, h, c, layer) end
-  function d.Tri(_, x, len, h, c, layer)
-    for i = 0, len - 1 do -- 1px steps, overlapping by one so no gaps at odd scales
-      d:Rect(x + i, 0, i < len - 1 and 2 or 1, math.max(1, math.floor(h * (1 - i / len) + 0.5)), c, layer)
-    end
-  end
-  function d.Tex(_, path, x, y, w, h, c)
-    local t = New()
-    t:SetTexture(path)
-    if m then t:SetTexCoord(1, 0, 0, 1) end
-    t:SetPoint(Side("LEFT"), ring, Side("LEFT"), sx * x, y)
-    t:SetSize(w, h)
-    t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
-    return t
-  end
-  function d.Fade(_, x, y, w, h, c, a1, a2, dir)
-    local t = New()
-    t:SetTexture("Interface\\Buttons\\WHITE8X8")
-    t:SetPoint(Side("LEFT"), ring, Side("LEFT"), sx * x, y)
-    t:SetSize(w, h)
-    if m and (dir or "HORIZONTAL") == "HORIZONTAL" then a1, a2 = a2, a1 end
-    t:SetGradient(dir or "HORIZONTAL", CreateColor(c[1], c[2], c[3], a1), CreateColor(c[1], c[2], c[3], a2))
-    return t
-  end
-  ring:ClearAllPoints()
-  if st.place == "around" then
-    local pad = st.pad or 2
-    ring:SetPoint("TOPLEFT", self.slot, "TOPLEFT", -pad, pad)
-    ring:SetPoint("BOTTOMRIGHT", self.slot, "BOTTOMRIGHT", pad, -pad)
-    d.W, d.Hh = (self.slot:GetWidth() or 0) + 2 * pad, H + 2 * pad
-  elseif m then
-    ring:SetPoint("LEFT", self.slot, "RIGHT", 1, 0)
-  else
-    ring:SetPoint("RIGHT", self.slot, "LEFT", -1, 0)
-  end
-  local ok, e = pcall(st.build, d)
-  if not ok then Report("target style " .. tostring(st.key) .. ": " .. tostring(e)) end
-  ring.alive:Stop()
-  ring.dim:SetToAlpha(st.pulse or 1)
-  ring.nudge:SetOffset(sx * (st.nudge or 0), 0)
-  if ring:IsShown() and ns.styles.Moving() then ring.alive:Play() end
+function Row:ShapeTarget(H, color) -- the pointer beside this row (styles app's shape kit)
+  ns.styles.Shape(self.ring, ns.styles.Current(), H, color, ns.styles.Side(), self.slot)
 end
 
 -- ===== Range: can you reach this member (40 yd: heals, most helpful spells)? =====
@@ -826,7 +748,8 @@ function Row:Draw(unit, fake, pickSel, seed)
   if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot, self.fakeFar = nil, nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
-  self.ring:SetShown(shown and selected and not ns.Redesign() and true or false) -- redesign: the gold edge box instead
+  -- Lab: target member = BOX puts the gold edge box here instead (the Designer preview always shows the pointer)
+  self.ring:SetShown(shown and selected and (self.isPreview or not ns.Redesign()) and true or false)
   if shown then
     local c = CLASS_COLOR[class] or RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
     if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green
@@ -858,7 +781,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     -- the edge box: red threat (current look), or your target in gold (Lab > Possible redesign: threat
     -- shows only on the left strip there)
     local redesign = ns.Redesign()
-    local tbox = redesign and selected and true or false
+    local tbox = redesign and selected and not self.isPreview and true or false
     if redesign then aggro = false end
     -- dispel box: one pixel in while the edge box is taken, else out on the edge
     local inset = (aggro or tbox) and 1 or 0

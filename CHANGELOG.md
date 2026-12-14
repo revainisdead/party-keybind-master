@@ -1,9 +1,10 @@
 # Changelog
 
 ## [Unreleased]
-- New **Lab** window (button left of Debug in /ptm) for settings being tried out. First one: LOOK, Current
-  or Possible redesign (threat only on the left strip; your target gets a gold box on its row's edge; the
-  selected group a gold arrow under it instead of a box).
+- New **Lab** window (button left of Debug in /ptm) for settings being tried out. First: who gets the
+  pointer. Target party: POINTER / BOX, Target member: BOX / POINTER (one each). With the party on POINTER,
+  the Designer's pointer (style, color, motion) sits under the selected group pointing up, your target gets
+  a gold box on its row's edge, and threat shows only on the left strip.
 - Fixed: changing GROUPS PER ROW could shove the raid frames across the screen (the screen clamp used the
   old size). They now stay anchored at their top-right corner.
 - Switching groups keeps your party number: if you targeted party 2 (with the target macros), the group

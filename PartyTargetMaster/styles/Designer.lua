@@ -61,6 +61,7 @@ for i, mo in ipairs(MOTIONS) do
   b:SetScript("OnClick", function()
     PTM_DB.targetMotion = mo.key or nil
     ns.ApplyLayout() -- every marker starts or stops moving
+    if ns.Show then ns.Show() end -- and the party pointer under the group (Lab)
     win.Update()
   end)
   b.key = mo.key
@@ -90,6 +91,7 @@ desc:SetJustifyH("LEFT")
 local prevSlot = CreateFrame("Frame", nil, win)
 prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118)
 local preview = ns.Row.New(prevSlot)
+preview.isPreview = true -- always shows the pointer, whichever target it is on (Lab)
 -- the preview is a picture: its parts never take the mouse, so dragging there moves the window
 local function NoMouse(f)
   if f.EnableMouse then f:EnableMouse(false) end
@@ -203,6 +205,7 @@ local function Build()
       PTM_DB.targetStyle = st.key
       list:Hide()
       ns.ApplyLayout() -- redraws every row's marker; no aura rebuild needed
+      if ns.Show then ns.Show() end -- and the party pointer under the group (Lab)
       Update()
       if ns.UpdateUI then ns.UpdateUI() end -- the DESIGNER tile names the style
     end)

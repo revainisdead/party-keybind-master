@@ -1,7 +1,7 @@
 -- Party Target Master: styles app / sample target marker styles (pick one in the DESIGNER).
 -- A style is a small table: a name, where it sits ("left" of the row, or "around" it), how it
 -- pulses / nudges, and a build function that draws it from simple shapes with the kit in
--- Row:ShapeTarget (d:Rect, d:Tri, d:Fade, d:At, d:Tex; d.H = row height, d.color = target color).
+-- styles.Shape (d:Rect, d:Tri, d:Fade, d:At, d:Tex; d.H = size across, d.color = target color).
 -- Adding a style = one more ns.styles.Register call (in this file or a new one in this folder).
 local _, ns = ...
 local Register = ns.styles.Register

@@ -1,7 +1,14 @@
 # Plan: Possible redesign (target box, group arrow, threat strip only)
 
-**Status: trying it out (Dec 14 2026).** Switch in the **Lab** window (button left of Debug in `/ptm`):
-LOOK = Current / Possible redesign. Saved as `PTM_DB.look = "redesign"`; Current is the default.
+**Status: trying it out (Dec 14 2026).** Switch in the **Lab** window (button left of Debug in `/ptm`),
+two linked rows (each column is one choice, so the pointer and the box always go to different targets):
+
+| | column 1 | column 2 (default) |
+|---|---|---|
+| Target party | POINTER | BOX |
+| Target member | BOX | POINTER |
+
+Saved as `PTM_DB.look = "redesign"` (column 1); column 2 is the current look.
 
 ## Why
 
@@ -16,7 +23,7 @@ LOOK = Current / Possible redesign. Saved as `PTM_DB.look = "redesign"`; Current
 |---|---|---|
 | Threat | left strip + red edge box at 100% | **left strip only** |
 | Your target | Designer marker (arrow) beside the row | **gold box on the row's edge** (where the threat box was) |
-| Selected group (RAID) | gold box around the group, or arrow (POINTER STYLE) | **no box; gold arrow under the group, pointing up** (under its pets, if any) |
+| Selected group (RAID) | gold box around the group, or arrow (POINTER STYLE) | **the Designer's pointer under the group, pointing up** (under its pets, if any); "around" styles wrap the group |
 
 The dispel box steps one pixel in while the gold target box holds the edge, as it did for the threat box.
 
@@ -25,13 +32,14 @@ The dispel box steps one pixel in while the gold target box holds the edge, as i
 - `ns.Redesign()` (core), the Lab window (`settings/Lab.lua`), Row edge box in gold for the target,
   no red threat box, the Designer marker hidden, the raid frames' up-arrow under the selected group.
 
+- The pointer is the Designer's: style, color (color key "target"), Motion and glow twins follow it to
+  whichever target has it. The shape kit moved to the styles app (`ns.styles.NewMarker` / `ns.styles.Shape`)
+  with a third direction, "below" (turned to point up). The Designer preview always shows the pointer.
+
 ## Next, if it stays
 
-1. **Arrow styles for the group arrow:** draw it with the Designer's marker styles (the shape kit in
-   `Row:ShapeTarget`), turned to point up, instead of the fixed gold texture. The Designer's TARGET MARKER
-   section then styles the group arrow.
-2. **Box mode:** the box shows one group, so no group arrow there; the gold target box works the same.
-3. **Grid2 pointer:** unchanged for now (it marks Grid2's frames, not ours).
-4. **Several rows of groups:** the arrow sits in the gap above the next row; check it doesn't cover it.
-5. If it wins: move the switch into the main window (or make the redesign the only look) and drop the
+1. **Box mode:** the box shows one group, so no group arrow there; the gold target box works the same.
+2. **Grid2 pointer:** unchanged for now (it marks Grid2's frames, not ours).
+3. **Several rows of groups:** the arrow sits in the gap above the next row; check it doesn't cover it.
+4. If it wins: move the switch into the main window (or make the redesign the only look) and drop the
    unused parts (POINTER STYLE for RAID, the target marker sides), then update DESIGN.md and the docs.

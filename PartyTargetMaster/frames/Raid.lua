@@ -168,6 +168,11 @@ do
   rArrow:SetSize(14, 14)
   rArrow:SetRotation(-math.pi / 2)
   rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
+  -- Lab: target party = POINTER: the Designer's pointer under the selected group (and its pets), pointing up;
+  -- "around" styles wrap the group. gArea is the group's shape it points at.
+  local gArea = CreateFrame("Frame", nil, raid)
+  local gPointer = ns.styles.NewMarker(raid)
+  gPointer:SetFrameLevel(raid:GetFrameLevel() + 20)
 
   -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
   local function CellPos(g, i)
@@ -363,25 +368,29 @@ do
     raidMark:SetSize(r - l + 4, t - b + 4)
     local style = MarkStyle()
     rArrow:ClearAllPoints()
-    if ns.Redesign() then -- Lab > Possible redesign: no box, a gold arrow under the group pointing up at it
-      local np = 0 -- below the group's shown pets
+    if ns.Redesign() then -- Lab: target party = POINTER (the Designer's pointer, under the group, pointing up)
+      local np = 0 -- the group's shown pets: the pointer goes under them
       if S.testing then
         for _, row in ipairs(previewPets[g]) do if row.slot:IsShown() then np = np + 1 end end
       else
         for btn, row in pairs(cells) do if row.isPet and row.group == g and btn:IsVisible() then np = np + 1 end end
       end
       local _, ph = PetSize()
+      local drop = np > 0 and (PET_TOP + np * (ph + 1)) or 0
       for _, e in ipairs(rEdges) do e:Hide() end
-      rArrow:SetSize(22, 22)
-      rArrow:SetRotation(math.pi)
-      rArrow:SetPoint("TOP", raidMark, "BOTTOM", 0, 3 - (np > 0 and (PET_TOP + np * (ph + 1)) or 0))
-      rArrow:Show()
+      rArrow:Hide()
+      gArea:ClearAllPoints()
+      gArea:SetPoint("TOPLEFT", raid, "TOPLEFT", l, t)
+      gArea:SetSize(r - l, t - b + drop)
+      ns.styles.Shape(gPointer, ns.styles.Current(), math.min(CellH(), 28), ns.TARGET_COLOR, "below", gArea)
+      gPointer:Show()
     else
       for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
       rArrow:SetSize(14, 14)
       rArrow:SetRotation(-math.pi / 2)
       rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
       rArrow:SetShown(style == "arrow")
+      gPointer:Hide()
     end
     raidMark:Show()
   end
