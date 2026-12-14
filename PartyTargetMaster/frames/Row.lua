@@ -222,7 +222,7 @@ function Row.New(slot)
   cdGold:SetAllPoints()
   cdGold:SetColorTexture(1, 0.82, 0, 1)
   row.cdFrame, row.cdTex, row.cdGold = cdFrame, cdTex, cdGold
-  -- selected = the target marker (DESIGNER style; default a big pulsing arrow left of the row).
+  -- selected = the target marker (DESIGNER style; default a big arrow left of the row; pulses only with Designer > Motion on).
   -- Drawn in ShapeTarget (Layout) from simple shapes: crisp at any size, any color.
   local ring = CreateFrame("Frame", nil, slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
@@ -234,7 +234,7 @@ function Row.New(slot)
   ring.nudge = alive:CreateAnimation("Translation")
   ring.nudge:SetOffset(4, 0); ring.nudge:SetDuration(0.45); ring.nudge:SetSmoothing("IN_OUT")
   ring.alive = alive
-  ring:SetScript("OnShow", function() alive:Play() end)
+  ring:SetScript("OnShow", function() if ns.styles.Moving() then alive:Play() end end)
   ring:Hide()
   row.ring = ring
   -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
@@ -351,7 +351,7 @@ function Row:ShapeTarget(H, color)
   ring.alive:Stop()
   ring.dim:SetToAlpha(st.pulse or 1)
   ring.nudge:SetOffset(sx * (st.nudge or 0), 0)
-  if ring:IsShown() then ring.alive:Play() end
+  if ring:IsShown() and ns.styles.Moving() then ring.alive:Play() end
 end
 
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"

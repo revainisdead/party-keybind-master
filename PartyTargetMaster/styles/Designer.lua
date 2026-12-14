@@ -27,6 +27,46 @@ local head = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 head:SetPoint("TOPLEFT", 14, -34)
 head:SetText("TARGET MARKER")
 
+-- MOTION: Still (default) or Pulse (the marker dims and nudges toward the row)
+local motionTiles = {}
+local MOTIONS = {
+  { key = false, label = "Still", tip = "The marker stays put." },
+  { key = true, label = "Pulse", tip = "The marker dims and nudges toward the row, to catch the eye." },
+}
+for i, mo in ipairs(MOTIONS) do
+  local b = CreateFrame("Button", nil, win)
+  b:SetSize(56, 18)
+  b:SetPoint("TOPRIGHT", win, "TOPRIGHT", -14 - (2 - i) * 60, -31)
+  b.bg = b:CreateTexture(nil, "BACKGROUND")
+  b.bg:SetAllPoints()
+  b.bg:SetColorTexture(0.12, 0.12, 0.12, 1)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.text:SetPoint("CENTER", 0, 1)
+  b.text:SetText(mo.label)
+  b.edge = b:CreateTexture(nil, "OVERLAY")
+  b.edge:SetPoint("BOTTOMLEFT", 0, 0)
+  b.edge:SetPoint("BOTTOMRIGHT", 0, 0)
+  b.edge:SetHeight(2)
+  b.edge:SetColorTexture(0.3, 1, 0.3, 1)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetColorTexture(1, 1, 1, 0.12)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Motion: " .. mo.label)
+    GameTooltip:AddLine(mo.tip, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", function()
+    PTM_DB.targetMotion = mo.key or nil
+    ns.ApplyLayout() -- every marker starts or stops moving
+    win.Update()
+  end)
+  b.key = mo.key
+  motionTiles[i] = b
+end
+
 -- Dropdown: a button showing the current style; click opens the list below it
 local pick = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
 pick:SetSize(W - 28, 22)
@@ -136,6 +176,7 @@ local function Update()
   pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.styles.list .. " styles)|r")
   desc:SetText(st.desc or "")
   for _, b in ipairs(buttons) do b.check:SetShown(b.key == st.key) end
+  for _, b in ipairs(motionTiles) do b.edge:SetShown(b.key == ns.styles.Moving()) end
   UpdateHeals()
   DrawPreview()
 end

@@ -70,7 +70,7 @@ Register({ key = "brackets", name = "Brackets", desc = "Corner brackets around t
   end })
 
 -- Soft glow around the row's edges
-Register({ key = "glow", name = "Glow", desc = "A soft glow around the row, pulsing.",
+Register({ key = "glow", name = "Glow", desc = "A soft glow around the row.",
   place = "around", pad = 4, pulse = 0.3, nudge = 0,
   build = function(d)
     local c, g = d.color, 4

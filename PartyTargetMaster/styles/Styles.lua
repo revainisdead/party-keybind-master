@@ -5,6 +5,7 @@
 --   ns.styles.list          every style, in Designer order
 --   ns.styles.Current()     the picked style (PTM_DB.targetStyle), falling back to Arrow
 --   ns.styles.Side()        "left" / "right": which side of the row it sits (TARGET ARROW)
+--   ns.styles.Moving()      true when the marker pulses / nudges (Designer > Motion; default still)
 --   ns.styles.window        the Designer window (set by Designer.lua)
 -- A style draws the "this is your target" marker from simple shapes; see Row:ShapeTarget (frames app)
 -- for the drawing kit (d).
@@ -24,9 +25,11 @@ end
 function styles.Current() return byKey[PTM_DB and PTM_DB.targetStyle or "arrow"] or list[1] end
 -- TARGET ARROW: which side of the row the target marker sits on (default right)
 function styles.Side() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
+-- Designer > Motion: the marker pulses and nudges only when switched on (default: still)
+function styles.Moving() return PTM_DB ~= nil and PTM_DB.targetMotion == true end
 
--- built in: the big arrow (shaft + head, dark outline), pulsing and nudging toward the row
-styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow left of the row, pulsing and nudging toward it.",
+-- built in: the big arrow (shaft + head, dark outline); pulses and nudges with Designer > Motion on
+styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow left of the row, pointing at it.",
   place = "left", pulse = 0.35, nudge = 4,
   build = function(d)
     local H = d.H

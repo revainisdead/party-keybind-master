@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The target marker no longer flashes by default. Designer > Motion: Still (default) or Pulse.
 - The "?" by SWITCH GROUP KEYS also covers pets (/click PTM6 .. PTM10 = pets in the order they show) and
   says why the game's own "target party member" keys don't work across a raid.
 - Fixed: RAID mode could show only group 1 (TEST or a raid that grew): the other groups were laid out
