@@ -127,6 +127,18 @@ H.test("a style needs a key and a build; duplicates are ignored", function()
   ns.styles.Register({ key = "new", build = function() end })
   H.eq(#ns.styles.list, n + 1)
 end)
+H.test("the Designer lists styles A to Z, each twin right under its original", function()
+  local ns = H.Load(nil)
+  local last
+  for _, st in ipairs(ns.styles.list) do
+    if st.glowOf then
+      H.eq(st.glowOf, last.key, st.key)
+    else
+      if last then H.ok(last.name < st.name, st.name) end
+      last = st
+    end
+  end
+end)
 H.test("Side bar is just the bar; (glow) and (glow pulse) add its fade on the glow layer", function()
   local ns = H.Load(nil)
   local byKey = {}; for _, st in ipairs(ns.styles.list) do byKey[st.key] = st end

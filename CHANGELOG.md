@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Designer: styles listed A to Z. The preview is a sample group of 5 now, marked the way your settings mark
+  it (pointer on the group and gold box on your target, or the other way round), and a "Pointer on:
+  PARTY / MEMBER" toggle switches between the two (the same setting as TARGET ARROW).
 - New Designer style: **Bracket**, the whole length of what it marks: a "[" beside your target's row, or
   a bracket under (or over) the whole selected group. With (glow) and (glow pulse) versions.
 - Disease is light orange now (was a sickly yellow).

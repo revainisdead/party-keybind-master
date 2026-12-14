@@ -1,9 +1,9 @@
 -- Party Target Master: styles app / Designer window (part of the addon; files share the "ns" table)
 -- A small window for how things look. First piece: the target marker style (styles/*.lua),
--- picked from a list, with a live preview row. See docs/PLAN-designer.md for where this goes.
+-- picked from a list, with a live preview group. See docs/PLAN-designer.md for where this goes.
 local _, ns = ...
 
-local W, H = 300, 270
+local W, H = 340, 270 -- height grows with the preview group (DrawPreview)
 local win = CreateFrame("Frame", "PTMDesigner", UIParent, "BasicFrameTemplateWithInset")
 win:SetSize(W, H)
 win:SetPoint("CENTER", 0, 120)
@@ -49,10 +49,51 @@ colorBtn:SetScript("OnEnter", function(self)
 end)
 colorBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- Pointer on: PARTY or MEMBER (the other gets the gold box). The same setting as TARGET ARROW's
+-- Party / Member rows in the main window, as one toggle.
+local onLabel = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+onLabel:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -11)
+onLabel:SetText("Pointer on:")
+local onTiles = {}
+for i, o in ipairs({ { look = nil, label = "PARTY", tip = "The pointer marks the group you're on; your target gets the gold box." },
+  { look = "current", label = "MEMBER", tip = "The pointer marks your target's row; the group gets the gold box." } }) do
+  local b = CreateFrame("Button", nil, win)
+  b:SetSize(80, 20)
+  b:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 70 + (i - 1) * 86, -6)
+  b.bg = b:CreateTexture(nil, "BACKGROUND")
+  b.bg:SetAllPoints()
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.text:SetPoint("CENTER", 0, 1)
+  b.text:SetText(o.label)
+  b.edge = b:CreateTexture(nil, "OVERLAY")
+  b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetPoint("BOTTOMRIGHT")
+  b.edge:SetHeight(2)
+  b.edge:SetColorTexture(0.3, 1, 0.3, 1)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetColorTexture(1, 1, 1, 0.12)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Pointer on " .. o.label:lower())
+    GameTooltip:AddLine(o.tip, 1, 1, 1, true)
+    GameTooltip:AddLine("Same setting as TARGET ARROW in the main window.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", function()
+    if not PTM_DB then return end
+    PTM_DB.look = o.look
+    ns.Changed()
+    win.Update()
+  end)
+  b.party = i == 1
+  onTiles[i] = b
+end
+
 -- Dropdown: a button showing the current style; click opens the list below it
 local pick = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
 pick:SetSize(W - 28, 22)
-pick:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
+pick:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -32)
 local list = CreateFrame("Frame", nil, pick)
 list:SetFrameStrata("FULLSCREEN_DIALOG")
 list:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -2)
@@ -68,29 +109,81 @@ desc:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 2, -6)
 desc:SetWidth(W - 32)
 desc:SetJustifyH("LEFT")
 
--- Preview: one fake row, selected, drawn by the same Row class as the real frames
-local prevSlot = CreateFrame("Frame", nil, win)
-prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118)
-local preview = ns.Row.New(prevSlot)
-preview.isPreview = true -- always shows the pointer, whichever target it is on (Lab)
+-- Preview: a sample group of 5, drawn by the same Row class as the real frames, marked the way your
+-- settings mark things: pointer on the party (under / over the group) or on your target's row, and the gold
+-- box on the other. Member 2 is your target.
+local PREV_TOP = 112 -- where the preview area starts (from the window top)
+local POINTER_ROOM = 36 -- room above and below the group for a party pointer
+local area = CreateFrame("Frame", nil, win)
+area:SetPoint("TOPLEFT", 14, -PREV_TOP)
+area:SetPoint("RIGHT", -14, 0)
+local abg = area:CreateTexture(nil, "BACKGROUND")
+abg:SetAllPoints()
+abg:SetColorTexture(0, 0, 0, 0.35)
+local group = CreateFrame("Frame", nil, area) -- the 5 rows
+local FAKE = { -- under 60%: a heal is being cast on it
+  { "Tankbear", "WARRIOR", 85, nil, nil, 60, nil, "TANK" },
+  { "Preview", "DRUID", 50 },
+  { "Frosty", "MAGE", 90 },
+  { "Holymoly", "PRIEST", 70, nil, nil, nil, nil, "HEALER", 60 },
+  { "Sneaky", "ROGUE", 35, nil, "Poison" },
+}
+local prevRows = {}
+for i = 1, 5 do
+  local slot = CreateFrame("Frame", nil, group)
+  prevRows[i] = ns.Row.New(slot)
+end
+-- the group's marks: the party pointer (Designer style) or the gold box around the group
+local gPointer = ns.styles.NewMarker(area)
+gPointer:SetFrameLevel(area:GetFrameLevel() + 20)
+local gBox = {}
+for k = 1, 4 do
+  gBox[k] = area:CreateTexture(nil, "OVERLAY")
+  gBox[k]:SetSnapToPixelGrid(false); gBox[k]:SetTexelSnappingBias(0)
+end
+gBox[1]:SetPoint("TOPLEFT", group, -2, 2); gBox[1]:SetPoint("TOPRIGHT", group, 2, 2); gBox[1]:SetHeight(2)
+gBox[2]:SetPoint("BOTTOMLEFT", group, -2, -2); gBox[2]:SetPoint("BOTTOMRIGHT", group, 2, -2); gBox[2]:SetHeight(2)
+gBox[3]:SetPoint("TOPLEFT", group, -2, 2); gBox[3]:SetPoint("BOTTOMLEFT", group, -2, -2); gBox[3]:SetWidth(2)
+gBox[4]:SetPoint("TOPRIGHT", group, 2, 2); gBox[4]:SetPoint("BOTTOMRIGHT", group, 2, -2); gBox[4]:SetWidth(2)
 -- the preview is a picture: its parts never take the mouse, so dragging there moves the window
 local function NoMouse(f)
   if f.EnableMouse then f:EnableMouse(false) end
   for _, c in ipairs({ f:GetChildren() }) do NoMouse(c) end
 end
-NoMouse(prevSlot)
-local FAKE = { "Preview", "DRUID", 50, nil, nil, nil, nil, nil, nil } -- under 60%: a heal is being cast on it
+NoMouse(area)
 local function DrawPreview()
-  prevSlot:SetSize(ns.CellW(), ns.CellH())
-  prevSlot:ClearAllPoints() -- room for the marker on its side (TARGET ARROW)
-  if ns.styles.Side() == "right" then prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 20, -118)
-  else prevSlot:SetPoint("TOPLEFT", win, "TOPLEFT", 120, -118) end
-  pcall(function()
-    preview:Layout()
-    preview:Draw(nil, FAKE, true, 1)
-    preview.fakeHot = 18 -- and your HoTs: both heal forecast parts show
-    preview:UpdateForecast()
-  end)
+  local cw, ch = ns.CellW(), ns.CellH()
+  local gh = 5 * (ch + 1) - 1
+  local party = ns.Redesign()
+  local areaH = gh + 2 * POINTER_ROOM
+  area:SetHeight(areaH)
+  win:SetHeight(PREV_TOP + areaH + 104) -- + HEAL FORECAST and the note below it
+  group:SetSize(cw, gh)
+  group:ClearAllPoints()
+  -- room for the row pointer on its side (TARGET ARROW), else centered
+  local aw = W - 28
+  local x = math.floor((aw - cw) / 2)
+  if not party then x = ns.styles.Side() == "right" and 12 or (aw - cw - 12) end
+  group:SetPoint("TOPLEFT", area, "TOPLEFT", x, -POINTER_ROOM)
+  for i, row in ipairs(prevRows) do
+    row.slot:SetSize(cw, ch)
+    row.slot:ClearAllPoints()
+    row.slot:SetPoint("TOPLEFT", group, "TOPLEFT", 0, -(i - 1) * (ch + 1))
+    pcall(function()
+      row:Layout()
+      row:Draw(nil, FAKE[i], i == 2, i)
+      if i == 2 then row.fakeHot = 18; row:UpdateForecast() end -- and your HoTs: both heal forecast parts show
+    end)
+  end
+  local bc = ns.BOX_COLOR
+  for _, t in ipairs(gBox) do t:SetColorTexture(bc[1], bc[2], bc[3], 1); t:SetShown(not party) end
+  if party then
+    pcall(ns.styles.Shape, gPointer, ns.styles.Current(), math.min(ch, 28), ns.TARGET_COLOR, ns.styles.GroupSide(), group)
+    gPointer:Show()
+  else
+    gPointer:Hide()
+  end
+  NoMouse(area)
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -161,6 +254,12 @@ local function Update()
   colorSw:SetColorTexture(tc[1], tc[2], tc[3], 1)
   desc:SetText(st.desc or "")
   for _, b in ipairs(buttons) do b.check:SetShown(b.key == st.key) end
+  local party = ns.Redesign()
+  for _, b in ipairs(onTiles) do
+    local on = b.party == party
+    b.edge:SetShown(on)
+    b.bg:SetColorTexture(on and 0.2 or 0.12, on and 0.22 or 0.12, on and 0.2 or 0.12, 1)
+  end
   UpdateHeals()
   DrawPreview()
 end

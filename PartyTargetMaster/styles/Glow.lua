@@ -34,6 +34,7 @@ do
   end
   local list, byKey, originals = {}, {}, {}
   for i, st in ipairs(styles.list) do byKey[st.key] = true; originals[i] = st end
+  table.sort(originals, function(x, y) return x.name < y.name end) -- the Designer lists them A to Z
   for _, st in ipairs(originals) do -- a copy: registering twins below appends to the list
     list[#list + 1] = st
     if st.place ~= "around" and not st.glowOf and not byKey[st.key .. "_glow"] then
