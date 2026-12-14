@@ -82,6 +82,13 @@ Register({ key = "bracket", name = "Bracket", desc = "A bracket the whole length
     d:Rect(1, 0, T, L, d.color)
     d:At("TOPLEFT", 1, -1, arm, T, d.color)
     d:At("BOTTOMLEFT", 1, 1, arm, T, d.color)
+  end,
+  -- its glow stays inside the bracket: bright at the spine, fading out toward what it marks (the default
+  -- ovals were sized to the whole group under a group: a huge blob)
+  glow = function(d)
+    local L = math.max(d.H, d.span or d.H)
+    local arm = math.max(5, math.floor(d.H * 0.35 + 0.5))
+    d:Fade(3, 0, arm, L - 2, d.color, 0.6, 0)
   end })
 
 -- Two-tone arrow: the big arrow with a white core line

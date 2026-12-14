@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Bracket (glow): the glow is a soft light inside the bracket now, not a big green oval over the group.
 - The Designer is called the **Arrow Designer** now (window title, its section and button in /ptm).
 - Pets are off by default (the HEALER preset leaves them off; FULL turns them on, or flip the Pets switch).
 - Heals being cast are drawn as diagonal stripes by default (was solid), like your HoTs, each in its own color.

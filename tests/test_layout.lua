@@ -155,6 +155,15 @@ H.test("Side bar is just the bar; (glow) and (glow pulse) add its fade on the gl
   local c, g = Draw(byKey.bar_glow)
   H.eq(c.Fade, 1); H.ok(g.Fade, "the fade is on the glow layer"); H.ok(not g.Rect, "the bar is not")
   H.eq(Draw(byKey.bar_pulse).Fade, 1)
+  -- Bracket's glow stays inside the bracket, as long as what it marks (not the big default oval)
+  local fades = {}
+  local d = { H = 20, span = 200, color = { 1, 1, 1 }, DARK = { 0, 0, 0 } }
+  for _, m in ipairs({ "Size", "Rect", "At", "Tri" }) do
+    d[m] = function(self) H.ok(not self.glowing, "only a fade on the glow layer: " .. m) end
+  end
+  d.Fade = function(self, x, y, w, h) H.ok(self.glowing); fades[#fades + 1] = { w, h } end
+  byKey.bracket_glow.build(d)
+  H.eq(#fades, 1); H.ok(fades[1][1] <= 10, "no wider than the bracket's arms"); H.ok(fades[1][2] <= 200)
 end)
 H.test("TARGET ARROW side: pointer under the group by default, over it on TOP", function()
   H.eq(H.Load(nil).styles.GroupSide(), "below")
