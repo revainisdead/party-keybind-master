@@ -201,10 +201,11 @@ local function Tile(parent, w, h, label, art, tip)
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.08)
   t:SetScript("OnEnter", function(self)
-    if not tip then return end
+    local text = self.tipText or tip -- tipText: a tile whose meaning changes (TARGET ARROW > Side)
+    if not text then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(self.label:GetText())
-    GameTooltip:AddLine(tip, 1, 1, 1, true)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
     GameTooltip:Show()
   end)
   t:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -499,20 +500,23 @@ do
   Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
   Look("BOX", "Your target gets a gold box on its row's edge (threat then shows only on the left strip). The group gets the pointer.", 2, 1)
   Look("POINTER", "Your target gets the Designer's pointer beside its row. The group gets the gold box.", 2, 2)
-  targetSec.tiles, targetSec.setting = {
+  -- Side: where the pointer sits. Member has it: LEFT / RIGHT of the row. Party has it: TOP / BOTTOM of the group.
+  targetSec.side = {
     Small("LEFT", "The pointer sits left of your target's row, pointing right at it.", 3, 1),
     Small("RIGHT", "The pointer sits right of your target's row, pointing left at it.", 3, 2),
-  }, "targetSide"
-  for i, v in ipairs({ "left", "right" }) do
-    local t = targetSec.tiles[i]
-    t.value = v
-    t:SetScript("OnClick", function() PTM_DB.targetSide = v; ns.Changed() end)
+  }
+  local SIDE = { { "left", "top" }, { "right", "bottom" } }
+  for i, t in ipairs(targetSec.side) do
+    t:SetScript("OnClick", function()
+      if ns.Redesign() then PTM_DB.groupSide = SIDE[i][2] else PTM_DB.targetSide = SIDE[i][1] end
+      ns.Changed()
+    end)
   end
   HelpMark(targetSec, "Pointer or box", {
     "One of the two gets the pointer (the Designer's style, color and motion), the other a gold box.",
     { head = "Party POINTER, Member BOX" }, "Pointer under the group you're on; gold box on your target's row.",
     { head = "Party BOX, Member POINTER" }, "Gold box around the group; pointer beside your target's row.",
-    "Side: which side of the row the pointer sits on (grayed while your target gets the box).",
+    "Side: where the pointer sits. On your target: LEFT or RIGHT of the row. On the party: TOP or BOTTOM of the group.",
   })
 end
 
@@ -1033,11 +1037,16 @@ UpdateUI = function()
   do -- TARGET ARROW: the lit column, and Side grayed while the member gets the box
     local col = ns.Redesign() and 1 or 2
     for _, t in ipairs(targetSec.look) do Paint(t, COLORS.target, t.col == col) end
-    local side = ns.styles.Side()
-    for _, t in ipairs(targetSec.tiles) do
-      Paint(t, COLORS.target, t.value == side)
-      t:SetEnabled(col == 2)
-      t:SetAlpha(col == 2 and 1 or 0.45)
+    -- Side follows who has the pointer: LEFT / RIGHT on the member, TOP / BOTTOM on the party
+    local party = col == 1
+    local lit = party and (ns.styles.GroupSide() == "above" and 1 or 2) or (ns.styles.Side() == "left" and 1 or 2)
+    local words = party and { "TOP", "BOTTOM" } or { "LEFT", "RIGHT" }
+    local tips = party and { "The pointer sits over the group you're on, pointing down at it.", "The pointer sits under the group you're on (under its pets), pointing up at it." }
+      or { "The pointer sits left of your target's row, pointing right at it.", "The pointer sits right of your target's row, pointing left at it." }
+    for i, t in ipairs(targetSec.side) do
+      t.label:SetText(words[i])
+      t.tipText = tips[i]
+      Paint(t, COLORS.target, i == lit)
     end
   end
   local needGrid = PTM_DB.show ~= "box" and not Grid2Frame

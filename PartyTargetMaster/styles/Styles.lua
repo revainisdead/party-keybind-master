@@ -8,8 +8,8 @@
 --   ns.styles.window        the Designer window (set by Designer.lua)
 -- A style draws the "this is your target" marker from simple shapes, with the shape kit below
 -- (styles.Shape; d:Rect, d:Tri, ...). The pointer can sit beside a row or under a group (Lab).
---   { key, name, desc, place = "left" | "around", pulse = 0.35 (its "(glow)" twin dims to this), nudge = 4,
---     build = function(d) ... end }   (the "(glow)" twins pulse: Glow.lua)
+--   { key, name, desc, place = "left" | "around", pulse = 0.25 (how far a "(glow pulse)" glow dims),
+--     build = function(d) ... end, glow = function(d) ... end (optional: the glow its "(glow)" twins add) }
 local _, ns = ...
 local styles = {}
 ns.styles = styles
@@ -24,10 +24,12 @@ end
 function styles.Current() return byKey[PTM_DB and PTM_DB.targetStyle or "arrow"] or list[1] end
 -- TARGET ARROW: which side of the row the target marker sits on (default right)
 function styles.Side() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
+-- TARGET ARROW > Side while the party gets the pointer: over or under the group (default under)
+function styles.GroupSide() return PTM_DB and PTM_DB.groupSide == "top" and "above" or "below" end
 
--- built in: the big arrow (shaft + head, dark outline); its "(glow)" twin pulses and nudges
+-- built in: the big arrow (shaft + head, dark outline)
 styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow, pointing at the row.",
-  place = "left", pulse = 0.35, nudge = 4,
+  place = "left",
   build = function(d)
     local H = d.H
     local head, shaftL = math.floor(H * 0.7 + 0.5), math.floor(H * 0.8 + 0.5)
@@ -40,62 +42,73 @@ styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow, pointing at 
   end })
 
 -- ===== Drawing a marker: the shape kit =====
--- A style's build(d) draws with d:Rect / d:Tri / d:Fade / d:At / d:Tex in its own frame of reference:
--- x runs from the far end (0) TOWARD the thing it points at, y is up/down from the middle, d.H the size
--- across. The kit maps that onto the screen for where the marker sits:
---   "left"  : left of the target, pointing right (as drawn)      "right": right of it, mirrored
---   "below" : under the target, pointing up (turned 90 degrees)   ("around" styles wrap the target)
---   ns.styles.NewMarker(parent)                         a marker frame with its pulse / nudge animation
+-- A style's build(d) draws with d:Rect / d:Tri / d:Fade / d:At / d:Tex / d:Pointer in its own frame of
+-- reference: x runs from the far end (0) TOWARD the thing it points at, y is up/down from the middle, d.H
+-- the size across. The kit maps that onto the screen for where the marker sits ("side"):
+--   "left"  : left of the target, pointing right (as drawn)   "right": right of it, mirrored
+--   "below" : under the target, pointing up                    "above": over it, pointing down
+--   ("around" styles wrap the target whatever the side)
+-- Two layers: the body (the shape) and the glow (what a "(glow)" twin adds, behind the body). Only the
+-- glow ever animates, and only in "(glow pulse)" twins (Glow.lua). The marker itself never moves.
+--   ns.styles.NewMarker(parent)                         a marker frame (body + glow layers)
 --   ns.styles.Shape(marker, st, H, color, side, target) (re)draws style st on it, placed at target
 local FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
   BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" }
 -- turned a quarter left: the style's right (toward the target) is up, its top is left
-local TURN = { LEFT = "BOTTOM", RIGHT = "TOP", TOP = "LEFT", BOTTOM = "RIGHT", TOPLEFT = "BOTTOMLEFT",
+local UP = { LEFT = "BOTTOM", RIGHT = "TOP", TOP = "LEFT", BOTTOM = "RIGHT", TOPLEFT = "BOTTOMLEFT",
   TOPRIGHT = "TOPLEFT", BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "TOPRIGHT", CENTER = "CENTER" }
+-- turned a quarter right: the style's right (toward the target) is down, its top is right
+local DOWN = { LEFT = "TOP", RIGHT = "BOTTOM", TOP = "RIGHT", BOTTOM = "LEFT", TOPLEFT = "TOPRIGHT",
+  TOPRIGHT = "BOTTOMRIGHT", BOTTOMLEFT = "TOPLEFT", BOTTOMRIGHT = "BOTTOMLEFT", CENTER = "CENTER" }
+local PI = math.pi
+-- per side: point map, offset, sizes swapped?, rotation of a picture pointing DOWN / pointing RIGHT
+local SIDES = {
+  left = { pts = {}, off = function(x, y) return x, y end, rotDown = PI / 2, rotRight = 0 },
+  right = { pts = FLIP, off = function(x, y) return -x, y end, rotDown = -PI / 2, rotRight = 0, mirror = true },
+  below = { pts = UP, off = function(x, y) return -y, x end, swap = true, rotDown = PI, rotRight = PI / 2 },
+  above = { pts = DOWN, off = function(x, y) return y, -x end, swap = true, rotDown = 0, rotRight = -PI / 2 },
+}
 function styles.NewMarker(parent)
   local ring = CreateFrame("Frame", nil, parent)
   ring.pool = {}
-  local alive = ring:CreateAnimationGroup()
-  alive:SetLooping("BOUNCE")
-  ring.dim = alive:CreateAnimation("Alpha")
-  ring.dim:SetFromAlpha(1); ring.dim:SetToAlpha(0.35); ring.dim:SetDuration(0.45); ring.dim:SetSmoothing("IN_OUT")
-  ring.nudge = alive:CreateAnimation("Translation")
-  ring.nudge:SetOffset(4, 0); ring.nudge:SetDuration(0.45); ring.nudge:SetSmoothing("IN_OUT")
-  ring.alive = alive
-  ring:SetScript("OnShow", function() if ring.pulses then alive:Play() end end)
+  ring.glow = CreateFrame("Frame", nil, ring) -- behind the body
+  ring.glow:SetAllPoints()
+  ring.body = CreateFrame("Frame", nil, ring)
+  ring.body:SetAllPoints()
+  local breathe = ring.glow:CreateAnimationGroup()
+  breathe:SetLooping("BOUNCE")
+  ring.dim = breathe:CreateAnimation("Alpha")
+  ring.dim:SetFromAlpha(1); ring.dim:SetToAlpha(0.25); ring.dim:SetDuration(0.6); ring.dim:SetSmoothing("IN_OUT")
+  ring.breathe = breathe
+  ring:SetScript("OnShow", function() if ring.pulses then breathe:Play() end end)
   ring:Hide()
   return ring
 end
 function styles.Shape(ring, st, H, color, side, target)
   local around = st.place == "around"
-  local below = side == "below" and not around
-  local m = not around and side == "right"
-  local sx = m and -1 or 1
+  local S = SIDES[around and "left" or side] or SIDES.left
+  ring.glow:SetFrameLevel(ring:GetFrameLevel() + 1)
+  ring.body:SetFrameLevel(ring:GetFrameLevel() + 2)
   local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. (target:GetWidth() or 0) .. (target:GetHeight() or 0) .. tostring(side)
   if ring.sig ~= sig then
     ring.sig = sig
     for _, t in ipairs(ring.pool) do t:Hide() end
     ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
+    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
     local function New(layer)
-      local t = ring:CreateTexture(nil, layer or "OVERLAY")
+      local t = (d.glowing and ring.glow or ring.body):CreateTexture(nil, layer or "OVERLAY")
       t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
       ring.pool[#ring.pool + 1] = t
       return t
     end
     -- style coordinates -> a point on the marker frame, an offset and a size
     local function Place(t, point, x, y, w, h)
-      if below then
-        local p = TURN[point] or point
-        t:SetPoint(p, ring, p, -y, x)
-        t:SetSize(h, w)
-      else
-        local p = m and FLIP[point] or point
-        t:SetPoint(p, ring, p, sx * x, y)
-        t:SetSize(w, h)
-      end
+      local p = S.pts[point] or point
+      local ox, oy = S.off(x, y)
+      t:SetPoint(p, ring, p, ox, oy)
+      if S.swap then t:SetSize(h, w) else t:SetSize(w, h) end
     end
-    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 } }
-    function d.Size(_, w, h) if below then ring:SetSize(h, w) else ring:SetSize(w, h) end end
+    function d.Size(_, w, h) if S.swap then ring:SetSize(h, w) else ring:SetSize(w, h) end end
     function d.At(_, point, x, y, w, h, c, layer)
       local t = New(layer)
       Place(t, point, x, y, w, h)
@@ -108,32 +121,33 @@ function styles.Shape(ring, st, H, color, side, target)
         d:Rect(x + i, 0, i < len - 1 and 2 or 1, math.max(1, math.floor(h * (1 - i / len) + 0.5)), c, layer)
       end
     end
-    function d.Tex(_, path, x, y, w, h, c)
+    function d.Tex(_, path, x, y, w, h, c) -- a picture as drawn (pointing right)
       local t = New()
       t:SetTexture(path)
-      if m then t:SetTexCoord(1, 0, 0, 1) end
-      if below then pcall(t.SetRotation, t, math.pi / 2) end
+      if S.mirror then t:SetTexCoord(1, 0, 0, 1) end
+      if S.rotRight ~= 0 then pcall(t.SetRotation, t, S.rotRight) end
       Place(t, "LEFT", x, y, w, h)
       t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
       return t
     end
-    -- a picture of an arrow that points DOWN in its file, turned to point at the target
-    function d.Pointer(_, path, x, y, w, h, c)
+    function d.Pointer(_, path, x, y, w, h, c) -- a picture of an arrow pointing DOWN in its file
       local t = New()
       t:SetTexture(path)
       Place(t, "LEFT", x, y, w, h)
-      pcall(t.SetRotation, t, below and math.pi or (m and -math.pi / 2 or math.pi / 2))
+      pcall(t.SetRotation, t, S.rotDown)
       t:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
       return t
     end
-    function d.Fade(_, x, y, w, h, c, a1, a2, dir)
+    function d.Fade(_, x, y, w, h, c, a1, a2, dir) -- a1 at the far end / bottom, a2 toward the target / top
       local t = New()
       t:SetTexture("Interface\\Buttons\\WHITE8X8")
       Place(t, "LEFT", x, y, w, h)
       dir = dir or "HORIZONTAL"
-      if below then -- far end at the bottom; the style's top is on the left
+      if side == "below" and not around then
         if dir == "HORIZONTAL" then dir = "VERTICAL" else dir, a1, a2 = "HORIZONTAL", a2, a1 end
-      elseif m and dir == "HORIZONTAL" then a1, a2 = a2, a1 end
+      elseif side == "above" and not around then
+        if dir == "HORIZONTAL" then dir, a1, a2 = "VERTICAL", a2, a1 else dir = "HORIZONTAL" end
+      elseif S.mirror and dir == "HORIZONTAL" then a1, a2 = a2, a1 end
       t:SetGradient(dir, CreateColor(c[1], c[2], c[3], a1), CreateColor(c[1], c[2], c[3], a2))
       return t
     end
@@ -142,22 +156,18 @@ function styles.Shape(ring, st, H, color, side, target)
       local pad = st.pad or 2
       ring:SetPoint("TOPLEFT", target, "TOPLEFT", -pad, pad)
       ring:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", pad, -pad)
-    elseif below then
-      ring:SetPoint("TOP", target, "BOTTOM", 0, -1)
-    elseif m then
-      ring:SetPoint("LEFT", target, "RIGHT", 1, 0)
-    else
-      ring:SetPoint("RIGHT", target, "LEFT", -1, 0)
-    end
+    elseif side == "below" then ring:SetPoint("TOP", target, "BOTTOM", 0, -1)
+    elseif side == "above" then ring:SetPoint("BOTTOM", target, "TOP", 0, 1)
+    elseif side == "right" then ring:SetPoint("LEFT", target, "RIGHT", 1, 0)
+    else ring:SetPoint("RIGHT", target, "LEFT", -1, 0) end
     local ok, e = pcall(st.build, d)
     if not ok and ns.Report then ns.Report("target style " .. tostring(st.key) .. ": " .. tostring(e)) end
   end
-  ring.alive:Stop()
-  ring.pulses = st.pulses and true or false -- only the "(glow)" twins move
-  ring.dim:SetToAlpha(st.pulse or 1)
-  local n = st.nudge or 0
-  if below then ring.nudge:SetOffset(0, n) else ring.nudge:SetOffset(sx * n, 0) end
-  if ring:IsShown() and ring.pulses then ring.alive:Play() end
+  ring.breathe:Stop()
+  ring.glow:SetAlpha(1)
+  ring.pulses = st.pulses and true or false -- only "(glow pulse)" styles: their glow breathes
+  ring.dim:SetToAlpha(st.pulse or 0.25)
+  if ring:IsShown() and ring.pulses then ring.breathe:Play() end
 end
 
 -- ===== Heal styles: how the heal forecast after the health looks (Designer > HEALS) =====

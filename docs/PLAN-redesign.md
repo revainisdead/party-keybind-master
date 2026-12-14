@@ -34,7 +34,8 @@ The dispel box steps one pixel in while the gold target box holds the edge, as i
 
 - The pointer is the Designer's: style, color (color key "target"), Motion and glow twins follow it to
   whichever target has it. The shape kit moved to the styles app (`ns.styles.NewMarker` / `ns.styles.Shape`)
-  with a third direction, "below" (turned to point up). The Designer preview always shows the pointer.
+  with four sides: left / right of a row, below / above a group (turned to point up / down). TARGET ARROW >
+  Side shows LEFT / RIGHT or TOP / BOTTOM for whoever has the pointer. The Designer preview always shows it.
 
 ## Next, if it stays
 

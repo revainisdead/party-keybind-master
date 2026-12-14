@@ -61,24 +61,25 @@ H.test("Arrow is built in and the default; unknown style falls back", function()
   H.eq(H.Load({ targetStyle = "nope" }).styles.Current().key, "arrow")
   H.eq(H.Load({ targetStyle = "chevrons" }).styles.Current().key, "chevrons")
 end)
-H.test("originals stay still; their (glow) twins are the pulsing versions", function()
+H.test("only (glow pulse) styles move; plain and (glow) are still", function()
   local ns = H.Load(nil)
   for _, st in ipairs(ns.styles.list) do
-    if st.glowOf then H.eq(st.pulses, true, st.key) else H.ok(not st.pulses, st.key .. " is still") end
+    H.eq(st.pulses and true or false, st.key:match("_pulse$") ~= nil, st.key)
   end
 end)
-H.test("every style has a (glow) twin right under it; no glow halo style; the orange arrow is there", function()
+H.test("every side style: (glow) and (glow pulse) right under it; around-styles none; orange arrow there", function()
   local ns = H.Load(nil)
   local list, keys = ns.styles.list, {}
   for i, st in ipairs(list) do
     H.ok(not keys[st.key], "unique key " .. st.key); keys[st.key] = true
     H.ok(type(st.build) == "function" and st.name, st.key .. " has a name and build")
-    if not st.glowOf then
-      H.eq(list[i + 1] and list[i + 1].key, st.key .. "_glow", st.key .. " twin")
+    if not st.glowOf and st.place ~= "around" then
+      H.eq(list[i + 1] and list[i + 1].key, st.key .. "_glow", st.key .. " glow twin")
+      H.eq(list[i + 2] and list[i + 2].key, st.key .. "_pulse", st.key .. " pulse twin")
     end
   end
-  H.eq(keys.glow, nil, "the Glow halo style is gone")
-  H.ok(keys.goldarrow and keys.goldarrow_glow, "orange arrow + its pulsing twin")
+  H.eq(keys.brackets_glow, nil); H.eq(keys.glow, nil, "no Glow halo style")
+  H.ok(keys.goldarrow and keys.goldarrow_glow and keys.goldarrow_pulse, "orange arrow + twins")
 end)
 H.test("size and width sliders: saved values -> stops", function()
   H.eq(H.Load({ scale = 1 }).SizeIndex(), 2)
@@ -125,18 +126,27 @@ H.test("a style needs a key and a build; duplicates are ignored", function()
   ns.styles.Register({ key = "new", build = function() end })
   H.eq(#ns.styles.list, n + 1)
 end)
-H.test("a (glow) twin draws exactly like its original (the pulse is the only difference)", function()
+H.test("Side bar is just the bar; (glow) and (glow pulse) add its fade on the glow layer", function()
   local ns = H.Load(nil)
   local byKey = {}; for _, st in ipairs(ns.styles.list) do byKey[st.key] = st end
   local function Draw(st)
-    local calls = {}
+    local calls, glowing = {}, {}
     local d = { H = 20, color = { 1, 1, 1 }, DARK = { 0, 0, 0 } }
-    for _, m in ipairs({ "Size", "Rect", "Fade", "At", "Tri" }) do d[m] = function() calls[m] = (calls[m] or 0) + 1 end end
+    for _, m in ipairs({ "Size", "Rect", "Fade", "At", "Tri" }) do
+      d[m] = function(self) calls[m] = (calls[m] or 0) + 1; if self.glowing then glowing[m] = true end end
+    end
     st.build(d)
-    return calls
+    return calls, glowing
   end
-  H.eq(Draw(byKey.bar).Rect, Draw(byKey.bar_glow).Rect)
-  H.eq(Draw(byKey.bar_glow).Fade, nil, "no glow halo")
+  H.eq(Draw(byKey.bar).Fade, nil, "plain bar: no fade")
+  local c, g = Draw(byKey.bar_glow)
+  H.eq(c.Fade, 1); H.ok(g.Fade, "the fade is on the glow layer"); H.ok(not g.Rect, "the bar is not")
+  H.eq(Draw(byKey.bar_pulse).Fade, 1)
+end)
+H.test("TARGET ARROW side: pointer under the group by default, over it on TOP", function()
+  H.eq(H.Load(nil).styles.GroupSide(), "below")
+  H.eq(H.Load({ groupSide = "top" }).styles.GroupSide(), "above")
+  H.eq(H.Load({ groupSide = "bottom" }).styles.GroupSide(), "below")
 end)
 H.test("heal styles paint: tiling texture for patterns, plain for solid, tinted in the part's color", function()
   local ns = H.Load(nil)

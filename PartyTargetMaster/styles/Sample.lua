@@ -1,14 +1,14 @@
 -- Party Target Master: styles app / sample target marker styles (pick one in the DESIGNER).
--- A style is a small table: a name, where it sits ("left" of the row, or "around" it), how it
--- pulses / nudges, and a build function that draws it from simple shapes with the kit in
--- styles.Shape (d:Rect, d:Tri, d:Fade, d:At, d:Tex; d.H = size across, d.color = target color).
+-- A style is a small table: a name, where it sits ("left" of the row, or "around" it), and a build
+-- function that draws it from simple shapes with the kit in styles.Shape (d:Rect, d:Tri, d:Fade, d:At,
+-- d:Tex, d:Pointer; d.H = size across, d.color = target color). Its "(glow)" / "(glow pulse)" twins: Glow.lua.
 -- Adding a style = one more ns.styles.Register call (in this file or a new one in this folder).
 local _, ns = ...
 local Register = ns.styles.Register
 
 -- Three small triangles, fading in toward the row: ">>>"
 Register({ key = "chevrons", name = "Chevrons", desc = "Three triangles, brightest next to the row, nudging in.",
-  place = "left", pulse = 0.5, nudge = 3,
+  place = "left",
   build = function(d)
     local h = d.H
     local len = math.floor(h * 0.45 + 0.5)
@@ -23,7 +23,7 @@ Register({ key = "chevrons", name = "Chevrons", desc = "Three triangles, brighte
 
 -- Just the arrowhead: compact, sharp
 Register({ key = "triangle", name = "Triangle", desc = "A solid arrowhead, no shaft. Compact.",
-  place = "left", pulse = 0.4, nudge = 3,
+  place = "left",
   build = function(d)
     local h = d.H
     local len = math.floor(h * 0.8 + 0.5)
@@ -34,7 +34,7 @@ Register({ key = "triangle", name = "Triangle", desc = "A solid arrowhead, no sh
 
 -- Round dot (the game's round mask over a plain square)
 Register({ key = "dot", name = "Dot", desc = "A round dot left of the row, breathing slowly.",
-  place = "left", pulse = 0.25, nudge = 0,
+  place = "left",
   build = function(d)
     local s = math.max(6, math.floor(d.H * 0.6 + 0.5))
     d:Size(s + 4, s + 4)
@@ -45,18 +45,21 @@ Register({ key = "dot", name = "Dot", desc = "A round dot left of the row, breat
     end
   end })
 
--- A bright bar along the row's side
+-- A bright bar along the row's side. Its glow (for the "(glow)" twins): a soft fade leading into the bar
 Register({ key = "bar", name = "Side bar", desc = "A bright bar down the row's side.",
-  place = "left", pulse = 0.4, nudge = 0,
+  place = "left",
   build = function(d)
     local h = d.H
     d:Size(14, h + 2)
     d:Rect(10, 0, 4, h + 2, d.color)
+  end,
+  glow = function(d)
+    d:Fade(0, 0, 10, d.H, d.color, 0, 0.7)
   end })
 
 -- Corner brackets around the whole row: [ ]
 Register({ key = "brackets", name = "Brackets", desc = "Corner brackets around the whole row.",
-  place = "around", pad = 3, pulse = 0.45, nudge = 0,
+  place = "around", pad = 3,
   build = function(d)
     local c, L, T = d.color, 7, 2
     for _, p in ipairs({ { "TOPLEFT", 1, -1 }, { "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1 }, { "BOTTOMRIGHT", -1, 1 } }) do
@@ -67,7 +70,7 @@ Register({ key = "brackets", name = "Brackets", desc = "Corner brackets around t
 
 -- Two-tone arrow: the big arrow with a white core line
 Register({ key = "duo", name = "Two-tone arrow", desc = "The big arrow with a white core, extra visible.",
-  place = "left", pulse = 0.35, nudge = 4,
+  place = "left",
   build = function(d)
     local H = d.H
     local head, shaftL = math.floor(H * 0.7 + 0.5), math.floor(H * 0.8 + 0.5)
@@ -82,7 +85,7 @@ Register({ key = "duo", name = "Two-tone arrow", desc = "The big arrow with a wh
 
 -- The game's plain orange arrow (its own colors, not the target color): the first party pointer
 Register({ key = "goldarrow", name = "Orange arrow", desc = "The game's small orange arrow, in its own colors.",
-  place = "left", pulse = 0.4, nudge = 3,
+  place = "left",
   build = function(d)
     local s = math.max(12, math.floor(d.H * 0.8 + 0.5))
     d:Size(s + 2, s)

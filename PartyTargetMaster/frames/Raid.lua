@@ -382,7 +382,7 @@ do
       gArea:ClearAllPoints()
       gArea:SetPoint("TOPLEFT", raid, "TOPLEFT", l, t)
       gArea:SetSize(r - l, t - b + drop)
-      ns.styles.Shape(gPointer, ns.styles.Current(), math.min(CellH(), 28), ns.TARGET_COLOR, "below", gArea)
+      ns.styles.Shape(gPointer, ns.styles.Current(), math.min(CellH(), 28), ns.TARGET_COLOR, ns.styles.GroupSide(), gArea)
       gPointer:Show()
     else
       for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
