@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Minimap button starts at the upper left of the map now (drag it anywhere on the edge, as before).
 - Designer: styles listed A to Z. The preview is a sample group of 5 now, marked the way your settings mark
   it (pointer on the group and gold box on your target, or the other way round), and a "Pointer on:
   PARTY / MEMBER" toggle switches between the two (the same setting as TARGET ARROW).
