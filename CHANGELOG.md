@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- RAID mode: more room between groups side by side, so the target arrow and the selected-group box
+  don't sit on the next group's dispel squares.
 - Out of range (40 yd, heal range): the whole row goes gray and faded (the name too), so you can see who you can't heal
   right now. Your target marker and the low-health glow stay bright. Box, raid frames and pets; TEST RAID
   shows a few sample members out of range. The gray can be changed in the color key.

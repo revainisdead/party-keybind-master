@@ -13,7 +13,8 @@ local RaidOn, MarkStyle, RaidPerRow, names = ns.RaidOn, ns.MarkStyle, ns.RaidPer
 -- See docs/PLAN-raid-frames.md.
 local raid -- the raid frames container (used by MOVE below)
 do
-  local RAID_GAP = 6
+  local RAID_GAP = 6 -- between rows of groups
+  local RAID_GAP_X = 16 -- between groups side by side: room for the selected-group box and the target arrow
   raid = CreateFrame("Frame", "PTMRaid", UIParent)
   raid:SetSize(100, 100)
   raid:SetPoint("CENTER", 0, -120)
@@ -114,7 +115,7 @@ do
     -- pushed against the right edge: the frame's top-right corner holds the last group in use.
     -- A new group takes that spot and the others shift one to the left (1 per row = stacked).
     local per, n = RaidPerRow(), math.max(1, S.raidN or 8)
-    local step = cw + RAID_GAP
+    local step = cw + RAID_GAP_X
     if g > n then return 4 + (per - 1 + g - n) * step, my end -- not in use (only seen mid-fight, fixed after)
     local row = math.floor((g - 1) / per)
     local inRow = math.min(per, n - row * per) -- groups in this row
@@ -148,7 +149,7 @@ do
     local stackH = 5 * (CellH() + 1)
     local per = RaidPerRow()
     local rows = math.ceil(8 / per)
-    raid:SetSize(per * cw + (per - 1) * RAID_GAP + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
+    raid:SetSize(per * cw + (per - 1) * RAID_GAP_X + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
   end
 
   -- Your own group lists you first (by name list) when the addon draws the frames; every other
