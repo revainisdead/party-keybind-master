@@ -11,7 +11,8 @@ Made for **WoW Forever**.
 In a 5-player group, healing is easy: party members 1 to 5, five keys, done. In a raid, that stops working.
 Party Target Master brings it back.
 
-- **One key switches the group.** Step through raid groups 1 to 8, forward and back.
+- **One key switches the group.** Step through raid groups 1 to 8, forward and back. Had party 2
+  targeted? Switching targets party 2 of the new group.
 - **Five keys target its members.** Party 1 to 5 always means the group you're on, so the binds you
   already know from dungeons work in every raid.
 

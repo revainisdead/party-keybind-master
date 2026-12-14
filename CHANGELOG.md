@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Switching groups keeps your party number: if you targeted party 2 (with the target macros), the group
+  key targets party 2 of the new group. Any other target (an enemy, someone you clicked) stays as it was.
 - Pets in RAID mode: each group's pets show under its 5 member slots (green, smaller, their own dark
   background), appearing and disappearing by themselves in combat too. TEST RAID shows sample pets there.
 - RAID mode: more room between groups side by side, so the target arrow and the selected-group box

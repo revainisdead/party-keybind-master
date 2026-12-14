@@ -16,12 +16,26 @@ for i = 1, 10 do
   b:HookScript("PostClick", function()
     if S.testing then S.picked, S.pickedG = i, cycle:GetAttribute("group") or 1; ns.Show() end
   end)
+  if i <= 5 then -- remember which party number you targeted (the group key keeps it; see SWITCH)
+    b:SetAttribute("idx", i)
+    SecureHandlerWrapScript(b, "OnClick", cycle, [[ control:RunAttribute("picked", self:GetAttribute("idx")) ]])
+  end
   buttons[i] = b
 end
+cycle:SetAttribute("picked", [[
+  local i = ...
+  self:SetAttribute("lastIdx", i)
+  self:SetAttribute("lastG", self:GetAttribute("group") or 1)
+]])
 
--- Runs in the secure environment, so it works in combat
-cycle:SetAttribute("_onclick", [[
+-- SWITCH: the next / previous group (secure, so it works in combat). Returns the unit to target:
+-- if your target is the party member you picked with PTM1-5 (still a friendly target), the member
+-- with the same party number in the new group, so "party 2" stays "party 2" across groups.
+cycle:SetAttribute("switch", [[
+  local button = ...
   local g = self:GetAttribute("group") or 1
+  local k = self:GetAttribute("lastIdx")
+  if not (k and self:GetAttribute("lastG") == g and SecureCmdOptionParse("[@target,exists,help] 1")) then k = nil end
   local step = 1
   if button == "RightButton" then step = -1 end
   for n = 1, 8 do
@@ -37,6 +51,26 @@ cycle:SetAttribute("_onclick", [[
   end
   self:SetAttribute("group", g)
   control:RunAttribute("pack")
+  local u = k and self:GetAttribute("g" .. g .. "u" .. k)
+  if u then self:SetAttribute("lastG", g) end -- the new target is party k of this group
+  return u
+]])
+-- /click PTMNext (and the old binding target): switches only
+cycle:SetAttribute("_onclick", [[ control:RunAttribute("switch", button) ]])
+
+-- The group keys click this button: it switches the group, then targets the same party number there
+-- (a secure action button; the wrap sets its unit right before the click's action runs).
+local switch = CreateFrame("Button", "PTMSwitch", UIParent, "SecureActionButtonTemplate")
+switch:RegisterForClicks("AnyDown")
+switch:SetAttribute("useOnKeyDown", true)
+SecureHandlerWrapScript(switch, "OnClick", cycle, [[
+  local u = control:RunAttribute("switch", button)
+  if u then
+    self:SetAttribute("type", "target")
+    self:SetAttribute("unit", u)
+  else
+    self:SetAttribute("type", nil)
+  end
 ]])
 
 -- PACK: stack the shown pet rows under member 5, in member order, no gaps, and point PTM6-10 at
@@ -63,4 +97,4 @@ cycle:SetAttribute("pack", [[
 ]])
 
 -- exports
-ns.cycle, ns.buttons = cycle, buttons
+ns.cycle, ns.buttons, ns.switch = cycle, buttons, switch

@@ -8,7 +8,8 @@ Forever only; other WoW versions don't load it yet.
 ## How it works
 
 - **Group keys** step through raid groups 1-8 (forward and back). The group you're on shows in a small
-  box, or in the addon's own raid frames, or as a marker on Grid2.
+  box, or in the addon's own raid frames, or as a marker on Grid2. If you targeted party 2 with the
+  target macros, switching groups targets party 2 of the new group.
 - **Target macros** `/click PTM1` .. `/click PTM5` always target members 1-5 of the group you're on, so
   party-style binds work in any raid. `/click PTM6` .. `PTM10` target their pets.
 - Or skip the keys: the rows are real unit buttons, so clicking, `@mouseover` macros and Clique work on them.

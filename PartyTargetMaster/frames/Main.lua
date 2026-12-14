@@ -120,8 +120,14 @@ function ns.Show()
   drawing = false
   if not ok then Report(e) end
 end
-cycle:HookScript("OnAttributeChanged", function(_, name)
-  if name == "group" then ns.Show() end -- the target (and its outline) stays when groups change
+cycle:HookScript("OnAttributeChanged", function(_, name, value)
+  if name ~= "group" then return end
+  -- TEST: the picked party number follows to the new group, like the real target does (SWITCH)
+  if S.testing and S.picked and value and S.pickedG ~= value then
+    local fake = names[value] and names[value][S.picked]
+    if fake then S.pickedG = value end
+  end
+  ns.Show()
 end)
 
 -- Countdown numbers on HoT icons. exp > 0: the aura's expiration time.
@@ -278,8 +284,8 @@ local function RefreshInner()
   cycle:SetAttribute("group", cur)
   -- the group keys first: nothing after this may leave you stuck on one group
   ClearOverrideBindings(cycle)
-  SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMNext", "LeftButton")
-  SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMNext", "RightButton")
+  SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMSwitch", "LeftButton") -- switch, keeping the party number targeted
+  SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMSwitch", "RightButton")
   -- pet rows: a real pet shows/hides itself (unit watch); TEST shows sample pets by hand.
   -- Guarded: a pet problem reports itself and never stops the rest of the refresh.
   local ok, e = pcall(function()
