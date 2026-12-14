@@ -26,7 +26,7 @@ the app that owns that job. No grand scheme, just clear homes, so the addon can 
 
 | App | Owns |
 |---|---|
-| `core/` | settings accessors, presets, colors, shared state (`ns.S`), saved positions |
+| `core/` | settings accessors, **every default (`ns.core.DEFAULTS`: change defaults there only)**, presets, colors, shared state (`ns.S`), saved positions |
 | `styles/` | how the target marker and the heal forecast look: registries, style files, glow twins, the Designer window |
 | `auras/` | spell lists, buff/debuff reading, dispel kinds, the game's aura containers, HoT amounts |
 | `frames/` | what's on screen: secure buttons, rows, box, raid frames, pointer marker, main draw loop |

@@ -31,7 +31,7 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("box corner", ns.EnsurePos, box, "pos") -- before the scale/size change
-    Do("scale", box.SetScale, box, PTM_DB and PTM_DB.scale or ns.DEFAULTS.scale)
+    Do("scale", box.SetScale, box, PTM_DB and PTM_DB.scale or ns.core.DEFAULTS.scale)
     Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
     Do("box spot", ns.PlacePos, box, PTM_DB and PTM_DB.pos) -- keeps its top-right corner across size changes
     for i, row in ipairs(rows) do

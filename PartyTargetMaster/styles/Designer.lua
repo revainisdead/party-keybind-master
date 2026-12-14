@@ -55,7 +55,7 @@ local onLabel = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 onLabel:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -11)
 onLabel:SetText("Pointer on:")
 local onTiles = {}
-for i, o in ipairs({ { look = nil, label = "PARTY", tip = "The pointer marks the group you're on; your target gets the gold box." },
+for i, o in ipairs({ { look = "party", label = "PARTY", tip = "The pointer marks the group you're on; your target gets the gold box." },
   { look = "current", label = "MEMBER", tip = "The pointer marks your target's row; the group gets the gold box." } }) do
   local b = CreateFrame("Button", nil, win)
   b:SetSize(80, 20)

@@ -1,7 +1,7 @@
 -- Party Target Master: Events (part of the addon; files share the "ns" table)
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
-local DEFAULTS, GAME_TESTED, GameLabel, box, DISPEL_ORDER = ns.DEFAULTS, ns.GAME_TESTED, ns.GameLabel, ns.box, ns.DISPEL_ORDER
+local DEFAULTS, GAME_TESTED, GameLabel, box, DISPEL_ORDER = ns.core.DEFAULTS, ns.GAME_TESTED, ns.GameLabel, ns.box, ns.DISPEL_ORDER
 local ApplyLayout, ResetBlockedPasses, Refresh, ui, UpdateUI, SetUnlocked = ns.ApplyLayout, ns.ResetBlockedPasses, ns.Refresh, ns.ui, ns.UpdateUI, ns.SetUnlocked
 local StopWaiting = ns.StopWaiting
 
@@ -88,16 +88,16 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.up = PTM_DB.up or DEFAULTS.up
   PTM_DB.down = PTM_DB.down or DEFAULTS.down
   PTM_DB.scale = PTM_DB.scale or DEFAULTS.scale
-  PTM_DB.show = PTM_DB.show or "raid"
+  PTM_DB.show = ns.ShowMode()
   PTM_DB.raidPos = nil -- the raid frames now share the box's spot (PTM_DB.pos)
   PTM_DB.raidPerRow, PTM_DB.raidLayout = ns.RaidPerRow(), nil -- groups per row replaced vertical/horizontal
   PTM_DB.detail, PTM_DB.forecast, PTM_DB.priorityBuffs = nil, nil, nil -- now in PTM_DB.parts (pre-release: no migration)
   if type(PTM_DB.parts) ~= "table" then
     PTM_DB.parts = {}
-    for k, v in pairs(ns.DETAIL_PRESETS[3].parts) do PTM_DB.parts[k] = v end -- HEALER
+    for k, v in pairs(ns.core.DefaultPreset().parts) do PTM_DB.parts[k] = v end
   end
-  -- a switch added later starts the way your preset has it (else HEALER's), so the preset still matches
-  local from = ns.DETAIL_PRESETS[3]
+  -- a switch added later starts the way your preset has it (else the default preset's), so the preset still matches
+  local from = ns.core.DefaultPreset()
   for _, p in ipairs(ns.DETAIL_PRESETS) do
     local same = true
     for _, k in ipairs(ns.DETAIL_PARTS) do
@@ -113,8 +113,8 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.colors = PTM_DB.colors or {}
   ns.ApplyColors()
   PTM_DB.pointerStyle = nil -- replaced by pointerMark (pre-release: no migration)
-  PTM_DB.pointerMark = PTM_DB.pointerMark == "arrow" and "arrow" or "box"
-  PTM_DB.targetSide = PTM_DB.targetSide == "left" and "left" or "right"
+  PTM_DB.pointerMark = ns.core.Choice("pointerMark", "box", "arrow")
+  PTM_DB.targetSide = ns.styles.Side()
   PTM_DB.blizzHide = ns.BlizzHide()
   -- dispels are picked per class: a priest gets priest kinds, the druid keeps druid kinds.
   -- First time on a class: what that class can remove (or everything if it can't remove any).
@@ -156,7 +156,7 @@ icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 icon:RegisterForDrag("LeftButton")
 -- Sits on the map's edge at a saved angle; drag it around the edge like other addons' buttons
 local function PlaceIcon()
-  local a = math.rad(PTM_DB and tonumber(PTM_DB.minimapAngle) or 115) -- default: upper left, above the column of other addons' buttons
+  local a = math.rad(PTM_DB and tonumber(PTM_DB.minimapAngle) or DEFAULTS.minimapAngle)
   local r = Minimap:GetWidth() / 2 + 10
   icon:ClearAllPoints()
   icon:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)

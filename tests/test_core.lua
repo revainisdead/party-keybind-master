@@ -188,7 +188,33 @@ H.test("saved as the top-right corner in screen units, placed back the same", fu
   ns.PlacePos(f, pos)
   H.eq(at[1], "TOPRIGHT"); H.eq(at[2], "BOTTOMLEFT"); H.eq(at[3], 100); H.eq(at[4], 50)
 end)
-H.test("SIZE starts at 150%", function() H.eq(H.Load(nil).DEFAULTS.scale, 1.5) end)
+H.test("SIZE starts at 150%", function() H.eq(H.Load(nil).core.DEFAULTS.scale, 1.5) end)
+H.test("DEFAULTS: every setting's starting value, in one table", function()
+  local D = H.Load(nil).core.DEFAULTS
+  local want = { up = "`", down = "SHIFT-`", show = "raid", preset = "healer", scale = 1.5, width = 0,
+    raidPerRow = 8, blizzHide = "both", hpStyle = "pct", maxHots = 3, timerStyle = "numbers", ccTimer = "swipe",
+    look = "party", groupSide = "bottom", targetSide = "right", pointerMark = "box",
+    targetStyle = "arrow", hotStyle = "stripes", castStyle = "stripes", minimapAngle = 115 }
+  for k, v in pairs(want) do H.eq(D[k], v, k) end
+  for k in pairs(D) do H.ok(want[k] ~= nil or k == "posFromCenter", "pinned: " .. k) end
+  H.eq(D.posFromCenter[1], -134); H.eq(D.posFromCenter[2], 34)
+end)
+H.test("DEFAULTS: unset or junk settings read their default", function()
+  local ns = H.Load(nil)
+  H.eq(ns.ShowMode(), "raid"); H.eq(ns.HpTextMode(), "pct"); H.eq(ns.HotsMax(), 3); H.eq(ns.TimerStyle(), "numbers")
+  H.eq(ns.RaidPerRow(), 8); H.eq(ns.BlizzHide(), "both"); H.eq(ns.Redesign(), true)
+  H.eq(ns.styles.Side(), "right"); H.eq(ns.styles.GroupSide(), "below"); H.eq(ns.styles.Current().key, "arrow")
+  H.eq(ns.core.DefaultPreset().key, "healer")
+  ns = H.Load({ show = "junk", hpStyle = 7, maxHots = "x", timerStyle = "?", raidPerRow = "y", blizzHide = 1,
+    look = "?", targetSide = "up", groupSide = "left", targetStyle = "nope" })
+  H.eq(ns.ShowMode(), "raid"); H.eq(ns.HpTextMode(), "pct"); H.eq(ns.HotsMax(), 3); H.eq(ns.TimerStyle(), "numbers")
+  H.eq(ns.RaidPerRow(), 8); H.eq(ns.BlizzHide(), "both"); H.eq(ns.Redesign(), true)
+  H.eq(ns.styles.Side(), "right"); H.eq(ns.styles.GroupSide(), "below"); H.eq(ns.styles.Current().key, "arrow")
+  ns = H.Load({ show = "box", look = "current", targetSide = "left", groupSide = "top", raidPerRow = 3 })
+  H.eq(ns.ShowMode(), "box"); H.eq(ns.Redesign(), false); H.eq(ns.styles.Side(), "left")
+  H.eq(ns.styles.GroupSide(), "above"); H.eq(ns.RaidPerRow(), 3)
+  H.eq(H.Load({ look = "party" }).Redesign(), true)
+end)
 
 H.group("core: every class")
 H.test("first dispel kinds per class (what each class can remove; everything if none)", function()

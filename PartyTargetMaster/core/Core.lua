@@ -3,7 +3,47 @@ local _, ns = ...
 local S = {} -- shared state, changed by several files: TEST mode, picks, container status, ...
 ns.S = S
 
-local DEFAULTS = { up = "`", down = "SHIFT-`", scale = 1.5 } -- scale: SIZE 150%
+-- ===== DEFAULTS: every setting's starting value, in one place =====
+-- A setting that isn't saved in PTM_DB (or isn't a valid value) uses its value here. To change a default,
+-- change it here only; tests/test_core.lua pins this table. Two kinds of default have their own tables:
+-- the PRESETS switches (DETAIL_PRESETS, picked by `preset` below) and the colors (COLOR_SLOTS).
+local DEFAULTS = {
+  -- keys (cycle groups up / down)
+  up = "`", down = "SHIFT-`",
+  -- WHAT YOU SEE: raid / box / pointer (GRID2) / both
+  show = "raid",
+  -- PRESETS: the switches you start with (a DETAIL_PRESETS key: clean / tank / healer / full)
+  preset = "healer",
+  -- SIZE and BOX WIDTH (extra px on each row; "grid" = Grid2-sized cells)
+  scale = 1.5, width = 0,
+  -- where the frames start: their top-right corner, in screen units from the screen's center
+  posFromCenter = { -134, 34 },
+  -- GROUPS PER ROW (RAID): 1 = stacked .. 8 = one long row
+  raidPerRow = 8,
+  -- BLIZZARD FRAMES: hide the game's own both / party / keep
+  blizzHide = "both",
+  -- OPTIONS: health text pct / num; HoT icons per row; HoT timer numbers / swipe; CC timer swipe / numbers
+  hpStyle = "pct", maxHots = 3, timerStyle = "numbers", ccTimer = "swipe",
+  -- TARGET ARROW: who gets the pointer: party (party POINTER + member BOX) or current (party BOX + member POINTER)
+  look = "party",
+  -- TARGET ARROW > Side: the party pointer's side (top / bottom), the member pointer's side (left / right)
+  groupSide = "bottom", targetSide = "right",
+  -- GRID2 / BOTH: how Grid2's frames are marked: box / arrow
+  pointerMark = "box",
+  -- Designer: the pointer style; heal forecast styles for your HoTs and for heals being cast
+  targetStyle = "arrow", hotStyle = "stripes", castStyle = "stripes",
+  -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
+  minimapAngle = 115,
+}
+-- A saved choice if it's one of the allowed values, else its default
+local function Choice(key, ...)
+  local v = PTM_DB and PTM_DB[key]
+  for i = 1, select("#", ...) do if v == select(i, ...) then return v end end
+  return DEFAULTS[key]
+end
+-- A saved number, else its default
+local function Num(key) return PTM_DB and tonumber(PTM_DB[key]) or DEFAULTS[key] end
+ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num }
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr
@@ -59,8 +99,8 @@ end
 local MINI_W = 126
 local WIDTHS = { "grid", 0, 30, 60, 90, 120 } -- "BOX WIDTH" steps: GRID cells, or extra pixels for the bar / names
 -- GRID: the smallest step. Each member is a near-square cell (Grid-style), every feature rearranged inside.
-local function GridMode() return PTM_DB and PTM_DB.width == "grid" or false end
-local function Extra() local w = PTM_DB and PTM_DB.width; return type(w) == "number" and w or 0 end
+local function GridMode() return (PTM_DB and PTM_DB.width or DEFAULTS.width) == "grid" end
+local function Extra() local w = PTM_DB and PTM_DB.width or DEFAULTS.width; return type(w) == "number" and w or 0 end
 local GRID_W, GRID_H = 56, 36
 local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end -- one member's cell / row
 local function CellH() return GridMode() and GRID_H or (ns.CcOn and ns.CcOn() and 24 or 20) end -- crowd control on: a bit taller
@@ -139,7 +179,12 @@ local DETAIL_PRESETS = {
   { key = "full", label = "FULL", tip = "Like Healer, plus HoTs and shields from other healers, and pets.",
     parts = { threat = true, mana = true, roles = true, cc = true, dispel = true, forecast = true, hots = true, bigDef = true, lowHp = true, hpText = true, pets = true, hotsFrom = "all" } },
 }
-local function Parts() return PTM_DB and PTM_DB.parts or DETAIL_PRESETS[3].parts end
+local function DefaultPreset()
+  for _, p in ipairs(DETAIL_PRESETS) do if p.key == DEFAULTS.preset then return p end end
+  return DETAIL_PRESETS[1]
+end
+ns.core.DefaultPreset = DefaultPreset
+local function Parts() return PTM_DB and PTM_DB.parts or DefaultPreset().parts end
 local function Part(k) return Parts()[k] end
 local function ThreatOn() return Part("threat") == true end
 local function ManaOn() return Part("mana") == true end
@@ -160,9 +205,9 @@ local function PetUnit(u)
   if n then return "raidpet" .. n end
 end
 -- multi-choice options (OPTIONS section): health text style, whose HoTs, how many icons
-local function HpTextMode() if not Part("hpText") then return "off" end return PTM_DB and PTM_DB.hpStyle == "num" and "num" or "pct" end
+local function HpTextMode() if not Part("hpText") then return "off" end return Choice("hpStyle", "pct", "num") end
 local function HotsMode() if not Part("hots") then return "off" end return Part("hotsFrom") == "all" and "all" or "mine" end
-local function HotsMax() local n = PTM_DB and tonumber(PTM_DB.maxHots) or 3; return math.max(1, math.min(MAX_ICON, n)) end
+local function HotsMax() return math.max(1, math.min(MAX_ICON, Num("maxHots"))) end
 local function AnyDetail() -- anything besides name and health (the color key shows then)
   for _, k in ipairs(DETAIL_PARTS) do if k ~= "hotsFrom" and Part(k) then return true end end
   return false
@@ -178,9 +223,9 @@ local function MatchingPreset() -- the preset whose parts are exactly the curren
     if same then return p end
   end
 end
-local function TimerStyle() return PTM_DB and PTM_DB.timerStyle == "swipe" and "swipe" or "numbers" end
--- CC TIMER: the clock swipe over the CC strip (default), or a number in a small box at its left end
-local function CcTimerStyle() return PTM_DB and PTM_DB.ccTimer == "numbers" and "numbers" or "swipe" end
+local function TimerStyle() return Choice("timerStyle", "numbers", "swipe") end
+-- CC TIMER: the clock swipe over the CC strip, or a number in a small box at its left end
+local function CcTimerStyle() return Choice("ccTimer", "swipe", "numbers") end
 local CC_NUM_W = 11 -- width of that number box
 -- Saved spots for the box and the raid frames: the TOP-RIGHT corner, in screen units, so changing
 -- SIZE, BOX WIDTH or GRID grows the frame away from that corner instead of moving it around.
@@ -205,11 +250,10 @@ end
 -- so the change grows from that corner instead of moving the frame (it moved once, or on every SIZE step).
 -- Where the frames start (no saved spot yet): top-right corner a little left of and above the screen's
 -- center, so the group sits left of your character. Measured from the author's own setup (1080p).
-local DEFAULT_FROM_CENTER = { -134, 34 } -- screen units from the screen's center
 local function DefaultPos()
   local s = UIParent:GetEffectiveScale()
   local cx, cy = UIParent:GetWidth() * s / 2, UIParent:GetHeight() * s / 2
-  return { "TOPRIGHT", "BOTTOMLEFT", cx + DEFAULT_FROM_CENTER[1], cy + DEFAULT_FROM_CENTER[2], "screen" }
+  return { "TOPRIGHT", "BOTTOMLEFT", cx + DEFAULTS.posFromCenter[1], cy + DEFAULTS.posFromCenter[2], "screen" }
 end
 local function EnsurePos(frame, key)
   if not PTM_DB then return end
@@ -238,9 +282,8 @@ function ns.Timed(name, f, ...)
   if ms > p.max then p.max = ms end
   return a, b
 end
--- WHAT YOU SEE: raid (default) / box / pointer (GRID2) / both
-local SHOW_MODES = { raid = true, box = true, pointer = true, both = true }
-local function ShowMode() local v = PTM_DB and PTM_DB.show; return SHOW_MODES[v] and v or "raid" end
+-- WHAT YOU SEE: raid / box / pointer (GRID2) / both
+local function ShowMode() return Choice("show", "raid", "box", "pointer", "both") end
 local function ShowBox() local m = ShowMode(); return m == "box" or m == "both" end
 local function RaidOn() return ShowMode() == "raid" end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
@@ -249,22 +292,20 @@ local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid"
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 -- TARGET ARROW > Party / Member: by default the party (selected group) gets the Designer's pointer and your
 -- target the gold box on its row's edge; PTM_DB.look = "current" swaps them (docs/PLAN-redesign.md)
-local function Redesign() return not (PTM_DB and PTM_DB.look == "current") end -- default: party POINTER, member BOX
-local function MarkStyle() return PTM_DB and PTM_DB.pointerMark == "arrow" and "arrow" or "box" end
+local function Redesign() return Choice("look", "party", "current") == "party" end -- party POINTER, member BOX
+local function MarkStyle() return Choice("pointerMark", "box", "arrow") end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side in order
 -- (1, 2, 3... left to right), this many per row, then the next row (1 = stacked, 8 = one long row);
 -- the last group in use sits in the top-right corner
-local function RaidPerRow() local n = PTM_DB and tonumber(PTM_DB.raidPerRow) or 8; return math.max(1, math.min(8, math.floor(n))) end
--- BLIZZARD FRAMES: hide the game's own frames while ours show. both (default) / party / keep
-local function BlizzHide()
-  local v = PTM_DB and PTM_DB.blizzHide
-  return (v == "party" or v == "keep") and v or "both"
-end
+local function RaidPerRow() return math.max(1, math.min(8, math.floor(Num("raidPerRow")))) end
+-- BLIZZARD FRAMES: hide the game's own frames while ours show. both / party / keep
+local function BlizzHide() return Choice("blizzHide", "both", "party", "keep") end
 ns.BlizzHide = BlizzHide
 
 
 local function PointerStyle()
-  if PTM_DB and (PTM_DB.show == "pointer" or PTM_DB.show == "both") then return MarkStyle() end
+  local m = ShowMode()
+  if m == "pointer" or m == "both" then return MarkStyle() end
   return "off"
 end
 local names = {}
@@ -280,7 +321,7 @@ end
 
 -- exports
 ns.errors = errors
-ns.DEFAULTS, ns.Report, ns.GAME, ns.GAME_BUILD = DEFAULTS, Report, GAME, GAME_BUILD
+ns.Report, ns.GAME, ns.GAME_BUILD = Report, GAME, GAME_BUILD
 ns.GAME_TESTED, ns.GameLabel, ns.MINI_W, ns.WIDTHS = GAME_TESTED, GameLabel, MINI_W, WIDTHS
 ns.Extra, ns.NAME_W, ns.DISPEL, ns.DISPEL_ORDER = Extra, NAME_W, DISPEL, DISPEL_ORDER
 ns.GridMode, ns.CellW, ns.CellH = GridMode, CellW, CellH

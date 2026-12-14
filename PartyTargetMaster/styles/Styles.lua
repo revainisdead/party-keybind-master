@@ -21,11 +21,11 @@ function styles.Register(st)
   list[#list + 1] = st
   byKey[st.key] = st
 end
-function styles.Current() return byKey[PTM_DB and PTM_DB.targetStyle or "arrow"] or list[1] end
+function styles.Current() return byKey[PTM_DB and PTM_DB.targetStyle] or byKey[ns.core.DEFAULTS.targetStyle] or list[1] end
 -- TARGET ARROW: which side of the row the target marker sits on (default right)
-function styles.Side() return PTM_DB and PTM_DB.targetSide == "left" and "left" or "right" end
+function styles.Side() return ns.core.Choice("targetSide", "left", "right") end
 -- TARGET ARROW > Side while the party gets the pointer: over or under the group (default under)
-function styles.GroupSide() return PTM_DB and PTM_DB.groupSide == "top" and "above" or "below" end
+function styles.GroupSide() return ns.core.Choice("groupSide", "top", "bottom") == "top" and "above" or "below" end
 
 -- built in: the big arrow (shaft + head, dark outline)
 styles.Register({ key = "arrow", name = "Arrow", desc = "Big arrow, pointing at the row.",
@@ -187,10 +187,9 @@ function styles.RegisterHeal(st)
   heals[#heals + 1] = st
   healByKey[st.key] = st
 end
-local HEAL_DEFAULT = { hot = "stripes", cast = "stripes" }
 function styles.Heal(part)
   local key = PTM_DB and PTM_DB[part .. "Style"]
-  return healByKey[key] or healByKey[HEAL_DEFAULT[part]] or heals[1]
+  return healByKey[key] or healByKey[ns.core.DEFAULTS[part .. "Style"]] or heals[1]
 end
 function styles.PaintHeal(tex, part, c, st)
   st = st or styles.Heal(part)
