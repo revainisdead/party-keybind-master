@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Disease is light orange now (was a sickly yellow).
+- Color key: "Gold box" and "Green pointer" lines for whichever target (party or member) has each; the box
+  color can be changed now too. The Designer has a "Pointer color" swatch: the same color as the key's.
 - Thicker boxes on the bar: your target's gold box and the dispel box inside it are 2px lines now, easier to
   read at a glance.
 - Low health glow: a soft red glow in the thin space just above and below the bar, no line around it

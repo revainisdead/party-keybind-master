@@ -385,7 +385,8 @@ do
       ns.styles.Shape(gPointer, ns.styles.Current(), math.min(CellH(), 28), ns.TARGET_COLOR, ns.styles.GroupSide(), gArea)
       gPointer:Show()
     else
-      for _, e in ipairs(rEdges) do e:SetShown(style == "box") end
+      local bc = ns.BOX_COLOR -- color key "box"
+      for _, e in ipairs(rEdges) do e:SetColorTexture(bc[1], bc[2], bc[3], 1); e:SetShown(style == "box") end
       rArrow:SetSize(14, 14)
       rArrow:SetRotation(-math.pi / 2)
       rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)

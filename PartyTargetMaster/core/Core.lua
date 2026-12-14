@@ -66,7 +66,7 @@ local function CellW() return GridMode() and GRID_W or MINI_W - 4 + Extra() end 
 local function CellH() return GridMode() and GRID_H or (ns.CcOn and ns.CcOn() and 24 or 20) end -- crowd control on: a bit taller
 local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column right after it
 -- Per row: threat strip, health bar (name on the left, HoT icons on the right), dispel square at the end
-local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 0.78, 0.74, 0.12 }, Poison = { 0.1, 0.6, 0.1 } }
+local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 1, 0.65, 0.35 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
 
 -- What each class can remove; used for the "MY CLASS" dispel preset
@@ -102,11 +102,12 @@ local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast: heals being cast (mint
 local HOT_FC_COLOR = { 0.4, 0.75, 1 } -- heal forecast: your HoTs still to tick (sky blue: not as sure as a cast)
 local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
 local PET_COLOR = { 0.3, 0.8, 0.3 } -- pets' health bars (raid-style frames: green)
+local BOX_COLOR = { 1, 0.82, 0 } -- the gold box on whichever target has the box (party or member)
 local RANGE_COLOR = { 0.45, 0.45, 0.45 } -- out of range (40 yd): the health fill goes this gray
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
 -- so everything that draws with them picks the new color up; PTM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
-  target = TARGET_COLOR, forecast = FORECAST_COLOR, hotForecast = HOT_FC_COLOR, danger = DANGER_COLOR, pet = PET_COLOR, range = RANGE_COLOR,
+  target = TARGET_COLOR, forecast = FORECAST_COLOR, hotForecast = HOT_FC_COLOR, danger = DANGER_COLOR, pet = PET_COLOR, range = RANGE_COLOR, box = BOX_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
   curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
 }
@@ -288,7 +289,7 @@ ns.TIMER_SIZE, ns.DOT_ROOM, ns.THREAT, ns.ThreatPctColor = TIMER_SIZE, DOT_ROOM,
 ns.OFF, ns.HotsMode = OFF, HotsMode
 ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode
 ns.PetsOn, ns.PetUnit, ns.PET_COLOR = PetsOn, PetUnit, PET_COLOR
-ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors
+ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors, ns.BOX_COLOR = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors, BOX_COLOR
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
 ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.ShowMode = HotsMax, ForecastOn, TimerStyle, ShowBox, ShowMode

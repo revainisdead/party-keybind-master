@@ -820,7 +820,8 @@ function Row:Draw(unit, fake, pickSel, seed)
       if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
     end
     for _, t in ipairs(self.threatBox) do -- (the textures keep their old name: they were the threat box)
-      t:SetVertexColor(1, 0.82, 0, 1) -- gold, the same as the selected-group box
+      local bc = ns.BOX_COLOR -- color key "box" (gold), the same as the selected-group box
+      t:SetVertexColor(bc[1], bc[2], bc[3], 1)
       t:SetShown(tbox)
     end
     -- health number: the game prints it (it may be hidden from us)

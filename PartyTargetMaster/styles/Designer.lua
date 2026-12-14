@@ -27,6 +27,28 @@ local head = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 head:SetPoint("TOPLEFT", 14, -34)
 head:SetText("TARGET MARKER")
 
+-- Pointer color: the same saved color as the color key's "pointer" line (either one changes it)
+local colorBtn = CreateFrame("Button", nil, win)
+colorBtn:SetSize(110, 18)
+colorBtn:SetPoint("TOPRIGHT", win, "TOPRIGHT", -14, -31)
+local colorSw = colorBtn:CreateTexture(nil, "ARTWORK")
+colorSw:SetSize(14, 14)
+colorSw:SetPoint("RIGHT", 0, 0)
+local colorTx = colorBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+colorTx:SetPoint("RIGHT", colorSw, "LEFT", -5, 0)
+colorTx:SetText("Pointer color")
+local colorHl = colorBtn:CreateTexture(nil, "HIGHLIGHT")
+colorHl:SetAllPoints()
+colorHl:SetColorTexture(1, 1, 1, 0.1)
+colorBtn:SetScript("OnClick", function(self) if ns.PickColor then ns.PickColor("target", "Pointer", self) end end)
+colorBtn:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  GameTooltip:SetText("Pointer color")
+  GameTooltip:AddLine("The same color as the COLOR KEY's pointer line: change it here or there.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+colorBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 -- Dropdown: a button showing the current style; click opens the list below it
 local pick = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
 pick:SetSize(W - 28, 22)
@@ -73,7 +95,7 @@ end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 note:SetPoint("BOTTOMLEFT", 14, 12)
-note:SetText("Colors: click them in the COLOR KEY.")
+note:SetText("Other colors: click them in the COLOR KEY.")
 
 -- HEAL FORECAST: a style for each part of the healing after the health (ns.styles.heals)
 local healHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -135,6 +157,8 @@ local buttons = {}
 local function Update()
   local st = ns.styles.Current()
   pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.styles.list .. " styles)|r")
+  local tc = ns.TARGET_COLOR
+  colorSw:SetColorTexture(tc[1], tc[2], tc[3], 1)
   desc:SetText(st.desc or "")
   for _, b in ipairs(buttons) do b.check:SetShown(b.key == st.key) end
   UpdateHeals()

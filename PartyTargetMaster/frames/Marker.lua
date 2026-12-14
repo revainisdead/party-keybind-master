@@ -59,7 +59,8 @@ local function UpdateMarker()
   marker:ClearAllPoints()
   marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 3, b - 3)
   marker:SetSize(r - l + 6, t - b + 6)
-  for _, e in ipairs(edges) do e:SetShown(mode == "box") end
+  local bc = ns.BOX_COLOR -- color key "box"
+  for _, e in ipairs(edges) do e:SetColorTexture(bc[1], bc[2], bc[3], 1); e:SetShown(mode == "box") end
   -- arrow: small, in the gap just right of this group, pointing left at it
   arrow:ClearAllPoints()
   arrow:SetRotation(-math.pi / 2)

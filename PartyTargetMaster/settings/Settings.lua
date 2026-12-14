@@ -910,7 +910,8 @@ ltitle:SetText("COLOR KEY")
 local SLOTS = ns.COLOR_SLOTS
 local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Selected" },
-  { slot = "target", t = "Green arrow = targeted" },
+  { slot = "box", t = "Gold box: party or member target" },
+  { slot = "target", t = "Green pointer: party or member target" },
   { slot = "danger", t = "Red glow above and below = under 25% health" },
   { slot = "pet", t = "Green bars under the group = pets" },
   { slot = "range", t = "Gray, faded row = out of range (40 yd)" },
@@ -926,7 +927,7 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { head = "Dot + inner box: something to dispel" },
   { slot = "curse", t = "Purple: Curse" },
   { slot = "magic", t = "Blue: Magic" },
-  { slot = "disease", t = "Sickly yellow: Disease" },
+  { slot = "disease", t = "Light orange: Disease" },
   { slot = "poison", t = "Green: Poison" },
   { head = "Faded spell icon behind the name" },
   { c = { 0.6, 0.6, 0.6 }, t = "Crowd control: stun, fear, sheep..." },
@@ -940,8 +941,11 @@ local PALETTE = {
   { 0.2, 0.8, 1 }, { 0.2, 0.5, 1 }, { 0.2, 0.3, 1 }, { 0.6, 0.4, 1 }, { 0.7, 0.3, 1 }, { 1, 0.4, 0.8 },
   { 1, 0.2, 0.6 }, { 0.8, 0.45, 0.1 }, { 0.6, 0.4, 0.2 }, { 1, 1, 1 }, { 0.5, 0.5, 0.5 }, { 0.25, 0.25, 0.25 },
 }
-local palette = CreateFrame("Frame", nil, legend)
+-- one picker for every color slot, opened from the color key or the Designer (ns.PickColor): the same
+-- saved color either way
+local palette = CreateFrame("Frame", nil, UIParent)
 palette:SetFrameStrata("FULLSCREEN_DIALOG")
+palette:SetClampedToScreen(true)
 palette:SetSize(6 * 20 + 10, 4 * 20 + 28)
 palette:EnableMouse(true)
 palette:Hide()
@@ -967,9 +971,21 @@ do
       palette:Hide()
       ns.ApplyColors()
       ns.Changed()
+      local w = ns.styles.window -- the Designer shows the pointer color too
+      if w and w:IsShown() and w.Update then w.Update() end
     end)
   end
 end
+-- open the picker for a color slot next to a frame (click again: close)
+function ns.PickColor(slot, label, anchor)
+  if palette:IsShown() and palette.slot == slot then return palette:Hide() end
+  palette.slot = slot
+  palette.title:SetText(label)
+  palette:ClearAllPoints()
+  palette:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 4)
+  palette:Show()
+end
+legend:HookScript("OnHide", function() if palette:GetParent() == UIParent and not (ns.styles.window and ns.styles.window:IsShown()) then palette:Hide() end end)
 local keySwatches = {}
 local ly = -40
 do
@@ -1000,14 +1016,7 @@ for _, e in ipairs(KEY) do
       local hl = b:CreateTexture(nil, "HIGHLIGHT")
       hl:SetAllPoints()
       hl:SetColorTexture(1, 1, 1, 0.08)
-      b:SetScript("OnClick", function()
-        if palette:IsShown() and palette.slot == e.slot then return palette:Hide() end
-        palette.slot = e.slot
-        palette.title:SetText(e.t:gsub(":.*", ""))
-        palette:ClearAllPoints()
-        palette:SetPoint("TOPLEFT", b, "TOPRIGHT", 6, 4)
-        palette:Show()
-      end)
+      b:SetScript("OnClick", function() ns.PickColor(e.slot, (e.t:gsub(":.*", "")), b) end)
     end
   end
   ly = ly - 16

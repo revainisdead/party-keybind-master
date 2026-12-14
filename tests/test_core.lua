@@ -228,3 +228,15 @@ H.test("Timed passes results through and keeps count / max / last per job", func
   local p = ns.perf.job
   H.eq(p.n, 2); H.eq(p.max, 5); H.eq(p.last, 1); H.eq(p.total, 6)
 end)
+
+H.group("core: colors")
+H.test("Disease is light orange; the box is gold; one pointer color slot shared by key and Designer", function()
+  local ns = H.Load({})
+  local d = ns.COLOR_SLOTS.disease
+  H.eq(d[1], 1); H.ok(d[2] > 0.5 and d[2] < 0.8 and d[3] < d[2], "light orange")
+  H.eq(ns.COLOR_SLOTS.box, ns.BOX_COLOR); H.eq(ns.BOX_COLOR[1], 1); H.eq(ns.BOX_COLOR[2], 0.82)
+  H.eq(ns.COLOR_SLOTS.target, ns.TARGET_COLOR)
+  local ns2 = H.Load({ colors = { target = { 0.1, 0.2, 0.3 } } })
+  ns2.ApplyColors()
+  H.eq(ns2.TARGET_COLOR[1], 0.1, "a picked pointer color reaches the one table everything draws with")
+end)
