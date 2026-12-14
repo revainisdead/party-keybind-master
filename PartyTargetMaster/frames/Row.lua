@@ -400,11 +400,14 @@ function Row:UpdateRange()
     local a = v and 1 or RANGE_FADE
     for _, f in pairs(parts) do f:SetAlpha(a) end
     self.rangeShade:SetShown(not v)
+    if v then self.name:SetTextColor(1, 1, 1) else self.name:SetTextColor(0.6, 0.6, 0.6) end -- name: gray too, not white
   else -- hidden in combat: the game picks the alpha
     self.rangeShade:Show()
     for _, f in pairs(parts) do
       if f.SetAlphaFromBoolean then pcall(f.SetAlphaFromBoolean, f, v, 1, RANGE_FADE) else f:SetAlpha(1) end
     end
+    self.name:SetTextColor(1, 1, 1)
+    if self.name.SetAlphaFromBoolean then pcall(self.name.SetAlphaFromBoolean, self.name, v, 1, 0.6) end
     if self.rangeShade.SetAlphaFromBoolean then pcall(self.rangeShade.SetAlphaFromBoolean, self.rangeShade, v, 0, 1)
     else self.rangeShade:Hide() end
   end
