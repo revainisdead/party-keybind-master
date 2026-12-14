@@ -84,6 +84,7 @@ function Row.New(slot)
   fcClip:SetAllPoints(bar)
   fcClip:SetClipsChildren(true) -- overhealing stops at the bar's end
   fcClip:SetFrameLevel(slot:GetFrameLevel() + 1)
+  row.fcClip = fcClip
   bar:SetFrameLevel(slot:GetFrameLevel() + 2)
   local cc = CreateFrame("Frame", nil, bar) -- a strip through the middle of the name area (width in Layout)
   cc:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0) -- flush with the bar bottom (re-placed by Layout)
@@ -144,6 +145,11 @@ function Row.New(slot)
   name:SetShadowOffset(1, -1)
   name:SetShadowColor(0, 0, 0, 1)
   row.bar, row.name = bar, name
+  -- out of range (40 yd): the health fill turns gray (Row:UpdateRange); sits on the fill, under name and icons
+  local rangeShade = bar:CreateTexture(nil, "ARTWORK", nil, 7)
+  rangeShade:SetAllPoints(bar:GetStatusBarTexture())
+  rangeShade:Hide()
+  row.rangeShade = rangeShade
   -- Heal forecast, after current health: first the game's incoming heals being cast (may be hidden, the
   -- bar draws it), then YOUR HoTs' remaining healing (our own math). Each part has its own color and Designer style.
   local hf = CreateFrame("StatusBar", nil, fcClip)
@@ -340,6 +346,68 @@ function Row:ShapeTarget(H, color)
   ring.dim:SetToAlpha(st.pulse or 1)
   ring.nudge:SetOffset(sx * (st.nudge or 0), 0)
   if ring:IsShown() and ns.styles.Moving() then ring.alive:Play() end
+end
+
+-- ===== Range: can you reach this member (40 yd: heals, most helpful spells)? =====
+-- Public API of the frames app: ns.frames.InRange(unit) -> true / false, or a hidden value (combat):
+-- never test that in Lua, hand it to the game (SetAlphaFromBoolean). Order:
+--   1. UnitInRange: the game's own raid-frame check (~40 yd), when it could check
+--   2. your class's main heal (IsSpellInRange), e.g. pets or members it can't check
+--   3. visible (~100 yd) = in range, not visible = out
+ns.frames = ns.frames or {}
+local RANGE_SPELL = { DRUID = 5185, PRIEST = 2050, PALADIN = 635, SHAMAN = 331 } -- Healing Touch, Lesser Heal, Holy Light, Healing Wave
+local function SpellRange(unit)
+  local id = RANGE_SPELL[select(2, UnitClass("player")) or ""]
+  if not id then return nil end
+  local r
+  if C_Spell and C_Spell.IsSpellInRange then r = C_Spell.IsSpellInRange(id, unit)
+  elseif IsSpellInRange and GetSpellInfo then
+    local n = GetSpellInfo(id)
+    if n then r = IsSpellInRange(n, unit) end
+  end
+  if not Plain(r) then return r end
+  if r == 1 or r == true then return true end
+  if r == 0 or r == false then return false end
+  return nil -- spell unknown, or the unit can't be checked
+end
+function ns.frames.InRange(unit)
+  if not unit then return true end
+  local ok, me = pcall(UnitIsUnit, unit, "player")
+  if ok and Plain(me) and me then return true end
+  if UnitInRange then
+    local ok2, r, checked = pcall(UnitInRange, unit)
+    if ok2 then
+      if not Plain(r) then return r end -- hidden: the game draws the answer
+      if not Plain(checked) or checked then return r and true or false end
+    end
+  end
+  local ok3, s = pcall(SpellRange, unit)
+  if ok3 and s ~= nil then return s end
+  local ok4, v = pcall(UnitIsVisible, unit)
+  if ok4 then if not Plain(v) then return v end; return v and true or false end
+  return true
+end
+local RANGE_FADE = 0.45 -- out of range: the row's parts at 45%
+-- Out of range: health fill gray, the row faded. The target marker and low-health glow stay full strength.
+function Row:UpdateRange()
+  local v = true
+  if self.fakeFar ~= nil then v = not self.fakeFar
+  elseif self.curUnit and self.bar:IsShown() then v = ns.frames.InRange(self.curUnit) end
+  local parts = { self.bar, self.fcClip, self.threat, self.dispel, self.dotClip }
+  local c = ns.COLOR_SLOTS.range
+  self.rangeShade:SetColorTexture(c[1], c[2], c[3], 1)
+  if Plain(v) then
+    local a = v and 1 or RANGE_FADE
+    for _, f in pairs(parts) do f:SetAlpha(a) end
+    self.rangeShade:SetShown(not v)
+  else -- hidden in combat: the game picks the alpha
+    self.rangeShade:Show()
+    for _, f in pairs(parts) do
+      if f.SetAlphaFromBoolean then pcall(f.SetAlphaFromBoolean, f, v, 1, RANGE_FADE) else f:SetAlpha(1) end
+    end
+    if self.rangeShade.SetAlphaFromBoolean then pcall(self.rangeShade.SetAlphaFromBoolean, self.rangeShade, v, 0, 1)
+    else self.rangeShade:Hide() end
+  end
 end
 
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
@@ -726,8 +794,9 @@ function Row:Draw(unit, fake, pickSel, seed)
     incoming = hp < 60 and 10 or nil -- fake incoming cast
     if fake[7] then cc = { fake[7], -(8 + seed % 5) } end -- looping test crowd control
     role, fakeMana = fake[8], fake[9] or 70
+    self.fakeFar = fake[10] and true or false -- TEST: this sample member is out of range
   elseif not S.testing and unit and UnitExists(unit) then
-    self.fakeHot = nil
+    self.fakeHot, self.fakeFar = nil, nil
     name, class = UnitName(unit), select(2, UnitClass(unit))
     -- health can be hidden from addons: pass it straight to the bar, no math
     hp, max = UnitHealth(unit), UnitHealthMax(unit)
@@ -748,7 +817,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
-  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot = nil, nil end
+  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot, self.fakeFar = nil, nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   self.ring:SetShown(shown and selected and true or false)
@@ -841,6 +910,7 @@ function Row:Draw(unit, fake, pickSel, seed)
       tex.cd:Hide()
     end
   end
+  self:UpdateRange()
 end
 
 -- exports

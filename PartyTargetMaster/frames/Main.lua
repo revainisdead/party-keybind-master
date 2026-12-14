@@ -100,7 +100,7 @@ local function Draw()
     TestPets()
     local tp = S.testing and PetsOn() and ((PTM_TestGroups or {}).pets or {})[g] or {}
     for i, row in ipairs(petRows) do
-      local f = tp[i] and { tp[i][1], "PET", tp[i][2] } or nil
+      local f = tp[i] and { tp[i][1], "PET", tp[i][2], [10] = tp[i][3] } or nil
       local unit = row.slot:GetAttribute("unit")
       row:Draw(row.slot:IsShown() and unit or nil, row.slot:IsShown() and f or nil, false, 5 + i)
     end
@@ -135,6 +135,7 @@ function ns.Timers()
     row:UpdatePower()
     pcall(row.UpdateCCSpot, row) -- name up / CC strip under it, following the game's CC icon
     pcall(row.CheckVis, row) -- aura icons only follow members the game can see (else: everyone's auras)
+    pcall(row.UpdateRange, row) -- out of range (40 yd): gray and faded; no range event, so checked here
     local cc = row.cc -- drawn crowd control: swipe or number (TEST: a loop of -exp seconds)
     if cc:IsShown() and cc.exp then
       local exp, dur = cc.exp, cc.dur

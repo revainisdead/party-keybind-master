@@ -1,6 +1,6 @@
 # Plan: Out-of-range rows
 
-**Status: planned (Dec 14 2026).** Nothing built yet.
+**Status: built (Dec 14 2026)**, waiting for an in-game check. Decided: gray + fade, always on (no setting), pets too.
 
 ## Goal
 
@@ -46,7 +46,7 @@ look changes.
 
 ## Settings (following DESIGN.md)
 
-- A **PRESETS switch "Range fade"**, on in Tank / Healer / Full and off in Clean. (On/off belongs in PRESETS.)
+- **Always on, no setting** (decided): it's core to healing.
 - The amount of fading is fixed: one good default, no slider (rule 10).
 - **COLOR KEY:** "Gray faded row = out of range (40 yd)". The gray is a slot you can recolor like the others.
 - **TEST RAID:** two sample members (one in group 1, one in group 3) and one sample pet are out of range, so it
@@ -56,11 +56,11 @@ look changes.
 
 | App | Change |
 |---|---|
-| `core/` | `Part("range")` in the presets, `COLOR_SLOTS.range`, TEST data: an "out of range" flag per member |
+| `core/` | `COLOR_SLOTS.range`, TEST data: an "out of range" flag per member (field 10; pets: field 3) |
 | `auras/` | nothing |
 | `frames/Row.lua` | `row.rangeShade` (gray over the bar) + `Row:UpdateRange(unit)`: alpha on the row's content frame, sparing the marker and glow |
 | `frames/Main.lua` | the timer calls `UpdateRange` on visible rows and raid cells |
-| `settings/` | the switch, the key line |
+| `settings/` | the color key line |
 | `tests/` | the fallback order (`UnitInRange` → spell → visible) as plain logic with mocks; presets; TEST data |
 
 ## Steps
@@ -68,11 +68,9 @@ look changes.
 1. Range state per unit (plain function on `ns.frames` or similar), with the fallback order. Unit tests.
 2. Row look: gray layer + fade, safe with hidden values. TEST data so it shows solo.
 3. Timer hookup for box, raid frames and pets.
-4. PRESETS switch, color key line, CHANGELOG, README / CurseForge feature lists.
+4. Color key line, CHANGELOG, README / CurseForge feature lists.
 5. In game: walk away from a party member (and stand behind a pillar) to check 40 yd matches your heals.
 
 ## Open questions
 
-- **Look:** gray bar plus fade (proposed), only fade (like the default raid frames), or only gray?
-- **Setting:** a PRESETS switch (proposed), or always on with no setting?
-- **Pets:** fade them too (proposed)?
+All answered: gray + fade, always on, pets too.

@@ -21,5 +21,5 @@ read_globals = {
   "SecureHandlerSetFrameRef", "SetOverrideBindingClick", "UIParent", "UnitBuff", "UnitClass",
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
   "UnitThreatSituation", "GetMacroIndexByName", "GetNumMacros", "CreateMacro", "PickupMacro",
-  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "CurveConstants", "C_CurveUtil", "C_AddOns", "GetAddOnMetadata", "IsMouseButtonDown", "GetTime", "STANDARD_TEXT_FONT", "ChatFontNormal", "UnitCanAttack", "wipe", "C_Secrets", "Enum", "CreateColor", "AnchorUtil", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert",
+  "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "CurveConstants", "C_CurveUtil", "C_AddOns", "GetAddOnMetadata", "IsMouseButtonDown", "GetTime", "STANDARD_TEXT_FONT", "ChatFontNormal", "UnitCanAttack", "wipe", "C_Secrets", "Enum", "CreateColor", "AnchorUtil", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert", "UnitInRange", "IsSpellInRange",
 }

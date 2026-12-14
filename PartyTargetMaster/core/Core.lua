@@ -102,10 +102,11 @@ local FORECAST_COLOR = { 0.55, 1, 0.8 } -- heal forecast: heals being cast (mint
 local HOT_FC_COLOR = { 0.4, 0.75, 1 } -- heal forecast: your HoTs still to tick (sky blue: not as sure as a cast)
 local DANGER_COLOR = { 1, 0.15, 0.15 } -- low health glow
 local PET_COLOR = { 0.3, 0.8, 0.3 } -- pets' health bars (raid-style frames: green)
+local RANGE_COLOR = { 0.45, 0.45, 0.45 } -- out of range (40 yd): the health fill goes this gray
 -- Colors you can change from the color key (click a swatch). The tables above are edited in place,
 -- so everything that draws with them picks the new color up; PTM_DB.colors holds only your changes.
 local COLOR_SLOTS = {
-  target = TARGET_COLOR, forecast = FORECAST_COLOR, hotForecast = HOT_FC_COLOR, danger = DANGER_COLOR, pet = PET_COLOR,
+  target = TARGET_COLOR, forecast = FORECAST_COLOR, hotForecast = HOT_FC_COLOR, danger = DANGER_COLOR, pet = PET_COLOR, range = RANGE_COLOR,
   threatLow = THREAT.low, threatYellow = THREAT.yellow, threatOrange = THREAT.orange, threatRed = THREAT.red,
   curse = DISPEL.Curse, magic = DISPEL.Magic, disease = DISPEL.Disease, poison = DISPEL.Poison,
 }

@@ -142,3 +142,44 @@ H.test("groups 1-4 full, every sample pet sits on a member, group 1 has a pet", 
   end
   H.ok(T.pets[1] and next(T.pets[1]), "group 1 (where TEST starts) has a pet")
 end)
+
+H.group("layout: out of range (40 yd)")
+local function RangeLoad(t)
+  local g = {
+    UnitIsUnit = function(u, o) return u == o end,
+    UnitInRange = t.uir,
+    C_Spell = { IsSpellInRange = t.spell or function() return nil end },
+    UnitIsVisible = t.vis or function() return true end,
+  }
+  if t.class then g.UnitClass = function() return t.class, t.class end end
+  if t.secret then g.issecretvalue = function(v) return v == t.secret end end
+  return H.Load({}, g).frames.InRange
+end
+H.test("you are always in range; no unit counts as in range", function()
+  local InRange = RangeLoad({ uir = function() return false, true end })
+  H.eq(InRange("player"), true)
+  H.eq(InRange(nil), true)
+end)
+H.test("the game's raid range check decides when it could check", function()
+  H.eq(RangeLoad({ uir = function() return false, true end })("raid3"), false)
+  H.eq(RangeLoad({ uir = function() return true, true end })("raid3"), true)
+end)
+H.test("can't check (pets, not grouped): your main heal's range, then visible", function()
+  local no = function() return false, false end
+  H.eq(RangeLoad({ uir = no, spell = function() return false end })("raidpet2"), false)
+  H.eq(RangeLoad({ uir = no, spell = function() return true end })("raidpet2"), true)
+  -- a class without a heal: visible = in range
+  H.eq(RangeLoad({ uir = no, class = "WARRIOR", vis = function() return false end })("raidpet2"), false)
+  H.eq(RangeLoad({ uir = no, class = "WARRIOR", vis = function() return true end })("raidpet2"), true)
+end)
+H.test("a hidden answer (combat) is passed on untouched, for the game to draw", function()
+  local SECRET = {}
+  H.eq(RangeLoad({ uir = function() return SECRET, true end, secret = SECRET })("raid3"), SECRET)
+end)
+H.test("TEST RAID: sample members out of range in groups 1 and 3, and one pet", function()
+  local _, env = H.Load(nil)
+  local T = env.PTM_TestGroups
+  local function far(g) for _, m in ipairs(T[g]) do if m[10] then return true end end return false end
+  H.ok(far(1), "group 1"); H.ok(far(3), "group 3")
+  H.ok(T.pets[3][4][3], "a pet")
+end)

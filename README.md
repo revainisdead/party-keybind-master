@@ -18,7 +18,8 @@ Ideas for binds: your 1-5 keys for members 1-5, or Alt-1 to Alt-5 (or F1-F5) if 
 ## For healers
 
 Health, heal forecast (heals being cast, then your HoTs), HoT icons (big defensives and tank cooldowns first,
-gold-framed), a dispel dot for the kinds you can cure, crowd control, threat, healer mana, and a low-health glow. Pick a preset
+gold-framed), a dispel dot for the kinds you can cure, crowd control, threat, healer mana, a low-health glow, and
+out-of-range rows (gray and faded past 40 yards). Pick a preset
 (Clean / Tank / Healer / Full) or the exact parts you want.
 
 ## Settings

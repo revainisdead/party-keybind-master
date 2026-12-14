@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Out of range (40 yd, heal range): the whole row goes gray and faded, so you can see who you can't heal
+  right now. Your target marker and the low-health glow stay bright. Box, raid frames and pets; TEST RAID
+  shows a few sample members out of range. The gray can be changed in the color key.
 - Tank cooldowns no longer show twice (Barkskin appeared both first in the HoT icons and as a separate
   gold icon). They now count as big defensives: one gold-framed icon, first in line. The separate Tank CDs
   icon and its OPTIONS tile are gone.

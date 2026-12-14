@@ -869,6 +869,7 @@ local KEY = { -- slot: a color you can change (click its swatch)
   { slot = "target", t = "Green arrow = targeted" },
   { slot = "danger", t = "Red pulsing glow = under 25% health" },
   { slot = "pet", t = "Green bars under the group = pets" },
+  { slot = "range", t = "Gray, faded row = out of range (40 yd)" },
   { head = "Thin strip on left: threat on the mob" },
   { slot = "threatLow", t = "Gray: under 50%" },
   { slot = "threatYellow", t = "Yellow: 50-75%" },
