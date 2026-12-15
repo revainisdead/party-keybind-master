@@ -3,7 +3,7 @@
 -- main window stays as it is; once one has proven itself it moves into the main window (or is dropped).
 local _, ns = ...
 
-local W, H = 320, 120
+local W, H = 320, 140
 local lab = CreateFrame("Frame", "PTMLab", UIParent, "BasicFrameTemplateWithInset")
 lab:SetSize(W, H)
 lab:SetPoint("CENTER", 0, 160)
@@ -26,12 +26,27 @@ sub:SetWidth(W - 28)
 sub:SetJustifyH("LEFT")
 sub:SetText("New settings being tried out. They may move into the main window later.")
 
--- (empty for now: "who gets the pointer" was tried here and moved to TARGET ARROW in the main window)
-local empty = lab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-empty:SetPoint("TOPLEFT", 14, -60)
-empty:SetWidth(W - 28)
-empty:SetJustifyH("LEFT")
-empty:SetText("Nothing being tried right now.")
+-- Me in spot 1: in a raid, you are member 1 of your own group (box, raid frames, PTM1). Off (default):
+-- every group keeps the raid's own order, the same as the game's frames. Trying it out: it needs a name
+-- list for your group, which can't change in combat (someone moved into your group mid-fight shows
+-- after the fight), and it blocks fixing target macros after mid-fight roster changes.
+local me = CreateFrame("CheckButton", nil, lab, "UICheckButtonTemplate")
+me:SetSize(24, 24)
+me:SetPoint("TOPLEFT", 10, -54)
+local meText = lab:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+meText:SetPoint("LEFT", me, "RIGHT", 2, 1)
+meText:SetText("Me in spot 1")
+local meNote = lab:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+meNote:SetPoint("TOPLEFT", 14, -80)
+meNote:SetWidth(W - 28)
+meNote:SetJustifyH("LEFT")
+meNote:SetText("In a raid, you are member 1 of your own group (PTM1 = you). Off: groups keep the raid's own order.")
+me:SetScript("OnClick", function(self)
+  if InCombatLockdown() then self:SetChecked(ns.core.MeFirst()); return print("PTM: leave combat first.") end
+  PTM_DB.meFirst = self:GetChecked() and true or false
+  ns.Changed()
+end)
+lab:SetScript("OnShow", function() me:SetChecked(ns.core.MeFirst()) end)
 local note = lab:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 note:SetPoint("BOTTOMLEFT", 14, 12)
 note:SetText("Tip: TEST RAID shows changes right away.")
@@ -53,8 +68,7 @@ btn:SetScript("OnEnter", function(self)
   GameTooltip:Show()
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
--- Hidden while the Lab is empty (1.0): set to true when something is being tried here again
-local LAB_IN_USE = false
-btn:SetShown(LAB_IN_USE)
+-- The Lab is for development: its button shows only in dev builds (make dev), never in a release
+btn:SetShown(ns.core.IsDev())
 
 ns.lab = lab

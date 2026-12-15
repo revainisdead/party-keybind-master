@@ -1,7 +1,8 @@
 # Changelog
 
 ## [Unreleased]
-- The Lab button is hidden while the Lab is empty.
+- Groups keep the raid's (or party's) own order: you are no longer moved to spot 1 of your group. This avoids
+  members missing from your group and order mix-ups. ("Me in spot 1" is being tried out in development builds.)
 - Fixes from the pre-1.0 review:
   - TEST RAID on when a fight starts: the real raid frames now show right away (they stayed hidden until the fight ended).
   - Out of range: your target's gold box stays full strength; in combat the name no longer fades twice (it was barely readable).

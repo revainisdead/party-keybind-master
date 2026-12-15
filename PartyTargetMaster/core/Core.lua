@@ -34,6 +34,8 @@ local DEFAULTS = {
   targetStyle = "arrow", hotStyle = "stripes", castStyle = "stripes",
   -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
   minimapAngle = 115,
+  -- Lab (dev builds only): you in spot 1 of your own group. Off: groups keep the raid's / party's own order
+  meFirst = false,
 }
 -- A saved choice if it's one of the allowed values, else its default
 local function Choice(key, ...)
@@ -52,6 +54,12 @@ end
 ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num, Flag = Flag }
 -- SWITCH GROUP KEYS on (the keys switch groups) or off (they do nothing for PTM: your own binds work again)
 function ns.core.KeysOn() return Flag("keysOn") end
+-- Dev build: `make dev` (scripts/deploy-local.sh) stamps this; a release zip keeps the placeholder
+local BUILD = "@dev-build@"
+function ns.core.IsDev() return not BUILD:find("^@") end
+-- Lab: "Me in spot 1". Only in dev builds (the Lab is hidden in releases), so a release always keeps the
+-- raid's own order, whatever was saved while trying it.
+function ns.core.MeFirst() return ns.core.IsDev() and Flag("meFirst") end
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr
@@ -296,7 +304,10 @@ local function ShowBox() local m = ShowMode(); return m == "box" or m == "both" 
 local function RaidOn() return ShowMode() == "raid" end
 -- In a raid, you are member 1 of your own group when the addon draws the frames (BOX / RAID).
 -- With Grid2 on screen (GRID2 / BOTH) the raid's own order is kept, so PTM1-5 match Grid2's rows.
-local function YouFirst() local m = ShowMode(); return m == "box" or m == "raid" end
+local function YouFirst() -- Lab only (MeFirst); and never with Grid2 on screen (its rows keep the raid order)
+  if not ns.core.MeFirst() then return false end
+  local m = ShowMode(); return m == "box" or m == "raid"
+end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 -- TARGET ARROW > Party / Member: by default the party (selected group) gets the Designer's pointer and your
 -- target the gold box on its row's edge; PTM_DB.look = "current" swaps them (docs/PLAN-redesign.md)
