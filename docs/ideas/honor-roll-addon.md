@@ -48,6 +48,9 @@ players safe, it's watching them. Honor Roll does the opposite:
 - **The "were they playing?" check exists only to describe a kick or a vote-kick** (was the player
   removed while present and playing, or while AFK / offline / elsewhere?). It looks at the moment of the
   kick, stores one yes/no inside that kick, and keeps nothing else about anyone's activity.
+- **No notes, ratings or tags, ever.** Notes get out of hand, need tidying by hand, are frozen in the mood
+  you wrote them in (you feel differently later), and are judgment again. The facts update themselves and
+  tell the story; nobody has to write or keep anything.
 - **Not a grudge list.** No "add this player" button, no flags, no notes about others, ever. Grudge lists,
   blacklists and WANTED posters hold what *you* think of someone. Honor Roll holds what *they did*,
   automatically, the same way for everyone. Nobody can put a player on it out of anger.
@@ -123,6 +126,9 @@ herald reads out, and WoW's loot roll (need-rolling is one of the acts it record
   leaves and loot rolls show up for everyone in the group.
 - **Local first.** Saved on your PC (saved variables); sharing in game and a central server later, the data
   format ready from day one.
+- **The invite moment is ours.** Checked Dec 15: the one addon that records groups automatically shows its
+  history in tooltips, its own windows and the group finder, but nothing when someone invites you. The
+  lines under the invite are what Honor Roll is built around.
 - **Every WoW version** (section below).
 - Free, MIT. Same repo setup as PTM (lint, tests in Docker, `make dev`).
 
