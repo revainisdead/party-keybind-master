@@ -337,6 +337,74 @@ With enough population (Stats rule 4), the percentile lines replace the raw-coun
 Same style as PTM (tiles, every choice visible, disable don't remove): Invite lines on/off, Tooltip on/off,
 Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, Debug.
 
+## Every WoW version (Retail, Forever, Classic, SoD, TBC, Mists...)
+
+Goal: one addon for every WoW players play. **The language is the same everywhere (Lua 5.1); what differs
+is the game's API**: which functions and events exist, and what they're allowed to return.
+
+### Detecting the game (reuse PTM's `DetectGame()` from `core/Core.lua`)
+
+```lua
+-- core/Game.lua: decided once at load
+ns.game = { name = "Forever", build = 16001 }  -- Forever / Retail / Classic / SoD / Hardcore /
+                                                 -- Anniversary / TBC / Wrath / Cata / Mists / Unknown
+ns.game.is = { [ns.game.name] = true }          -- if ns.game.is.TBC then ... end
+```
+
+How: build 16000-19999 = Forever (the same test other addons use); else `WOW_PROJECT_ID`
+(Mainline, Classic, TBC/Wrath/Cata/Mists Classic); on Classic, `C_Seasons.GetActiveSeason()` tells SoD,
+Hardcore, Anniversary. Every constant nil-guarded.
+
+### Two kinds of branches, both in one place
+
+Like browser sniffing, but done so a new patch doesn't break it:
+
+1. **Capabilities first** (does the function exist / work?). They keep working when a version gets a new patch,
+   or when a new version appears:
+   ```lua
+   ns.can = {
+     combatLog  = ...,  -- COMBAT_LOG_EVENT_UNFILTERED readable (Classic family: yes; Retail / Forever: maybe not)
+     finder     = C_LFGList and C_LFGList.GetSearchResultInfo ~= nil,   -- group finder listings
+     voteKick   = GetLFGBootProposal ~= nil,                             -- dungeon finder vote-kicks
+     tipProc    = TooltipDataProcessor ~= nil,                           -- new tooltip hooks
+     secrets    = issecretvalue ~= nil,                                  -- values hidden in combat
+   }
+   ```
+2. **Named exceptions** for known quirks of one version, all in **one file** (`core/Exceptions.lua`), never
+   scattered through the code:
+   ```lua
+   local X = {}
+   if ns.game.is.Forever then X.kickPattern = "..." end   -- e.g. a system message worded differently
+   if ns.game.is.TBC then X.lastBoss = { ... } end         -- e.g. a table of last bosses
+   ns.exceptions = X
+   ```
+   The rest of the code reads `ns.can.*` and `ns.exceptions.*`, never `ns.game.is.*` directly. One place to
+   look when a version misbehaves; the version name shows on the window and in bug reports.
+
+### What differs for this addon (all to verify in game, M1 per version)
+
+| Feature | Retail | Forever | Classic Era / SoD / Hardcore | TBC / Wrath / Cata / Mists Classic |
+|---|---|---|---|---|
+| Kicks / leaves (system messages) | yes | yes | yes | yes |
+| Invite popup lines | yes | yes | yes | yes |
+| "Active" check | spell casts + combat state (combat log likely closed) | same as Retail (check) | combat log | combat log |
+| Group finder (kick and relist) | yes | check | the simpler LFG tool (check fields) | yes (check fields) |
+| Vote-kicks | dungeon finder | check | none (no dungeon finder) | Wrath and later |
+| Need on unusable gear | rare (personal loot in most content) | check loot rules | **big one** (group loot) | yes |
+| Tooltip hook | `TooltipDataProcessor` | check | `OnTooltipSetUnit` | either (check) |
+| Item info | `C_Item.GetItemInfo` | check | `GetItemInfo` / `C_Item` | either |
+| Hidden values in combat | yes | yes | no | no |
+
+A row a version can't do stays in the settings, grayed out with "not on this version" (same UI rule as PTM).
+
+### TOC files: one per version
+
+The game picks the TOC file that matches it by suffix: `ForeverCriminalRecord_Mainline.toc`, `_Vanilla.toc`
+(Classic Era, SoD, Hardcore, Anniversary), `_TBC.toc`, `_Wrath.toc`, `_Cata.toc`, `_Mists.toc`, each with
+that version's `## Interface:` number, all listing the same Lua files. Forever: the plain `.toc`
+(PTM uses `## Interface: 16001`); check which suffix Forever reads. The CurseForge packager handles
+several TOCs and uploads one file for every version.
+
 ## Later phases (data format is ready)
 
 - **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `GCR1`): swap first-hand events with other GCR
