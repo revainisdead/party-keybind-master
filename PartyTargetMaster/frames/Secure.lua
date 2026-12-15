@@ -44,7 +44,9 @@ cycle:SetAttribute("switch", [[
   end
   control:RunAttribute("go", g)
   local u = k and self:GetAttribute("g" .. g .. "u" .. k)
-  if u then self:SetAttribute("lastG", g) end -- the new target is party k of this group
+  -- keep the party number with the group you're on now, even when this group is too small to have it
+  -- (party 5 picked, a 3-person group, then a full group: party 5 again)
+  if k then self:SetAttribute("lastG", g) end
   return u
 ]])
 -- GO: make group g the selected one (PTM1-5, the box rows and the pet rows point at its members)

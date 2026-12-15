@@ -477,8 +477,11 @@ do
     if not ok then last = "error: " .. tostring(e) end
   end)
   HotRemaining = function(unit)
+    if not next(mine) then return 0 end -- none of your HoTs tracked: nothing to look up (the usual case)
     local ok, v = pcall(function()
-      local key = mine[unit] and unit or Canon(unit)
+      local key = mine[unit] and unit
+      -- other unit names (target, mouseover...) map to their group unit; group units already are one
+      if not key and not (unit == "player" or unit:match("^raid%d+$") or unit:match("^party%d$")) then key = Canon(unit) end
       local list = key and mine[key]
       if not list then return 0 end
       local dead = UnitIsDeadOrGhost(unit)

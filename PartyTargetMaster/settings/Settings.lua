@@ -1071,11 +1071,21 @@ S.unlocked = false
 local SetUnlocked
 UpdateUI = function()
   Paint(designerBtn, COLORS.designer, ns.styles.window and ns.styles.window:IsShown())
-  designerBtn.sub:SetText("Target marker: " .. (ns.styles.Current() or {}).name or "Arrow")
+  designerBtn.sub:SetText("Target marker: " .. ((ns.styles.Current() or {}).name or "Arrow"))
   if not PTM_DB then return end
   for _, s in ipairs(sections) do
     if s.tiles then
       for _, t in ipairs(s.tiles) do Paint(t, s.color, PTM_DB[s.setting] == t.value) end
+    end
+  end
+  -- POINTER STYLE marks the selected group in RAID only while the group gets the box (TARGET ARROW Party BOX);
+  -- with the pointer on the party it does nothing there: shown, grayed and unclickable (GRID2 modes still use it)
+  do
+    local used = PointerStyle() ~= "off" or not ns.Redesign()
+    for _, t in ipairs(pointer.tiles) do
+      Paint(t, pointer.color, used and PTM_DB.pointerMark == t.value)
+      t:EnableMouse(used)
+      t:SetAlpha(used and 1 or 0.45)
     end
   end
   do -- TARGET ARROW: the lit column, and Side grayed while the member gets the box
@@ -1093,9 +1103,12 @@ UpdateUI = function()
       Paint(t, COLORS.target, i == lit)
     end
   end
-  local needGrid = PTM_DB.show ~= "box" and not Grid2Frame
+  local needGrid = (PTM_DB.show == "pointer" or PTM_DB.show == "both") and not Grid2Frame -- only GRID2 modes use Grid2
   show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
   local kOn = ns.core.KeysOn()
+  local locked = S.inCombat or InCombatLockdown() -- the switch changes key bindings: out of combat only
+  keysSw:SetEnabled(not locked)
+  keysSw:SetAlpha(locked and 0.45 or 1)
   keysSw.light:SetColorTexture(kOn and 0.2 or 0.12, kOn and 1 or 0.12, kOn and 0.2 or 0.12, 1)
   keysSw.edge:SetColorTexture(kOn and 0.2 or 0.35, kOn and 0.7 or 0.35, kOn and 0.2 or 0.35, 1)
   for which, cap in pairs(keycaps) do -- keys off: the keycaps stay, grayed and unclickable
@@ -1120,7 +1133,12 @@ UpdateUI = function()
   -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
   local hidN = 0
   if ns.BlizzState then for _ in pairs((ns.BlizzState()) or {}) do hidN = hidN + 1 end end
-  blizzSec.hint:SetText(ns.BlizzHide() == "keep" and hidN > 0 and "|cffffaa33/reload to bring them back|r" or "")
+  -- (RAID ONLY after HIDE ALL: the raid frames were hidden this session, so they need the /reload too)
+  local raidHid = false
+  if ns.BlizzState then raidHid = select(2, ns.BlizzState()) and true or false end
+  local bMode = ns.BlizzHide()
+  local back = (bMode == "keep" and hidN > 0) or (bMode == "party" and raidHid)
+  blizzSec.hint:SetText(back and "|cffffaa33/reload to bring them back|r" or "")
   -- in combat the game locks our frames (secure targeting): TEST and MOVE gray out until it ends
   local fight = S.inCombat or InCombatLockdown()
   Paint(testBtn, COLORS.test, S.testing)
@@ -1167,7 +1185,12 @@ UpdateUI = function()
   Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
 end
-local function ChangedInner() ApplyLayout(); ns.Timed("rebuild icons", ns.Rebuild); Refresh(); UpdateUI(); ns.Show(); if ns.HideBlizzard then ns.HideBlizzard() end end
+local function ChangedInner()
+  ApplyLayout(); ns.Timed("rebuild icons", ns.Rebuild); Refresh(); UpdateUI(); ns.Show()
+  if ns.HideBlizzard then ns.HideBlizzard() end
+  local w = ns.styles.window -- the Arrow Designer's toggle and preview follow changes made here
+  if w and w:IsShown() and w.Update then w.Update() end
+end
 function ns.Changed() ns.Timed("settings change", ChangedInner) end
 
 local function StopWaiting()

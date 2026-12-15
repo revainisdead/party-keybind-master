@@ -146,6 +146,9 @@ events:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
   ApplyLayout()
   Refresh()
+  -- TEST was on when the fight started: draw right now, while the frames can still be shown (a frame
+  -- later the game locks them and the real raid frames would stay hidden until the fight ends)
+  if event == "PLAYER_REGEN_DISABLED" and ns.DrawNow then ns.DrawNow() end
   if ui:IsShown() then UpdateUI() end
 end)
 

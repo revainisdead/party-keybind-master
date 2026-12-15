@@ -202,7 +202,8 @@ function Row.New(slot)
   end
   -- Inner boxes, like the default raid frames: red on the bar edge = threat (it's on them);
   -- dispel color one pixel further in, with a small square in each corner = something to dispel
-  local cues = CreateFrame("Frame", nil, bar)
+  -- on the slot, not the bar: out of range the bar fades, your target's gold box must not
+  local cues = CreateFrame("Frame", nil, slot)
   cues:SetAllPoints(bar)
   cues:SetFrameLevel(slot:GetFrameLevel() + 5)
   row.threatBox, row.dispelBox = NewBox(cues, "OVERLAY"), NewBox(cues, "OVERLAY", 4)
@@ -332,7 +333,11 @@ function Row:UpdateRange()
   if Plain(v) and self.rangeV == v and self.rangeC1 == c[1] and self.rangeC2 == c[2] and self.rangeC3 == c[3] then return end
   self.rangeV = Plain(v) and v or nil
   self.rangeC1, self.rangeC2, self.rangeC3 = c[1], c[2], c[3]
-  local parts = { self.bar, self.fcClip, self.threat, self.dispel, self.dotClip }
+  local parts = self.rangeParts -- made once (and again if the dispel area is made later): no table per tick
+  if not parts or parts[5] ~= self.dotClip then
+    parts = { self.bar, self.fcClip, self.threat, self.dispel, self.dotClip }
+    self.rangeParts = parts
+  end
   self.rangeShade:SetColorTexture(c[1], c[2], c[3], 1)
   if Plain(v) then
     local a = v and 1 or RANGE_FADE
@@ -348,7 +353,7 @@ function Row:UpdateRange()
       if f.SetAlphaFromBoolean then pcall(f.SetAlphaFromBoolean, f, v, 1, RANGE_FADE) else f:SetAlpha(1) end
     end
     self.name:SetTextColor(1, 1, 1)
-    if self.name.SetAlphaFromBoolean then pcall(self.name.SetAlphaFromBoolean, self.name, v, 1, 0.4) end
+    self.name:SetAlpha(1) -- the name sits on the bar: it fades with it (no second fade on top)
     if self.rangeShade.SetAlphaFromBoolean then pcall(self.rangeShade.SetAlphaFromBoolean, self.rangeShade, v, 0, 1)
     else self.rangeShade:Hide() end
   end

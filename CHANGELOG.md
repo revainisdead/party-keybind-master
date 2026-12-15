@@ -1,6 +1,19 @@
 # Changelog
 
 ## [Unreleased]
+- Fixes from the pre-1.0 review:
+  - TEST RAID on when a fight starts: the real raid frames now show right away (they stayed hidden until the fight ended).
+  - Out of range: your target's gold box stays full strength; in combat the name no longer fades twice (it was barely readable).
+  - "Grid2 not found" only shows in the GRID2 modes (it showed in RAID, which doesn't need Grid2).
+  - POINTER STYLE grays out while it does nothing (RAID with the pointer on the party).
+  - The group keys' on/off light grays out in combat, like TEST and MOVE.
+  - BLIZZARD FRAMES: RAID ONLY after HIDE ALL says "/reload to bring them back" too.
+  - The Arrow Designer follows changes made in the main window (pointer toggle, side, size, colors) while open.
+  - Pets: PTM6-10 follow pets summoned or dismissed out of combat in every mode, and in RAID mode count your
+    group's pets in the order they show.
+  - The group key keeps your party number through a group too small to have it.
+  - Names that load late ("Unknown") update as soon as the game knows them.
+  - Lighter: the heal forecast and range checks no longer do extra work every tick; one failing row can't stop the others drawing.
 - SWITCH GROUP KEYS: a green light switch left of the keys. Off = the group keys are unbound (your own binds on those keys work again); the keycaps gray out.
 - The crowd control icon can no longer spill outside its strip on the row.
 - The selected group follows your target: click a member of another group in the raid frames and that group

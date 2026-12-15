@@ -97,7 +97,8 @@ local function Draw()
   local g = cycle:GetAttribute("group") or 1
   header:SetText((S.testing and "|cffff4040TEST|r " or "") .. "Group " .. g)
   for i, row in ipairs(rows) do
-    row:Draw(buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
+    local ok, e = pcall(row.Draw, row, buttons[i]:GetAttribute("unit"), S.testing and names[g] and names[g][i] or nil, S.pickedG == g and S.picked == i, i)
+    if not ok then Report("box row " .. i .. ": " .. tostring(e)) end -- one failing row never stops the rest
   end
   local ok, e = pcall(function() -- guarded: a pet problem must not stop the raid frames drawing
     TestPets()
@@ -235,12 +236,14 @@ local function DrawPending()
   wipe(pending)
   allRows = false
 end
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET", "UNIT_NAME_UPDATE" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
 watch:SetScript("OnEvent", function(_, ev, unit)
   if ev == "PLAYER_TARGET_CHANGED" then ns.frames.FollowTarget(); soon = true; return end
+  -- a pet came or went: re-stack PTM6-10 (in combat the box's pet rows do it, but only while the box shows)
+  if ev == "UNIT_PET" and not InCombatLockdown() then Pack() end
   if S.testing then dirty = true; return end
   if PER_UNIT[ev] and type(unit) == "string" then
     local ok, g = pcall(UnitGUID, unit)
@@ -265,6 +268,9 @@ local function RefreshInner()
   if InCombatLockdown() then return end
   local units = {}
   for g = 1, 8 do units[g] = {} end
+  -- pets in RAID mode show under their group in raid order (the pet headers don't put you first), so
+  -- PTM6-10 count them in that order there: rawOrder = each group's members in raid order
+  local rawOrder = {}
   if S.testing then
     -- no real units: keys only move the on-screen highlight
   elseif IsInRaid() then
@@ -273,6 +279,8 @@ local function RefreshInner()
       local u, nm, _, g = "raid" .. r, GetRaidRosterInfo(r)
       if g then
         rname[u] = nm
+        rawOrder[g] = rawOrder[g] or {}
+        table.insert(rawOrder[g], u)
         if you and UnitIsUnit(u, "player") then table.insert(units[g], 1, u); mine = g -- you first
         else table.insert(units[g], u) end
       end
@@ -300,7 +308,8 @@ local function RefreshInner()
     for i = 1, 5 do
       local u = units[g][i]
       cycle:SetAttribute("g" .. g .. "u" .. i, u)
-      cycle:SetAttribute("g" .. g .. "p" .. i, PetUnit(u))
+      local petOwner = (ns.RaidOn() and rawOrder[g] or units[g])[i]
+      cycle:SetAttribute("g" .. g .. "p" .. i, PetUnit(petOwner))
       if fake then
         local e = fake[i]
         if e and e[1] == "Me" then -- TEST: "Me" is you, with your own name and class (every other field kept)
