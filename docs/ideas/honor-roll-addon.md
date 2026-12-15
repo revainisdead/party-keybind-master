@@ -14,7 +14,9 @@ facts, recorded automatically. No score: you decide.
 |  Ada Brightwood invites you to a group.    |
 |  ---------------------------------------   |
 |  HONOR ROLL                                |
-|  22 groups led: no one sent away.          |
+|  22 groups led, and not a soul sent away.  |
+|  On the road: crossed paths 15 times,      |
+|    never once drew steel first. Huzzah!    |
 |        [ Accept ]      [ Decline ]         |
 +-------------------------------------------+
 
@@ -25,6 +27,8 @@ facts, recorded automatically. No score: you decide.
 |  Sent away 28 of 40 who joined,            |
 |    19 of them while they were playing.     |
 |  Relisted the group right after 5 of them. |
+|  On the road: drew steel first 14 times,   |
+|    9 on travelers 10+ levels younger.      |
 |        [ Accept ]      [ Decline ]         |
 +-------------------------------------------+
 ```
@@ -86,7 +90,7 @@ players safe, it's watching them. Honor Roll does the opposite:
 - **No score, no rating, no standing, no percentile, no ranking, no color grades.** Facts with their base
   ("28 of 40 who joined"), in one calm color. **The players decide** what they think of it.
 - **Never recorded, ever:** damage or healing done, deaths, wipes caused, time played or time together,
-  gear, professions, achievements, chat, where anyone goes outside your groups.
+  gear, professions, achievements, chat, where anyone goes (no locations, no following anyone: a road skirmish is recorded only as the act itself, when you or a user nearby witnesses it).
 - **The kicked player is never marked.** Being removed from a group is something done *to* you: it goes on
   the kicker's record, never on the victim's.
 - **The "were they playing?" check exists only to describe a kick or a vote-kick** (was the player
@@ -114,6 +118,24 @@ Each is a count with its base, so a reader sees "how often", not just "ever":
 | 5 | **Loot and leave** | "Left right after winning loot: 1 time" | won an item, left within 2 min, before the end |
 | 6 | **Left right after a wipe** | "Left right after a wipe: 2 times" (of N wipes seen with them) | `ENCOUNTER_END` fail, then a leave within 2 min |
 
+**On the road (world PvP)**: always the **last** part of a record. Same rules: what happened to other
+players, counted with its base, no judgment. World PvP is part of the game on PvP rulesets; the record
+doesn't say it's wrong, it shows **how** someone plays it, and you decide.
+
+| # | Act | Shown as | Recorded when |
+|---|---|---|---|
+| 7 | **Drew steel first** | "Drew steel first 14 times (of 15 skirmishes seen)" | their first hostile act came before any from the other player |
+| 8 | ...on far younger travelers | "9 on travelers 10+ levels younger" | the other player was 10+ levels lower (or a skull) |
+| 9 | ...on someone already in a fight | "4 while they battled a beast" | the other player was fighting a mob, or under half health |
+| 10 | **Kept a graveside vigil** | "Waited by the same grave: 2 times" | killed the same player 3+ times within 10 minutes |
+
+Not recorded on the road: fair fights (both swung, similar levels), duels, battlegrounds and arenas, kill
+counts, honor, ranks. The game's PvP statistics (killing blows etc.) are **not** used: a kill count isn't
+mistreatment, and it would turn into a score.
+
+Witnessed by you or anyone near (combat log where the client allows it, else your own combat events and
+who targeted whom; checked in M1).
+
 And the clean side, also a fact, also no judgment: "22 groups led: no one sent away", "Seen in 6 of
 your groups". Most players' records are short and clean, and that's what most invites will show.
 
@@ -124,23 +146,36 @@ a wipe* is listed), finishing or not finishing runs, being kicked, anything abou
 the group finder, looking for a replacement. It doesn't prove why, but it shows what happened, and over many
 groups the pattern is plain to see. That's the idea behind every line: **what happened, not a verdict.**
 
-## Tone: honor, calmly
+## Tone: fun, cozy, honorable (and never a judge)
 
-- **No shame, no labels.** Never "toxic", "bad", "criminal", "warning". A clean record is said warmly; acts
-  are said plainly, in the same calm voice and color.
-- **The voice: a herald of Azeroth.** Old-fashioned, a little dry, warm. Lore-flavored (Azeroth, the realm),
-  faction-neutral, no real lore characters. Short: it sits under an invite.
+- **The flavor is the identity.** Playful, cozy, a bit of old English, a dash of pirate, a lot of honor:
+  a tavern ledger kept by a cheerful herald, not a police file. Less serious than the problem it solves,
+  so it's fun to open.
+- **No shame, no labels, no verdict.** Never "toxic", "bad", "criminal", "warning", "ganker". The fun is in
+  the *wording*, never at someone's expense: the numbers stay exact, the player decides.
+- **Clean records get the warmest lines.** Most players are decent; the addon should make them smile.
+- Lore-flavored (Azeroth, taverns, roads, the realm), faction-neutral, no real lore characters. Short: it
+  sits under an invite.
 
 | Moment | Text |
 |---|---|
 | Window title | *The Honor Roll of Azeroth* |
-| Clean record | "22 groups led: no one sent away." / "Let it be written: a fair companion." |
-| No record | "Not yet on the Honor Roll. Your paths have not crossed in a group." |
+| No record | "Not yet on the Honor Roll. Thy paths have not crossed... yet." |
+| Clean group record | "22 groups led, and not a soul sent away." / "A fair captain, by all accounts." |
 | Kicks | "Sent away 28 of 40 who joined, 19 of them while they were playing." |
+| Kicked within minutes | "7 sent off before the dungeon door." |
 | Kick and relist | "Relisted the group right after 5 of them." |
-| Need on unusable gear | "Rolled Need on plate as a mage: 2 times." |
-| Old events fading | "Old deeds fade from the roll, as all things do." |
-| Your own record (`/honor me`) | the same facts about you, so you see what others would see |
+| Need on unusable gear | "Rolled Need on plate as a mage: 2 times. Fashion, perhaps." |
+| Loot and leave | "Took the treasure and sailed off: 1 time." |
+| Left right after a wipe | "Abandoned ship after a wipe: 2 of 8." |
+| Clean on the road | "Crossed paths 15 times on the road, never once drew steel first. Huzzah!" |
+| Drew steel first | "Drew steel first 14 times (of 15 skirmishes seen)." |
+| Far younger travelers | "9 on travelers 10+ levels younger." |
+| Already in a fight | "4 while they battled a beast." |
+| Graveside vigil | "Waited by the same grave: 2 times." |
+| Old events fading | "Old deeds fade from the roll, like ink in the rain." |
+| Your own record (`/honor me`) | "Thine own ledger, as the realm sees it:" then the same facts |
+| Footer, sometimes | "Ye be the judge." / "The ledger tells; thou decidest." |
 
 ## Names
 
@@ -163,7 +198,8 @@ herald reads out, and WoW's loot roll (need-rolling is one of the acts it record
 - **Focus: behavior in groups and the group / dungeon finder.** Manual blacklists are everywhere, world PvP
   has a big shared addon already, and the one addon that records groups automatically scores people
   (performance, deaths, time). Automatic, judgment-free records of mistreatment are empty ground, on
-  Retail too. World PvP waits for a later phase.
+  Retail too. **World PvP is in, as the last part of the record** ("On the road"), in the same style:
+  the facts of how someone treats players they meet, never kill counts; built after the group core.
 - **Own addon:** everyone who joins pickup groups needs it; it needs many installs (every install is a
   witness); it ships on its own schedule.
 - **Only the witness needs the addon.** The player recorded never installs or agrees to anything: kicks,
@@ -196,6 +232,7 @@ honor-roll/
     watch/Finder.lua       group finder -> kick and relist
     watch/Votes.lua        vote-kicks started, and on whom
     watch/Wipes.lua        encounter ends -> "left right after a wipe"
+    watch/Road.lua         world PvP: who drew steel first, levels, already fighting, graveside vigil
     record/Record.lua      ns.record: store acts, counts per player (pure, tested)
     record/Lines.lua       counts -> the lines shown (pure, tested)
     show/Invite.lua        lines under the invite popup  <- THE feature
@@ -236,6 +273,7 @@ HonorRoll_DB = {
       needRolls = 30, needUnusable = 2,
       itemsWon = 6, lootAndLeave = 1,
       wipesSeen = 8, wipeLeaves = 2,
+      skirmishes = 15, steelFirst = 14, steelFirstYounger = 9, steelFirstBusy = 4, vigils = 2,
     },
   },
   acts = {                    -- the raw log: the counts can always be rebuilt from it
@@ -438,9 +476,6 @@ plain `.toc` (`## Interface: 16001`); check which suffix Forever reads.
   who were in that group; an act counts from 2+ different witnesses. Note: Forever's server quietly blocks
   some addon messages and all of them inside instances (other addons had to pass data by whisper).
 - **The master record** (companion app + master server + website): see "The destination" above.
-- **World PvP** (only the same kind of facts: who attacked first, a much lower-level victim, camping the same
-  player; never kill counts as a score). Statistics via the achievement comparison API (as ForeverIRS
-  reads them) only as plain numbers, if at all.
 
 ## Milestones
 
@@ -452,6 +487,7 @@ plain `.toc` (`## Interface: 16001`); check which suffix Forever reads.
 | M3 | **Invite lines** under the invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line; Loot (need on unusable gear, loot and leave); Wipes | |
 | M5 | Finder (kick and relist), Votes | a friend removes you and relists: recorded |
+| M5b | On the road: drew steel first, far younger travelers, already in a fight, graveside vigil (`watch/Road.lua`); last lines of the record | a friend on the other faction attacks you first: recorded |
 | M6 | Settings window; history length; clear data; `/honor me` | |
 | M7 | A week of real pickup groups; tune wording; then CurseForge | |
 | M8 | Companion app: watches the saved file, uploads new acts, downloads the master file | a second PC's witnessing shows on your invite after a login |
