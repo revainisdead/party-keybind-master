@@ -45,6 +45,9 @@ No record yet: "**Not yet on the Honor Roll.** Your deeds together are yet to be
   (every install is a witness); its arguments stay away from Party Target Master; it ships on its own schedule.
 - **Only the witness needs the addon.** The player being recorded never has to install or agree to anything:
   kicks, leaves and loot rolls show up for everyone in the group.
+- **Not a grudge list.** No "add this player" button, no flags, no notes about others, ever: grudge lists,
+  blacklists and WANTED posters record what *you* think of someone (revenge). Honor Roll records what
+  *they did*, automatically, measured the same way for everyone. Nobody can put a player on it out of anger.
 - **Facts from the game only**: system messages, loot rolls, the group roster, activity. No chat
   scanning, no free-text reports, no tracking people outside your groups, no skill rating.
 - **Numbers, not labels**: "kicked 28 of 40", never "toxic".
