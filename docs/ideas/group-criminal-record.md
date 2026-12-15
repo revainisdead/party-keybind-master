@@ -86,6 +86,35 @@ For any player (character, later account):
 
 Numbers, not labels: no "toxic" badge. People read "kicked 28 of 40" and decide for themselves.
 
+### Players without the addon
+
+**Only the witness needs GCR, never the player being recorded.** A kick shows up as a system message for
+everyone in the group, so one GCR user in a group records the leader's behavior whether the leader has the
+addon or not. Coverage grows with the number of *witnesses*, and the people who kick the most are seen by
+the most witnesses (every player they kick is one).
+
+More facts a witness's client already sees about everyone around them:
+
+| Behavior | Source | Recorded as |
+|---|---|---|
+| Need-rolling gear they can't use / off-spec | loot roll messages (`CHAT_MSG_LOOT`, roll results) + the item's armor type vs. their class | **need roll on unusable item** |
+| Leaving right after their item dropped | loot message, then "X leaves the party" within minutes | **loot and leave** |
+| Kick, then the group is listed again | group finder listings (`C_LFGList`): the same leader relists right after a kick | **kick and relist** (replacing players at will) |
+| Starting vote-kicks | group finder vote-kick prompts | **vote-kicks started**, and on whom (active or AFK) |
+| Leaving right after a wipe | `ENCOUNTER_END` fail, then a leave | **rage-quit** |
+| Standing around in fights | combat log: no healing / damage / threat while the group fights | **inactive in fights** (the same "doing your job" check, for everyone) |
+| Finishing what they start | runs completed vs. runs joined | **finish rate** (the good side: most players look good here) |
+
+What GCR does **not** collect, even though the client could see it:
+
+- **Chat:** no reading or keeping public chat or whispers to judge people. Rude chat is real, but
+  keyword-scanning gets it wrong and turns into a weapon. (Later maybe: the person *receiving* a whisper can
+  attach that one message to an event, as their own evidence.)
+- **Where people go outside your group:** no `/who` sweeps, no following anyone's location. GCR records
+  what happens *in groups you're in*, nothing else.
+- **Skill:** being bad at the game, or very good, isn't behavior. Kind hardcore players should look great;
+  only how players treat others counts.
+
 ---
 
 ## 3. Identity: what to attach the record to
