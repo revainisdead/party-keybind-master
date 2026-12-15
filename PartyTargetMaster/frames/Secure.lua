@@ -2,6 +2,7 @@
 local _, ns = ...
 local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 
+ns.frames = ns.frames or {}
 local cycle = CreateFrame("Button", "PTMNext", UIParent, "SecureHandlerClickTemplate")
 cycle:RegisterForClicks("AnyDown")
 
@@ -18,7 +19,12 @@ for i = 1, 10 do
   end)
   if i <= 5 then -- remember which party number you targeted (the group key keeps it; see SWITCH)
     b:SetAttribute("idx", i)
-    SecureHandlerWrapScript(b, "OnClick", cycle, [[ control:RunAttribute("picked", self:GetAttribute("idx")) ]])
+    -- re-read the roster first (someone may have joined or left mid-fight; see ROSTER), so the click
+    -- targets whoever is member i of the group right now
+    SecureHandlerWrapScript(b, "OnClick", cycle, [[
+      control:RunAttribute("rescan")
+      control:RunAttribute("picked", self:GetAttribute("idx"))
+    ]])
   end
   buttons[i] = b
 end
@@ -33,6 +39,7 @@ cycle:SetAttribute("picked", [[
 -- with the same party number in the new group, so "party 2" stays "party 2" across groups.
 cycle:SetAttribute("switch", [[
   local button = ...
+  control:RunAttribute("scan")
   local g = self:GetAttribute("group") or 1
   local k = self:GetAttribute("lastIdx")
   if not (k and self:GetAttribute("lastG") == g and SecureCmdOptionParse("[@target,exists,help] 1")) then k = nil end
@@ -67,6 +74,7 @@ cycle:SetAttribute("go", [[
 cycle:SetAttribute("follow", [[
   local u = ...
   if not u then return end
+  control:RunAttribute("scan")
   for g = 1, 8 do
     for i = 1, 5 do
       if self:GetAttribute("g" .. g .. "u" .. i) == u then
@@ -78,6 +86,99 @@ cycle:SetAttribute("follow", [[
     end
   end
 ]])
+-- ==================== ROSTER: who is in which group, kept right in combat ====================
+-- The group lists (g<g>u<i>, has<g>) are written out of combat by Refresh. Mid-fight someone may join, leave
+-- or be moved, and raid unit ids shift ("raid7" is someone else now). The game's own group headers re-sort
+-- in combat, so a hidden copy of them (one per group, raid order, no mouse, never drawn) is the live roster:
+-- SCAN reads it in the secure environment. It runs before every target key, group key and cell click, and
+-- whenever a hidden cell's unit changes or it shows / hides, so the box rows follow too.
+-- Off in TEST and with the Lab's "Me in spot 1" (that order is a name list fixed out of combat).
+local roster = CreateFrame("Frame", "PTMRoster", UIParent)
+roster:SetSize(1, 1)
+roster:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -50, 50)
+roster:SetAlpha(0)
+local rosterHeaders = {}
+for g = 1, 8 do
+  local h = CreateFrame("Frame", "PTMRoster" .. g, roster, "SecureGroupHeaderTemplate")
+  h:SetAttribute("template", "SecureUnitButtonTemplate")
+  h:SetAttribute("groupFilter", tostring(g))
+  h:SetAttribute("showRaid", true)
+  if g == 1 then -- not in a raid: group 1 is you and your party (or just you)
+    h:SetAttribute("showParty", true)
+    h:SetAttribute("showPlayer", true)
+    h:SetAttribute("showSolo", true)
+  end
+  h:SetAttribute("sortMethod", "INDEX")
+  h:SetAttribute("point", "TOP")
+  h:SetAttribute("initialConfigFunction", [[
+    self:SetWidth(1)
+    self:SetHeight(1)
+    self:EnableMouse(false)
+    self:GetParent():CallMethod("PTMInitRoster", self:GetName())
+  ]])
+  h.PTMInitRoster = function(_, name)
+    local c = _G[name]
+    if not c or InCombatLockdown() then return end -- made mid-fight: the key clicks still re-read the roster
+    c:EnableMouse(false)
+    SecureHandlerWrapScript(c, "OnShow", cycle, [[ control:RunAttribute("rescan") ]])
+    SecureHandlerWrapScript(c, "OnHide", cycle, [[ control:RunAttribute("rescan") ]])
+    pcall(SecureHandlerWrapScript, c, "OnAttributeChanged", cycle,
+      [[ if name == "unit" then control:RunAttribute("rescan") end ]])
+  end
+  SecureHandlerSetFrameRef(cycle, "d" .. g, h)
+  h:Show()
+  rosterHeaders[g] = h
+end
+-- Pre-create every hidden cell out of combat (5 per group), so their scripts are wrapped
+function ns.frames.PrepareRoster()
+  if InCombatLockdown() then return end
+  for _, h in ipairs(rosterHeaders) do
+    h:SetAttribute("startingIndex", -4)
+    h:SetAttribute("startingIndex", 1)
+  end
+end
+-- SCAN: rebuild g<g>u<i>, g<g>p<i> (the member's pet) and has<g> from the hidden headers
+cycle:SetAttribute("scan", [[
+  if not self:GetAttribute("scanOn") then return end
+  for g = 1, 8 do
+    local h = self:GetFrameRef("d" .. g)
+    local n = 0
+    if h and h:IsVisible() then
+      local kids = newtable(h:GetChildren())
+      for k = 1, 10 do
+        local c = kids[k]
+        if not c then break end
+        local u = c:IsShown() and c:GetAttribute("unit")
+        if u and n < 5 and UnitExists(u) then
+          n = n + 1
+          local p = "pet"
+          if u ~= "player" then p = gsub(u, "^(%a+)(%d+)$", "%1pet%2") end
+          self:SetAttribute("g" .. g .. "u" .. n, u)
+          self:SetAttribute("g" .. g .. "p" .. n, p)
+        end
+      end
+    end
+    for i = n + 1, 5 do
+      self:SetAttribute("g" .. g .. "u" .. i, nil)
+      self:SetAttribute("g" .. g .. "p" .. i, nil)
+    end
+    self:SetAttribute("has" .. g, n > 0)
+  end
+]])
+-- RESCAN: scan, then point PTM1-5 and the rows at the selected group again (or the first group left,
+-- if yours emptied)
+cycle:SetAttribute("rescan", [[
+  if not self:GetAttribute("scanOn") then return end
+  control:RunAttribute("scan")
+  local g = self:GetAttribute("group") or 1
+  if not self:GetAttribute("has" .. g) then
+    for gg = 1, 8 do
+      if self:GetAttribute("has" .. gg) then g = gg; break end
+    end
+  end
+  control:RunAttribute("go", g)
+]])
+
 -- /click PTMNext (and the old binding target): switches only
 cycle:SetAttribute("_onclick", [[ control:RunAttribute("switch", button) ]])
 

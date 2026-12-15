@@ -126,6 +126,7 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.dispel = PTM_DB.dispelByClass[class] -- the same table: edits save under this class
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_LOGIN" then
+    ns.frames.PrepareRoster() -- the hidden roster cells (mid-fight roster changes; see frames/Secure.lua)
     ns.PrepareRaid() -- create the raid cells first, so the aura containers get built for them
     ns.Rebuild()
     if not GAME_TESTED then

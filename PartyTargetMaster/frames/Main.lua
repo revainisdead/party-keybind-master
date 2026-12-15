@@ -300,6 +300,8 @@ local function RefreshInner()
   end
   local petsOn = PetsOn() and not S.testing
   cycle:SetAttribute("petsOn", petsOn)
+  -- mid-fight roster changes: the secure SCAN keeps the group lists right (raid order only; see Secure.lua)
+  cycle:SetAttribute("scanOn", not S.testing and not ns.core.MeFirst())
   for g = 1, 8 do
     names[g] = {}
     local fake = S.testing and ((PTM_TestGroups or {})[g] or {})

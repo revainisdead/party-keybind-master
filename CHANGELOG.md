@@ -3,6 +3,8 @@
 ## [Unreleased]
 - Groups keep the raid's (or party's) own order: you are no longer moved to spot 1 of your group. This avoids
   members missing from your group and order mix-ups. ("Me in spot 1" is being tried out in development builds.)
+- Someone joins, leaves or is moved mid-fight: target keys 1-5, the group keys, the box and the pet targets now
+  follow the new roster right away (before, they kept the old roster until the fight ended).
 - Fixes from the pre-1.0 review:
   - TEST RAID on when a fight starts: the real raid frames now show right away (they stayed hidden until the fight ended).
   - Out of range: your target's gold box stays full strength; in combat the name no longer fades twice (it was barely readable).
