@@ -1,11 +1,11 @@
-# Idea: Group Criminal Record (GCR)
+# Idea: Honor Roll
 
-**Status: idea / plan (Dec 15 2026). Scope now includes world PvP; name leaning to CharacterCriminalRecord. Decided: its own addon; build plan in [group-criminal-record-addon.md](group-criminal-record-addon.md).** Not part of Party Target Master yet. It could become its own addon,
+**Status: idea / plan (Dec 15 2026). Decided: its own addon, named Honor Roll, covering dungeon groups and world PvP, worded to celebrate honor (never to brand anyone). Build plan: [honor-roll-addon.md](honor-roll-addon.md).** Not part of Party Target Master yet. It could become its own addon,
 a module of PTM, or a whole game built around the same idea. Internal plan only (like every `docs/ideas/`
 file): nothing here goes into public text until it is decided.
 
-Working name: **Group Criminal Record**. Short: **GCR**, or "your record". Other names to keep in mind:
-*Rap Sheet*, *Party Ledger*, *Kick Ledger*, *Group Record*.
+Name: **Honor Roll** (it was "Group Criminal Record" while the idea took shape; the criminal framing was
+dropped because people should feel recognized, not punished: see the tone rules in the build plan).
 
 ---
 
@@ -31,9 +31,9 @@ you treat people differently.** You don't need a real-world threat for that. A f
 follow you are enough. That's identity.
 
 And people would still play. They'd play *more*, because it would be the first place online that feels
-safe. The bet behind GCR: **people crave safety online, not just power.**
+safe. The bet behind Honor Roll: **people crave safety online, not just power.**
 
-Freedom counts too: kicking someone takes away *their* freedom (their evening, their run). So GCR
+Freedom counts too: kicking someone takes away *their* freedom (their evening, their run). So Honor Roll
 doesn't ban anything. It makes what you do visible, and lets everyone else choose who they play with.
 Someone who kicks 70% of the people they invite will find nobody joins them. They change, or they play
 alone. Their call.
@@ -88,8 +88,8 @@ Numbers, not labels: no "toxic" badge. People read "kicked 28 of 40" and decide 
 
 ### Players without the addon
 
-**Only the witness needs GCR, never the player being recorded.** A kick shows up as a system message for
-everyone in the group, so one GCR user in a group records the leader's behavior whether the leader has the
+**Only the witness needs Honor Roll, never the player being recorded.** A kick shows up as a system message for
+everyone in the group, so one Honor Roll user in a group records the leader's behavior whether the leader has the
 addon or not. Coverage grows with the number of *witnesses*, and the people who kick the most are seen by
 the most witnesses (every player they kick is one).
 
@@ -105,12 +105,12 @@ More facts a witness's client already sees about everyone around them:
 | Standing around in fights | combat log: no healing / damage / threat while the group fights | **inactive in fights** (the same "doing your job" check, for everyone) |
 | Finishing what they start | runs completed vs. runs joined | **finish rate** (the good side: most players look good here) |
 
-What GCR does **not** collect, even though the client could see it:
+What Honor Roll does **not** collect, even though the client could see it:
 
 - **Chat:** no reading or keeping public chat or whispers to judge people. Rude chat is real, but
   keyword-scanning gets it wrong and turns into a weapon. (Later maybe: the person *receiving* a whisper can
   attach that one message to an event, as their own evidence.)
-- **Where people go outside your group:** no `/who` sweeps, no following anyone's location. GCR records
+- **Where people go outside your group:** no `/who` sweeps, no following anyone's location. Honor Roll records
   what happens *in groups you're in*, nothing else.
 - **Skill:** being bad at the game, or very good, isn't behavior. Kind hardcore players should look great;
   only how players treat others counts.
@@ -158,7 +158,7 @@ know about them. Doable today, no server.
 
 ### Phase 2: players share (addon to addon, in game)
 
-When two players with GCR are in a group (or a shared channel), their addons swap what they've witnessed.
+When two players with Honor Roll are in a group (or a shared channel), their addons swap what they've witnessed.
 Each witnessed event carries: who, what, when, where, and the witness.
 
 - **First-hand only:** an event counts only from people who were in that group (the addon knows who was).
@@ -172,7 +172,7 @@ This spreads records through the people who use the addon, with no server. It's 
 The common pattern for addons that show community-wide data:
 
 1. A small **desktop companion app** watches the addon's saved-variables file.
-2. After you log out (or `/reload`), it **uploads** the new events to the GCR server.
+2. After you log out (or `/reload`), it **uploads** the new events to the Honor Roll server.
 3. The server **merges** events from all players (de-duplicates the same kick reported by 4 witnesses,
    checks they were really in that group, throws out impossible ones).
 4. The server builds a **data file** (Lua tables: player -> record summary) per region / realm.
@@ -224,6 +224,6 @@ It may also be better as its own addon, so people can use it without the raid fr
 1. **In game, check the messages:** the exact system texts for "you were removed", "X was removed", "X
    leaves" on WoW Forever (and the GlobalStrings names behind them).
 2. **Phase 1 prototype:** log kicks and leaves with the leader, time since joining, and the "doing your job"
-   checks into saved variables; a `/gcr` window that lists them.
+   checks into saved variables; a `/honor` window that lists them.
 3. Use it for a week of pickup groups: how often do unfair kicks really happen, and does the data look right?
 4. Then decide: own addon or a PTM app; then Phase 2 (sharing in game).

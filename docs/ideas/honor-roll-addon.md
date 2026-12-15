@@ -1,7 +1,7 @@
-# Plan: Group Criminal Record, the addon
+# Plan: Honor Roll, the addon
 
 **Status: plan (Dec 15 2026). Decided: its own addon, not part of Party Target Master.** The why, the
-behaviors and the fairness rules are in [group-criminal-record.md](group-criminal-record.md). This file is
+behaviors and the fairness rules are in [honor-roll.md](honor-roll.md). This file is
 the build plan: folders, data, events, code, milestones.
 
 ## What it is, in one line
@@ -11,18 +11,26 @@ stats, settings) exists to feed that moment.
 
 ```
 +-------------------------------------------+
-|  Billy invites you to a group.             |
+|  Ada Brightwood invites you to a group.    |
 |  ---------------------------------------   |
-|  Kicks more than 98% of leaders            |
-|    (28 of 40 kicked, 19 while active)      |
-|  Finishes fewer runs than 91% of players   |
-|    (3 of 22)                               |
-|  Seen in 6 of your groups since Nov 2      |
+|  HONOR ROLL: Exalted                       |
+|  "A most worthy companion. Finishes what   |
+|   she begins: 21 of 22 runs."              |
+|  Kept every member who did their duty.     |
 |        [ Accept ]      [ Decline ]         |
 +-------------------------------------------+
 ```
 
-No record yet: "**No record yet**: you haven't grouped with Billy." (that's visible too).
+And for a leader with little honor, the same calm voice, facts in plain numbers:
+
+```
+|  Billy Stonefist invites you to a group.   |
+|  HONOR ROLL: Unfriendly                    |
+|  "Honor not yet earned. Of 40 who joined,  |
+|   28 were sent away, 19 mid-duty."         |
+```
+
+No record yet: "**Not yet on the Honor Roll.** Your deeds together are yet to be written."
 
 ## Decisions (agreed)
 
@@ -39,33 +47,76 @@ No record yet: "**No record yet**: you haven't grouped with Billy." (that's visi
 
 ## Names
 
-**Name, Dec 15:** with world PvP in scope, "Group" is too narrow. Leading candidate:
-**CharacterCriminalRecord** (`/ccr`, `CCR_DB`): records belong to a character, the same key the addon
-uses. Rejected: *BlizzCriminalRecord* (sounds like Blizzard's own record of players), *BattleTagCriminalRecord*
-(the addon can't see strangers' BattleTags), *GlobalCriminalRecord* (overpromises before the server),
-*ForeverCriminalRecord* (meant for every WoW). The tables below still say GroupCriminalRecord until the name is final.
+**Name, decided Dec 15: Honor Roll.** A list of the honorable (a school's honor roll), the roll of
+names a herald reads out, and WoW's loot roll (need-rolling is one of the deeds it records). And a wink at
+the game's "honorable kills", which are rarely honorable. Earlier ideas, set aside: Group / Character /
+Blizz / BattleTag / Global / Forever "Criminal Record" (the criminal framing punishes; see the tone rules),
+DishonorableKills, RapSheet, Witness.
 
 | Thing | Name |
 |---|---|
-| Addon (working name) | **Group Criminal Record** |
-| Folder / TOC | `GroupCriminalRecord/`, `GroupCriminalRecord.toc` |
-| Slash command | `/gcr` |
-| Saved variables | `GCR_DB` (account-wide: the record is yours, across characters) |
-| Addon message prefix (later) | `GCR1` |
-| Repo | `group-criminal-record` (new, same layout as `party-keybind-master`) |
+| Addon | **Honor Roll** |
+| Folder / TOC | `HonorRoll/`, `HonorRoll.toc` |
+| Slash command | `/honor` (also `/hr`) |
+| Saved variables | `HonorRoll_DB` (account-wide: the record is yours, across characters) |
+| Addon message prefix (later) | `HONOR1` |
+| Repo | `honor-roll` (new, same layout as `party-keybind-master`) |
+
+## Tone: celebrate honor, never brand a criminal
+
+The point is that bad behavior is **seen**, but nobody should **feel punished** opening it. Shame makes
+people defensive, quit, or attack the addon; recognition makes them want more of it. So:
+
+- **Lead with honor.** The headline is always a standing, worded as an achievement: "Exalted", "a most
+  worthy companion". Good players (most players) get praise they'll want to show off.
+- **Low honor is stated calmly, never as an accusation.** "Honor not yet earned", never "toxic", "criminal",
+  "bad". The facts are always there (one line down) so anyone can check them.
+- **The standings are WoW's own reputation ladder**, applied to a person: Exalted, Revered, Honored,
+  Friendly, Neutral, Unfriendly, Hostile, Hated. Players already know what each means. A new or unknown
+  player is **Neutral**, as in the game.
+- **Your own standing is a goal**, like a reputation grind: `/honor me` shows yours, what lifts it (finish runs,
+  keep members who do their duty, fight fair), and congratulates you when you rise.
+- **The voice: a herald of Azeroth.** Mock-official, old-fashioned, a little sarcastic, warm. Lore-flavored
+  (Azeroth, the Light, the realm), faction-neutral, never naming real lore characters.
+
+### The herald's phrasebook (first draft)
+
+| Moment | Text |
+|---|---|
+| Window title | *The Honor Roll of Azeroth* |
+| Your standing rises | "Hear ye! By decree of the Honor Roll, **Ada Brightwood** is now **Revered**. Azeroth is better for it." |
+| You reach Exalted | "Let it be known in every inn from Stormwind to Orgrimmar: a citizen of unimpeachable honor walks among us. Congratulations, you are a working member of Azerothian society." |
+| Finished a run | "Another deed inscribed. The roll grows longer, and so does your legend." |
+| Kept a member who was doing their duty | "Mercy noted. The Honor Roll remembers." |
+| Fair fight in world PvP | "An honorable duel, fought as equals. The bards approve." |
+| A player with low honor | "Honor not yet earned." / "The roll records some... irregularities." |
+| Ganking | "Struck a foe of far lesser years: 9 times witnessed." |
+| Kicked an active member | "Sent away 19 who were mid-duty." |
+| Need-rolled unusable gear | "Rolled Need on plate as a mage. The Honor Roll has questions." |
+| No record | "Not yet on the Honor Roll. Your deeds together are yet to be written." |
+| Your own sheet, low | "Every legend begins somewhere. Finish a run, keep your companions, fight fair: the roll is watching, and it forgives." |
+| Data fades (old events) | "Old deeds fade from the roll, as all things do. Only the recent past is judged." |
+
+### How a standing is computed (record/Stats.lua)
+
+The percentiles (below) decide it, so it's measured against everyone, not our gut: each behavior's
+percentile is turned around into honor (few kicks = high honor), weighted, and mapped onto the ladder.
+Unproven players (too little data) stay **Neutral**. Rough mapping to tune in M6: top 10% Exalted,
+next 20% Revered, next 30% Honored, the middle Friendly / Neutral; only clear anomalies (worse than 90%
+of players, with confidence) reach Unfriendly or below.
 
 ## Folder layout (apps, same doctrine as PTM)
 
 ```
-group-criminal-record/
+honor-roll/
   Makefile                 make dev / test / check (copied from PTM)
   .luacheckrc
   scripts/deploy-local.sh
   tests/harness.lua        loads every TOC file with the game API mocked (copied from PTM)
   tests/test_record.lua    pure logic: parsing, fair/unfair, stats, summary lines
-  GroupCriminalRecord/
-    GroupCriminalRecord.toc
-    core/Core.lua          ns.core: DEFAULTS, GCR_DB setup, accessors, Key(name, realm)
+  HonorRoll/
+    HonorRoll.toc
+    core/Core.lua          ns.core: DEFAULTS, HonorRoll_DB setup, accessors, Key(name, realm)
     watch/Group.lua        ns.watch: the group you're in right now (members, leader, join times)
     watch/System.lua       system messages -> events (kick, leave, removed you)
     watch/Loot.lua         loot rolls -> events (need on unusable, loot and leave)
@@ -78,12 +129,12 @@ group-criminal-record/
     show/Invite.lua        lines under the party invite popup  <- THE feature
     show/Tooltip.lua       a line on player tooltips
     show/Finder.lua        group finder: leaders' and applicants' records
-    settings/Settings.lua  /gcr window: on/off per part, what to show, history length
-    debug/Debug.lua        /gcr debug: last events, raw messages, counts
+    settings/Settings.lua  /honor window: on/off per part, what to show, history length
+    debug/Debug.lua        /honor debug: last events, raw messages, counts
     Events.lua             startup wiring
 ```
 
-## Data (GCR_DB)
+## Data (HonorRoll_DB)
 
 **The key: who a character is, per version.** No BattleTag needed.
 
@@ -95,7 +146,7 @@ group-criminal-record/
 The GUID is kept too, to spot renames later. Below, keys are written "Billy-Stormrage" for short.
 
 ```lua
-GCR_DB = {
+HonorRoll_DB = {
   v = 1,                          -- data format version
   settings = { invite = true, tooltip = true, finder = true, keepDays = 365 },
   people = {
@@ -250,7 +301,7 @@ end)
 ### show/Tooltip.lua
 
 `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, ...)` (or `GameTooltip:HookScript
-("OnTooltipSetUnit")` on older clients): one line, "GCR: kicked 28 of 40 · finished 3 of 22".
+("OnTooltipSetUnit")` on older clients): one line, "Honor Roll: Exalted" (the facts on a second line while Shift is held).
 
 ### show/Finder.lua (after the invite works)
 
@@ -260,7 +311,7 @@ end)
 ## World PvP: the other big pain point
 
 Bad dungeon leaders and players who attack others unprovoked on the road: those are the two worst
-experiences. Run past someone, type **`/ccr`** (like ForeverIRS's `/irs`), and you know who you're dealing
+experiences. Run past someone, type **`/honor`** (like ForeverIRS's `/irs`), and you know who you're dealing
 with. Without it you know nothing.
 
 ### Source 1: the game's own statistics, for anyone you can inspect (no witness needed)
@@ -268,7 +319,7 @@ with. Without it you know nothing.
 ForeverIRS shows how: the achievement **comparison** API reads the game's own counters for another player.
 
 ```lua
--- /ccr on a target: nearby, out of combat, one request per 5 s (the game's inspect limits)
+-- /honor on a target: nearby, out of combat, one request per 5 s (the game's inspect limits)
 SetAchievementComparisonUnit("target")          -- then wait for INSPECT_ACHIEVEMENT_READY (guid)
 local v = GetComparisonStatistic(381)            -- World honorable kills
 ClearAchievementComparisonUnit()
@@ -300,14 +351,16 @@ your own damage taken + who targeted you, checked in M1):
 On PvP rulesets world PvP is part of the game: the record doesn't say "PvP is bad", it shows **how**
 someone plays it. Attacking an equal who's flagged is normal; camping a level 20 player is the anomaly.
 
-### What /ccr shows
+### What /honor shows
 
 ```
-Billy Stonefist (60, Warrior)                       <- target, or /ccr Name
-Groups: kicks more than 98% of leaders (28 of 40)
-World PvP: killing blows more than 96% of players checked (game statistics)
-  Attacked first: 14 of 15 fights seen · ganked lower levels: 9 · camped: 2
-Seen by you in 6 groups, 15 fights since Nov 2
+THE HONOR ROLL OF AZEROTH                           <- your target, or /honor Name
+Billy Stonefist, Warrior of level 60
+Standing: Hostile.  "The roll records some... irregularities."
+  In company:   of 40 who joined, 28 sent away, 19 mid-duty
+  In the field: struck first in 14 of 15 fights witnessed; a foe of far lesser years 9 times; camped 2
+  World deeds (the game's own ledger): killing blows above 96% of those examined
+Witnessed by you: 6 groups, 15 fights since Nov 2
 ```
 
 A short version of the same goes in the player tooltip (setting), so hovering someone on the road is enough.
@@ -322,7 +375,7 @@ ones are shown.
 
 - **Phase 1 (local):** everyone *you* have grouped with. After a few weeks that's hundreds of players:
   enough for a rough picture, biased toward your realm and the content you run.
-- **Later (sharing / server):** everyone seen by all GCR users, per region. Much better; the same math.
+- **Later (sharing / server):** everyone seen by all Honor Roll users, per region. Much better; the same math.
 - Compare like with like: leaders' kick rates against other **leaders**; finish rates within the same
   **kind of content** (5-player dungeons vs. raids; harder content finishes less).
 
@@ -377,7 +430,7 @@ end
 - The percentile line first ("Kicks more than 98% of leaders"), the raw count under it ("28 of 40, 19 while
   active"), so people can check the numbers themselves.
 - How much data: "based on 40 groups, compared with 312 leaders you've seen".
-- Your own record too (`/gcr me`): where *you* stand. If you're in the 99th percentile for something, you're
+- Your own record too (`/honor me`): where *you* stand. If you're in the 99th percentile for something, you're
   doing something different from almost everyone, and you can see it before anyone else does.
 
 ## Summary lines (pure, tested)
@@ -399,7 +452,7 @@ end
 Rules: no percentage under 3 samples (one kick isn't a pattern); "you" lines count first-hand events only.
 With enough population (Stats rule 4), the percentile lines replace the raw-count lines, which move under them.
 
-## Settings (/gcr)
+## Settings (/honor)
 
 Same style as PTM (tiles, every choice visible, disable don't remove): Invite lines on/off, Tooltip on/off,
 Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, Debug.
@@ -466,7 +519,7 @@ A row a version can't do stays in the settings, grayed out with "not on this ver
 
 ### TOC files: one per version
 
-The game picks the TOC file that matches it by suffix: `ForeverCriminalRecord_Mainline.toc`, `_Vanilla.toc`
+The game picks the TOC file that matches it by suffix: `HonorRoll_Mainline.toc`, `_Vanilla.toc`
 (Classic Era, SoD, Hardcore, Anniversary), `_TBC.toc`, `_Wrath.toc`, `_Cata.toc`, `_Mists.toc`, each with
 that version's `## Interface:` number, all listing the same Lua files. Forever: the plain `.toc`
 (PTM uses `## Interface: 16001`); check which suffix Forever reads. The CurseForge packager handles
@@ -474,26 +527,26 @@ several TOCs and uploads one file for every version.
 
 ## Later phases (data format is ready)
 
-- **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `GCR1`): swap first-hand events with other GCR
+- **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `HONOR1`): swap first-hand events with other Honor Roll
   users in your group; an event counts on a record only from people who were in that group, and from 2+
   different witnesses. Small batches (message rate limits).
 - **Companion app + server**: uploads new `events` from saved variables after logout, the server merges and
   de-duplicates witnesses, builds a data file per region, the app drops it into the addon folder
-  (`GroupCriminalRecord/data/*.lua`), loaded at login. Could share the server that hosts packs.
+  (`HonorRoll/data/*.lua`), loaded at login. Could share the server that hosts packs.
 - **Verified identity (opt-in)**: your own BattleTag (`BNGetInfo`), linked alts, a badge, a picture on the site.
 
 ## Milestones
 
 | # | What | Done when |
 |---|---|---|
-| M0 | New repo: Makefile, lint, harness, TOC, empty apps, `/gcr` prints "hello" | `make dev` green, loads in game |
+| M0 | New repo: Makefile, lint, harness, TOC, empty apps, `/honor` prints "hello" | `make dev` green, loads in game |
 | M1 | Check the strings in game: `/dump` each GlobalString above, invite event args, combat log access | the RULES table has the right names |
-| M2 | Recorder: Group + System + Activity -> `events` and `people`; `/gcr debug` lists the last 20 | a test kick (a friend kicks you, you kick a friend) records right, fair/unfair right |
+| M2 | Recorder: Group + System + Activity -> `events` and `people`; `/honor debug` lists the last 20 | a test kick (a friend kicks you, you kick a friend) records right, fair/unfair right |
 | M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
 | M4b | Finder (kick and relist), Votes, idle fights | a friend kicks you and relists: recorded |
-| M4d | `/ccr` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/ccr` on a target shows both |
-| M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/gcr me` shows your own percentiles |
+| M4d | `/honor` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/honor` on a target shows both |
+| M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/honor me` shows your own percentiles |
 | M5 | Settings window; history length; clear data | |
 | M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
 | M7+ | Sharing in game, then companion app + server | |
