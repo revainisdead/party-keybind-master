@@ -139,7 +139,10 @@ events:SetScript("OnEvent", function(_, event)
     S.testing = false
     S.inCombat = true -- (lockdown starts just after this event) MOVE and TEST gray out until it ends
   end
-  if event == "PLAYER_REGEN_ENABLED" then S.inCombat = false end
+  if event == "PLAYER_REGEN_ENABLED" then
+    S.inCombat = false
+    if S.followLater then ns.frames.FollowTarget() end -- your target moved to another group during the fight
+  end
   if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
   ApplyLayout()
   Refresh()

@@ -240,7 +240,7 @@ for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", 
 end
 local acc, dirty = 0, true
 watch:SetScript("OnEvent", function(_, ev, unit)
-  if ev == "PLAYER_TARGET_CHANGED" then soon = true; return end
+  if ev == "PLAYER_TARGET_CHANGED" then ns.frames.FollowTarget(); soon = true; return end
   if S.testing then dirty = true; return end
   if PER_UNIT[ev] and type(unit) == "string" then
     local ok, g = pcall(UnitGUID, unit)

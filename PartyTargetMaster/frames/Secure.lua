@@ -42,6 +42,14 @@ cycle:SetAttribute("switch", [[
     g = (g - 1 + step) % 8 + 1
     if self:GetAttribute("has" .. g) then break end
   end
+  control:RunAttribute("go", g)
+  local u = k and self:GetAttribute("g" .. g .. "u" .. k)
+  if u then self:SetAttribute("lastG", g) end -- the new target is party k of this group
+  return u
+]])
+-- GO: make group g the selected one (PTM1-5, the box rows and the pet rows point at its members)
+cycle:SetAttribute("go", [[
+  local g = ...
   for i = 1, 5 do
     local u = self:GetAttribute("g" .. g .. "u" .. i)
     self:GetFrameRef("b" .. i):SetAttribute("unit", u)
@@ -51,9 +59,22 @@ cycle:SetAttribute("switch", [[
   end
   self:SetAttribute("group", g)
   control:RunAttribute("pack")
-  local u = k and self:GetAttribute("g" .. g .. "u" .. k)
-  if u then self:SetAttribute("lastG", g) end -- the new target is party k of this group
-  return u
+]])
+-- FOLLOW: you clicked a raid cell (unit u): its group becomes the selected one, and the member is "picked"
+-- (the group keys keep its party number). Secure, so clicking another group's member works in combat.
+cycle:SetAttribute("follow", [[
+  local u = ...
+  if not u then return end
+  for g = 1, 8 do
+    for i = 1, 5 do
+      if self:GetAttribute("g" .. g .. "u" .. i) == u then
+        if g ~= (self:GetAttribute("group") or 1) then control:RunAttribute("go", g) end
+        self:SetAttribute("lastIdx", i)
+        self:SetAttribute("lastG", g)
+        return
+      end
+    end
+  end
 ]])
 -- /click PTMNext (and the old binding target): switches only
 cycle:SetAttribute("_onclick", [[ control:RunAttribute("switch", button) ]])
@@ -95,6 +116,34 @@ cycle:SetAttribute("pack", [[
   for j = k + 1, 5 do self:GetFrameRef("b" .. (5 + j)):SetAttribute("unit", nil) end
   self:SetAttribute("npets", k)
 ]])
+
+-- Where a unit sits in the groups: group g, party number i (or nil). unitAt(g, i) gives the unit there,
+-- same(u) says whether u is the one we look for. Plain logic (unit tested).
+ns.frames = ns.frames or {}
+function ns.frames.FindMember(unitAt, same)
+  for g = 1, 8 do
+    for i = 1, 5 do
+      local u = unitAt(g, i)
+      if u and same(u) then return g, i end
+    end
+  end
+end
+-- Your target changed some other way (a macro, focus, another frame): out of combat, select its group too
+-- and pick it, like a click on its cell. In combat the secure buttons can't change, so it waits for the end.
+function ns.frames.FollowTarget()
+  if S.testing then return end
+  if InCombatLockdown() then S.followLater = true; return end
+  S.followLater = false
+  local ok, g, i = pcall(ns.frames.FindMember, function(gg, ii) return cycle:GetAttribute("g" .. gg .. "u" .. ii) end,
+    function(u) local same = UnitIsUnit(u, "target"); return ns.Plain(same) and same end)
+  if not (ok and g) then return end
+  cycle:SetAttribute("lastIdx", i)
+  cycle:SetAttribute("lastG", g)
+  if g ~= (cycle:GetAttribute("group") or 1) then
+    cycle:SetAttribute("group", g)
+    ns.Refresh() -- points PTM1-5 and the rows at the new group
+  end
+end
 
 -- exports
 ns.cycle, ns.buttons, ns.switch = cycle, buttons, switch

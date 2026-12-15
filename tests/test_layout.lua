@@ -237,3 +237,16 @@ H.test("TEST RAID: sample members out of range in groups 1 and 3, and one pet", 
   H.ok(far(1), "group 1"); H.ok(far(3), "group 3")
   H.ok(T.pets[3][4][3], "a pet")
 end)
+
+H.group("layout: selected group follows your target")
+H.test("FindMember: the group and party number of a unit, or nil", function()
+  local ns = H.Load(nil)
+  local grid = { [1] = { "raid5", "raid1", "raid2" }, [3] = { "raid9", "raid7" } }
+  local function At(g, i) return grid[g] and grid[g][i] end
+  local function Is(want) return function(u) return u == want end end
+  local g, i = ns.frames.FindMember(At, Is("raid7"))
+  H.eq(g, 3); H.eq(i, 2)
+  g, i = ns.frames.FindMember(At, Is("raid5"))
+  H.eq(g, 1); H.eq(i, 1)
+  H.eq(ns.frames.FindMember(At, Is("raid30")), nil, "not in the raid (or not a member): nothing changes")
+end)

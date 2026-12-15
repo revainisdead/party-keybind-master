@@ -53,7 +53,13 @@ do
     cells[btn] = row
     ClickCastFrames = ClickCastFrames or {}
     ClickCastFrames[btn] = true
-    if not InCombatLockdown() then btn:RegisterForClicks("AnyUp") end
+    if not pet and not InCombatLockdown() then
+      btn:RegisterForClicks("AnyUp")
+      -- a left click (target) on a member also selects its group: secure, so it works in combat
+      SecureHandlerWrapScript(btn, "OnClick", cycle, [[
+        if button == "LeftButton" then control:RunAttribute("follow", self:GetAttribute("unit")) end
+      ]])
+    elseif not InCombatLockdown() then btn:RegisterForClicks("AnyUp") end
     btn:HookScript("OnAttributeChanged", function(_, n)
       if n == "unit" then row:Bind(); if ns.Show then ns.Show() end end
     end)

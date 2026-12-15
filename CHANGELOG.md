@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- The selected group follows your target: click a member of another group in the raid frames and that group
+  is selected too (works in combat). Target someone another way (a macro, focus, another frame) and their group
+  is selected out of combat, or as soon as the fight ends. The group keys then keep their party number.
 - Fix: raid frames could show only some of your own group (e.g. 2 of 5). If your group ever shows fewer members than it has, it switches to the raid's own order so nobody is missing (you may not be listed first then). Debug shows members shown / in roster per group.
 - Bracket (glow): the glow is a soft light inside the bracket now, not a big green oval over the group.
 - The Designer is called the **Arrow Designer** now (window title, its section and button in /ptm).
