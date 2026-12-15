@@ -1,119 +1,130 @@
 # Plan: Honor Roll, the addon
 
-**Status: plan (Dec 15 2026). Decided: its own addon, not part of Party Target Master.** The why, the
-behaviors and the fairness rules are in [honor-roll.md](honor-roll.md). This file is
-the build plan: folders, data, events, code, milestones.
+**Status: plan (Dec 15 2026). Decided: its own addon, not part of Party Target Master.** The why and the
+fairness rules are in [honor-roll.md](honor-roll.md). This file is the build plan: rules, data, events,
+code, milestones.
 
 ## What it is, in one line
 
-**When someone invites you, their record shows under the invite. BOOM.** Everything else (recording,
-stats, settings) exists to feed that moment.
+**When someone invites you, how they have treated other players shows under the invite. BOOM.** Plain
+facts, recorded automatically. No score: you decide.
 
 ```
 +-------------------------------------------+
 |  Ada Brightwood invites you to a group.    |
 |  ---------------------------------------   |
-|  HONOR ROLL: Exalted                       |
-|  "A most worthy companion. Finishes what   |
-|   she begins: 21 of 22 runs."              |
-|  Kept every member who did their duty.     |
+|  HONOR ROLL                                |
+|  22 groups led: no one sent away.          |
+|        [ Accept ]      [ Decline ]         |
++-------------------------------------------+
+
++-------------------------------------------+
+|  Billy Stonefist invites you to a group.   |
+|  ---------------------------------------   |
+|  HONOR ROLL                                |
+|  Sent away 28 of 40 who joined,            |
+|    19 of them while they were playing.     |
+|  Relisted the group right after 5 of them. |
 |        [ Accept ]      [ Decline ]         |
 +-------------------------------------------+
 ```
 
-And for a leader with little honor, the same calm voice, facts in plain numbers:
+No record yet: "**Not yet on the Honor Roll.** Your paths have not crossed in a group."
 
-```
-|  Billy Stonefist invites you to a group.   |
-|  HONOR ROLL: Unfriendly                    |
-|  "Honor not yet earned. Of 40 who joined,  |
-|   28 were sent away, 19 mid-duty."         |
-```
+## The core rule: record mistreatment, never judge
 
-No record yet: "**Not yet on the Honor Roll.** Your deeds together are yet to be written."
+Decided Dec 15, after looking at what other addons do. A score is the addon passing judgment, and to feed
+a score an addon has to watch everything: damage, healing, deaths, time, AFK. Then it isn't keeping
+players safe, it's watching them. Honor Roll does the opposite:
 
-## Decisions (agreed)
+- **It records only how a player treated *other players*,** the specific acts in the list below, exactly
+  as they happened. Nothing about how well anyone plays.
+- **No score, no rating, no standing, no percentile, no ranking, no color grades.** Facts with their base
+  ("28 of 40 who joined"), in one calm color. **The players decide** what they think of it.
+- **Never recorded, ever:** damage or healing done, deaths, wipes caused, time played or time together,
+  gear, professions, achievements, chat, where anyone goes outside your groups.
+- **The kicked player is never marked.** Being removed from a group is something done *to* you: it goes on
+  the kicker's record, never on the victim's.
+- **The "were they playing?" check exists only to describe a kick or a vote-kick** (was the player
+  removed while present and playing, or while AFK / offline / elsewhere?). It looks at the moment of the
+  kick, stores one yes/no inside that kick, and keeps nothing else about anyone's activity.
+- **Not a grudge list.** No "add this player" button, no flags, no notes about others, ever. Grudge lists,
+  blacklists and WANTED posters hold what *you* think of someone. Honor Roll holds what *they did*,
+  automatically, the same way for everyone. Nobody can put a player on it out of anger.
 
-- **Focus (Dec 15, after checking what already exists): behavior in groups and the group / dungeon
-  finder.** Manual blacklists and ratings are everywhere, and world PvP already has a big shared addon;
-  automatic, fair, honor-first judgment of group behavior is nearly empty, and on Retail empty. So the
-  first versions do groups only; world PvP waits for a later phase (the section below stays as the plan for it).
-  What sets Honor Roll apart: the standing **under the invite**, the **fair-kick** check, **kick and relist**,
-  **behavior percentiles**, **honor first**, and **every version including Retail**.
+## The acts it records (the full list)
 
-- **Own addon**: everyone who joins pickup groups needs it, not only healers; it needs many installs
-  (every install is a witness); its arguments stay away from Party Target Master; it ships on its own schedule.
-- **Only the witness needs the addon.** The player being recorded never has to install or agree to anything:
-  kicks, leaves and loot rolls show up for everyone in the group.
-- **Not a grudge list.** No "add this player" button, no flags, no notes about others, ever: grudge lists,
-  blacklists and WANTED posters record what *you* think of someone (revenge). Honor Roll records what
-  *they did*, automatically, measured the same way for everyone. Nobody can put a player on it out of anger.
-- **Facts from the game only**: system messages, loot rolls, the group roster, activity. No chat
-  scanning, no free-text reports, no tracking people outside your groups, no skill rating.
-- **Numbers, not labels**: "kicked 28 of 40", never "toxic".
-- **Local first.** Everything is saved on your PC (saved variables). Sharing in game and a central server
-  come later; the data format is ready for them from day one.
-- Free, MIT, like Party Target Master. Same repo setup (lint, tests in Docker, `make dev`).
+Each is a count with its base, so a reader sees "how often", not just "ever":
+
+| # | Act | Shown as | Source |
+|---|---|---|---|
+| 1 | **Removed players from their group** | "Sent away 28 of 40 who joined" | system messages + roster, while they lead |
+| 1a | ...while those players were present and playing | "19 of them while they were playing" | the "were they playing?" check at the moment of the kick |
+| 1b | ...within 5 minutes of joining | "7 within minutes of joining" (the walk-to-the-dungeon kick) | join time vs. kick time |
+| 2 | **Kick and relist** | "Relisted the group right after 5 of them" | group finder: the leader's group is listed again within 2 min of a kick |
+| 3 | **Started vote-kicks on players who were playing** | "Started 3 vote-kicks against players who were playing" | dungeon finder vote-kick prompt + the check |
+| 4 | **Need on gear they can't use** | "Rolled Need on gear they can't use: 2 times" | loot roll messages + item type vs. their class |
+| 5 | **Loot and leave** | "Left right after winning loot: 1 time" | won an item, left within 2 min, before the end |
+| 6 | **Left right after a wipe** | "Left right after a wipe: 2 times" (of N wipes seen with them) | `ENCOUNTER_END` fail, then a leave within 2 min |
+
+And the clean side, also a fact, also no judgment: "22 groups led: no one sent away", "Seen in 6 of
+your groups". Most players' records are short and clean, and that's what most invites will show.
+
+Not recorded, on purpose: ordinary leaving (people have lives; only leaving *right after loot* or *right after
+a wipe* is listed), finishing or not finishing runs, being kicked, anything about skill.
+
+**Kick and relist** is the clearest signal: a leader kicks someone and their group pops right back up in
+the group finder, looking for a replacement. It doesn't prove why, but it shows what happened, and over many
+groups the pattern is plain to see. That's the idea behind every line: **what happened, not a verdict.**
+
+## Tone: honor, calmly
+
+- **No shame, no labels.** Never "toxic", "bad", "criminal", "warning". A clean record is said warmly; acts
+  are said plainly, in the same calm voice and color.
+- **The voice: a herald of Azeroth.** Old-fashioned, a little dry, warm. Lore-flavored (Azeroth, the realm),
+  faction-neutral, no real lore characters. Short: it sits under an invite.
+
+| Moment | Text |
+|---|---|
+| Window title | *The Honor Roll of Azeroth* |
+| Clean record | "22 groups led: no one sent away." / "Let it be written: a fair companion." |
+| No record | "Not yet on the Honor Roll. Your paths have not crossed in a group." |
+| Kicks | "Sent away 28 of 40 who joined, 19 of them while they were playing." |
+| Kick and relist | "Relisted the group right after 5 of them." |
+| Need on unusable gear | "Rolled Need on plate as a mage: 2 times." |
+| Old events fading | "Old deeds fade from the roll, as all things do." |
+| Your own record (`/honor me`) | the same facts about you, so you see what others would see |
 
 ## Names
 
-**Name, decided Dec 15: Honor Roll.** A list of the honorable (a school's honor roll), the roll of
-names a herald reads out, and WoW's loot roll (need-rolling is one of the deeds it records). And a wink at
-the game's "honorable kills", which are rarely honorable. Earlier ideas, set aside: Group / Character /
-Blizz / BattleTag / Global / Forever "Criminal Record" (the criminal framing punishes; see the tone rules),
-DishonorableKills, RapSheet, Witness.
+**Name, decided Dec 15: Honor Roll.** A list of the honorable (a school's honor roll), the roll of names a
+herald reads out, and WoW's loot roll (need-rolling is one of the acts it records). And a wink at the game's
+"honorable kills". Earlier ideas, set aside: Group / Character / Blizz / BattleTag / Global / Forever
+"Criminal Record" (the criminal framing punishes), DishonorableKills, RapSheet, Witness.
 
 | Thing | Name |
 |---|---|
 | Addon | **Honor Roll** |
 | Folder / TOC | `HonorRoll/`, `HonorRoll.toc` |
 | Slash command | `/honor` (also `/hr`) |
-| Saved variables | `HonorRoll_DB` (account-wide: the record is yours, across characters) |
+| Saved variables | `HonorRoll_DB` (account-wide) |
 | Addon message prefix (later) | `HONOR1` |
 | Repo | `honor-roll` (new, same layout as `party-keybind-master`) |
 
-## Tone: celebrate honor, never brand a criminal
+## Other decisions (agreed)
 
-The point is that bad behavior is **seen**, but nobody should **feel punished** opening it. Shame makes
-people defensive, quit, or attack the addon; recognition makes them want more of it. So:
-
-- **Lead with honor.** The headline is always a standing, worded as an achievement: "Exalted", "a most
-  worthy companion". Good players (most players) get praise they'll want to show off.
-- **Low honor is stated calmly, never as an accusation.** "Honor not yet earned", never "toxic", "criminal",
-  "bad". The facts are always there (one line down) so anyone can check them.
-- **The standings are WoW's own reputation ladder**, applied to a person: Exalted, Revered, Honored,
-  Friendly, Neutral, Unfriendly, Hostile, Hated. Players already know what each means. A new or unknown
-  player is **Neutral**, as in the game.
-- **Your own standing is a goal**, like a reputation grind: `/honor me` shows yours, what lifts it (finish runs,
-  keep members who do their duty, fight fair), and congratulates you when you rise.
-- **The voice: a herald of Azeroth.** Mock-official, old-fashioned, a little sarcastic, warm. Lore-flavored
-  (Azeroth, the Light, the realm), faction-neutral, never naming real lore characters.
-
-### The herald's phrasebook (first draft)
-
-| Moment | Text |
-|---|---|
-| Window title | *The Honor Roll of Azeroth* |
-| Your standing rises | "Hear ye! By decree of the Honor Roll, **Ada Brightwood** is now **Revered**. Azeroth is better for it." |
-| You reach Exalted | "Let it be known in every inn from Stormwind to Orgrimmar: a citizen of unimpeachable honor walks among us. Congratulations, you are a working member of Azerothian society." |
-| Finished a run | "Another deed inscribed. The roll grows longer, and so does your legend." |
-| Kept a member who was doing their duty | "Mercy noted. The Honor Roll remembers." |
-| Fair fight in world PvP | "An honorable duel, fought as equals. The bards approve." |
-| A player with low honor | "Honor not yet earned." / "The roll records some... irregularities." |
-| Ganking | "Struck a foe of far lesser years: 9 times witnessed." |
-| Kicked an active member | "Sent away 19 who were mid-duty." |
-| Need-rolled unusable gear | "Rolled Need on plate as a mage. The Honor Roll has questions." |
-| No record | "Not yet on the Honor Roll. Your deeds together are yet to be written." |
-| Your own sheet, low | "Every legend begins somewhere. Finish a run, keep your companions, fight fair: the roll is watching, and it forgives." |
-| Data fades (old events) | "Old deeds fade from the roll, as all things do. Only the recent past is judged." |
-
-### How a standing is computed (record/Stats.lua)
-
-The percentiles (below) decide it, so it's measured against everyone, not our gut: each behavior's
-percentile is turned around into honor (few kicks = high honor), weighted, and mapped onto the ladder.
-Unproven players (too little data) stay **Neutral**. Rough mapping to tune in M6: top 10% Exalted,
-next 20% Revered, next 30% Honored, the middle Friendly / Neutral; only clear anomalies (worse than 90%
-of players, with confidence) reach Unfriendly or below.
+- **Focus: behavior in groups and the group / dungeon finder.** Manual blacklists are everywhere, world PvP
+  has a big shared addon already, and the one addon that records groups automatically scores people
+  (performance, deaths, time). Automatic, judgment-free records of mistreatment are empty ground, on
+  Retail too. World PvP waits for a later phase.
+- **Own addon:** everyone who joins pickup groups needs it; it needs many installs (every install is a
+  witness); it ships on its own schedule.
+- **Only the witness needs the addon.** The player recorded never installs or agrees to anything: kicks,
+  leaves and loot rolls show up for everyone in the group.
+- **Local first.** Saved on your PC (saved variables); sharing in game and a central server later, the data
+  format ready from day one.
+- **Every WoW version** (section below).
+- Free, MIT. Same repo setup as PTM (lint, tests in Docker, `make dev`).
 
 ## Folder layout (apps, same doctrine as PTM)
 
@@ -123,24 +134,25 @@ honor-roll/
   .luacheckrc
   scripts/deploy-local.sh
   tests/harness.lua        loads every TOC file with the game API mocked (copied from PTM)
-  tests/test_record.lua    pure logic: parsing, fair/unfair, stats, summary lines
+  tests/test_record.lua    pure logic: parsing, the "were they playing" rule, counts, lines
   HonorRoll/
     HonorRoll.toc
-    core/Core.lua          ns.core: DEFAULTS, HonorRoll_DB setup, accessors, Key(name, realm)
-    watch/Group.lua        ns.watch: the group you're in right now (members, leader, join times)
-    watch/System.lua       system messages -> events (kick, leave, removed you)
-    watch/Loot.lua         loot rolls -> events (need on unusable, loot and leave)
-    watch/Finder.lua       group finder sightings -> events (kick and relist)
+    core/Core.lua          ns.core: DEFAULTS, HonorRoll_DB setup, Key(name, realm)
+    core/Game.lua          ns.game / ns.can / ns.exceptions (every-version support)
+    watch/Group.lua        ns.watch: the group right now (members, leader, join times)
+    watch/System.lua       system messages -> kicks and leaves
+    watch/Playing.lua      the "were they playing?" check, read only at the moment of a kick / vote-kick
+    watch/Loot.lua         loot rolls -> need on unusable gear, loot and leave
+    watch/Finder.lua       group finder -> kick and relist
     watch/Votes.lua        vote-kicks started, and on whom
-    watch/Activity.lua     who is active: last action time, AFK, offline, in place
-    record/Record.lua      ns.record: store events, per-player stats (pure logic, tested)
-    record/Stats.lua       rates, shrinkage, percentiles against everyone you've seen (pure, tested)
-    record/Summary.lua     stats -> the lines shown to you (pure, tested)
-    show/Invite.lua        lines under the party invite popup  <- THE feature
+    watch/Wipes.lua        encounter ends -> "left right after a wipe"
+    record/Record.lua      ns.record: store acts, counts per player (pure, tested)
+    record/Lines.lua       counts -> the lines shown (pure, tested)
+    show/Invite.lua        lines under the invite popup  <- THE feature
     show/Tooltip.lua       a line on player tooltips
-    show/Finder.lua        group finder: leaders' and applicants' records
-    settings/Settings.lua  /honor window: on/off per part, what to show, history length
-    debug/Debug.lua        /honor debug: last events, raw messages, counts
+    show/Finder.lua        group finder: leaders' and applicants' lines
+    settings/Settings.lua  /honor window
+    debug/Debug.lua        /honor debug: last acts, raw messages
     Events.lua             startup wiring
 ```
 
@@ -150,327 +162,176 @@ honor-roll/
 
 | Version | Key | Why |
 |---|---|---|
-| Forever | **"Firstname Lastname"** (+ ruleset if needed) | Forever names are first + last name; `UnitFullName` returns those two, not a realm (ForeverIRS reads them the same way). Names are unique except across the rulesets (Normal, PvP, Roleplay, Roleplay PvP): check in M1 whether the same name can exist on two rulesets and how to read the ruleset (`GetRealmName()`?) |
+| Forever | **"Firstname Lastname"** (+ ruleset if needed) | Forever names are first + last name; `UnitFullName` returns those two, not a realm. Unique except across the rulesets (Normal, PvP, Roleplay, Roleplay PvP): check in M1 whether one name can exist on two rulesets and how to read the ruleset |
 | Every other WoW | **"Name-Realm"** | names are unique per realm |
 
-The GUID is kept too, to spot renames later. Below, keys are written "Billy-Stormrage" for short.
+The GUID is kept too, to spot renames.
 
 ```lua
 HonorRoll_DB = {
-  v = 1,                          -- data format version
+  v = 1,
   settings = { invite = true, tooltip = true, finder = true, keepDays = 365 },
-  people = {
+  people = {                  -- counts only for the acts in the list; nothing else about anyone
     ["Billy-Stormrage"] = {
       guid = "Player-...", class = "WARRIOR",
-      first = 1765800000, last = 1765900000,  -- first / last time seen in your group
-      groups = 6,          -- groups you were in with them
-      invited = 40,        -- players who joined a group they led (witnessed)
-      kicks = 28,          -- players they removed while leader
-      unfair = 19,         -- of those: the player was present, in place and active
-      fastKicks = 7,       -- removed within 5 min of joining
-      kicked = 1,          -- times THEY were removed (with fair / unfair below)
-      kickedUnfair = 0,
-      leaves = 9, midRunLeaves = 4, wipeLeaves = 2,
-      runs = 22, finished = 3,
-      needUnusable = 2, lootAndLeave = 1,
-      kickRelist = 5,      -- kicked someone, then their group was listed again within 2 min
-      votesStarted = 4, votesOnActive = 3,   -- vote-kicks started; of those, on an active player
-      idleFights = 1,      -- fights the group fought where they did nothing
-      fights = 30,         -- fights seen with them (the base for idleFights)
+      first = 1765800000, last = 1765900000,  -- first / last time in a group with you
+      groups = 6,             -- groups with you (the "seen in" line)
+      led = 40,               -- players who joined a group they led
+      sentAway = 28,          -- of those, removed by them
+      sentAwayPlaying = 19,   -- ...while present and playing
+      sentAwayFast = 7,       -- ...within 5 min of joining
+      relisted = 5,           -- kicks followed by their group in the finder within 2 min
+      relistLooked = 9,       -- kicks where the finder was looked at (the fair base for relisted)
+      votesOnPlaying = 3, votesStarted = 4,
+      needRolls = 30, needUnusable = 2,
+      itemsWon = 6, lootAndLeave = 1,
+      wipesSeen = 8, wipeLeaves = 2,
     },
   },
-  events = {                      -- the raw log: the stats can always be rebuilt from it
-    { t = 1765900000, k = "kick", who = "Anna-Stormrage", by = "Billy-Stormrage",
-      zone = "The Deadmines", inInstance = true, sinceJoin = 140,
-      active = true, inPlace = true, afk = false, online = true, fair = false, me = false },
+  acts = {                    -- the raw log: the counts can always be rebuilt from it
+    { t = 1765900000, k = "sentAway", by = "Billy-Stormrage", zone = "The Deadmines",
+      sinceJoin = 140, playing = true },   -- the victim's name is not needed and not kept
   },
 }
 ```
 
-Event kinds: `kick`, `leave`, `removedMe`, `joined`, `wipe`, `finished`, `needUnusable`, `lootAndLeave`,
-`kickRelist`, `voteStarted`, `idleFight`.
-
-### The behaviors tracked (the full list)
-
-Each one is a **count with its own base**, so it can become a rate and be compared with everyone else
-(see "Measuring against others" below).
-
-| # | Behavior | Counted | Base (out of) | Source |
-|---|---|---|---|---|
-| 1 | **Need on gear they can't use** | `needUnusable` | need rolls seen | loot roll messages + item type vs. their class |
-| 2 | **Loot and leave** | `lootAndLeave` | items they won | won an item, left within 2 min, run not finished |
-| 3 | **Kick and relist** | `kickRelist` | `kicks` | they kicked someone, their group is in the group finder again within 2 min |
-| 4 | **Vote-kicks started**, on active players | `votesStarted`, `votesOnActive` | groups with them | vote-kick prompts + the Activity check on the target |
-| 5 | **Rage-quit** (leave right after a wipe) | `wipeLeaves` | wipes seen with them | `ENCOUNTER_END` fail, then a leave within 2 min |
-| 6 | **Standing around in fights** | `idleFights` | `fights` | the "doing your job" check, for everyone, every fight |
-| 7 | **Finish rate** | `finished` | `runs` | last boss killed with them still in the group |
-| + | Kicks, unfair kicks, fast kicks | `kicks`, `unfair`, `fastKicks` | `invited` | system messages + Activity |
-
-**Kick and relist** is the clearest signal: a leader kicks someone, and their group pops right back up in the
-group finder, looking for a replacement. It doesn't prove why (maybe the kick was fair), but it says what
-happened, and over many groups the pattern shows: a leader who swaps players at will.
-(Not tracked: a player who *leaves* and joins another group. Leaving is their own freedom; the harm of
-leaving mid-run is already counted as `midRunLeaves` and `wipeLeaves`.) That's the point of every number here: **anomalies, not verdicts.**
+Act kinds: `joined` (a player joined a group someone led), `sentAway`, `relisted`, `voteStarted`,
+`needUnusable` (and `needRoll` for the base), `won`, `lootAndLeave`, `wipe`, `wipeLeave`.
 
 ## How it records (watch/)
 
 ### watch/Group.lua: the group right now
 
 - Events: `GROUP_ROSTER_UPDATE`, `PARTY_LEADER_CHANGED`, `PLAYER_ENTERING_WORLD`.
-- Keeps `current = { leader, members = { [key] = { joined = time, guid, class } }, started }`.
-- New member seen -> `joined` (counts toward the leader's `invited`).
-- Member gone without a "leaves" message -> was removed (backup for the system message).
+- Keeps `current = { leader, members = { [key] = { joined = time, guid, class } } }`.
+- A member joins -> `joined` for the leader (the base: "of 40 who joined").
+- A member gone without a "leaves" message -> removed (backup for the system message).
 
 ### watch/System.lua: kicks and leaves
 
-`CHAT_MSG_SYSTEM`. Patterns are **built from the game's own strings**, so they work in every language:
+`CHAT_MSG_SYSTEM`. Patterns **built from the game's own strings**, so every language works:
 
 ```lua
 -- "%s leaves the party." -> "^(.+) leaves the party%.$"
 local function Pattern(gs)
   return "^" .. gs:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0"):gsub("%%%%s", "(.+)") .. "$"
 end
-local RULES = {   -- GlobalStrings names: verify on WoW Forever first (/dump ERR_UNINVITE_YOU)
-  { kind = "removedMe", gs = "ERR_UNINVITE_YOU" },        -- "You have been removed from the group."
-  { kind = "leave",     gs = "ERR_LEFT_GROUP_S" },        -- "%s leaves the party."
+local RULES = {   -- GlobalStrings names: verify per version first (/dump ERR_UNINVITE_YOU)
+  { kind = "removedMe", gs = "ERR_UNINVITE_YOU" },         -- "You have been removed from the group."
+  { kind = "leave",     gs = "ERR_LEFT_GROUP_S" },         -- "%s leaves the party."
   { kind = "leave",     gs = "ERR_RAID_MEMBER_REMOVED_S" },-- raid version
-  { kind = "kick",      gs = "ERR_UNINVITE_PLAYER_S" },   -- "%s has been removed from the group." (name to find)
+  { kind = "removed",   gs = "ERR_UNINVITE_PLAYER_S" },    -- "%s has been removed from the group." (name to find)
 }
 function ns.record.ParseSystem(msg)  -- pure: returns kind, name (tested with sample strings)
 ```
 
-- A kick's `by` is the leader at that moment (`current.leader`).
-- `removedMe`: you were kicked; `by` = leader, and you know your own activity exactly.
+- A removal is credited to the leader at that moment (`current.leader`): `sentAway` for the leader.
+- `removedMe`: you were removed; the same act on the leader's record, and you know your own state exactly.
 
-### watch/Activity.lua: was it a fair kick?
+### watch/Playing.lua: were they playing? (only at the moment of a kick or vote-kick)
 
-Per member, updated every second while in a group (cheap: 4 party members):
+Read once, when a removal or vote-kick happens, for the player it happens to. Nothing is tracked over time
+for anyone; the answer is one yes/no stored inside that act.
 
-| Check | API | Notes |
-|---|---|---|
-| online | `UnitIsConnected(unit)` | |
-| AFK | `UnitIsAFK(unit)` | |
-| in place | same instance: `IsInInstance()` + `UnitPosition` / map id vs. yours; or `UnitInRange` / `CheckInteractDistance` | |
-| active | last time they cast: `UNIT_SPELLCAST_SUCCEEDED` for party units; in combat: `UnitAffectingCombat(unit)` | **The combat log may be closed to addons on this client** (modern clients restrict it, like the secret values in PTM): check `COMBAT_LOG_EVENT_UNFILTERED` first, else use spell casts + combat state |
+| Check | API |
+|---|---|
+| online | `UnitIsConnected(unit)` |
+| not AFK | `UnitIsAFK(unit)` |
+| in the same place | same instance / map as the group (`IsInInstance`, `UnitPosition` or map id) |
+| took part lately | cast a spell in the last 3 minutes (`UNIT_SPELLCAST_SUCCEEDED`, only a timestamp of the last cast, kept in memory, never saved) or in combat now (`UnitAffectingCombat`) |
 
 ```lua
--- pure (tested): a kick is fair if the player wasn't really there
-function ns.record.Fair(s)  -- s = { online, afk, inPlace, lastActive, now }
-  if not s.online or s.afk or not s.inPlace then return true end
-  return (s.now - (s.lastActive or 0)) > 180  -- did nothing for 3 minutes
+-- pure (tested): present and playing = online, not AFK, in place, and did something in the last 3 minutes
+function ns.record.Playing(s)  -- s = { online, afk, inPlace, lastCast, now }
+  return s.online and not s.afk and s.inPlace and (s.now - (s.lastCast or 0)) <= 180
 end
 ```
 
-### watch/Loot.lua: need rolls and loot-and-leave
+### watch/Loot.lua: need on unusable gear, loot and leave
 
-- `CHAT_MSG_LOOT`: "%s has selected Need for: %s" (`LOOT_ROLL_NEED`, verify) and the won message.
-- Unusable: the item's armor/weapon type vs. the roller's class (`C_Item.GetItemInfo` -> classID/subclassID,
-  a small class -> armor table). Off-spec isn't counted: too often a judgment call.
-- Loot and leave: they won an item, then a `leave` within 2 minutes, before the run finished.
+- `CHAT_MSG_LOOT`: "%s has selected Need for: %s" (`LOOT_ROLL_NEED`, verify) and the "won" message.
+- Unusable: the item's armor / weapon type vs. the roller's class (`C_Item.GetItemInfo` -> class and
+  subclass ids, a small class -> armor table). Off-spec is **not** counted: that's a judgment call.
+- Loot and leave: won an item, then left within 2 minutes, before the run ended.
 
 ### watch/Finder.lua: kick and relist
 
-- For 2 minutes after a kick you witnessed (or got), remember `{ leader, when }` in a watch list.
-- When you browse the group finder (`LFG_LIST_SEARCH_RESULTS_RECEIVED`): each result's leader
-  (`C_LFGList.GetSearchResultInfo(id).leaderName`) is checked against the watch list.
-- That leader listed again -> `kickRelist`. Seen only when you look at the finder: the base is
-  "kicks where you looked", noted for fairness.
-- Optional (setting, off by default): after you're kicked, one quiet search for the same activity to
-  see if the leader relisted. Names and fields to verify on WoW Forever (M1).
+- For 2 minutes after a removal you saw (or got), remember `{ leader, when }`.
+- When you browse the group finder (`LFG_LIST_SEARCH_RESULTS_RECEIVED`), each result's leader
+  (`C_LFGList.GetSearchResultInfo(id).leaderName`) is checked against that list -> `relisted`.
+- Counted against `relistLooked` (kicks where the finder was looked at), so the base is fair.
+- Optional (setting, off by default): after you're removed, one quiet search of the same activity.
 
 ### watch/Votes.lua: vote-kicks
 
-- The group finder's vote-kick prompt (`LFG_BOOT_PROPOSAL_UPDATE`, `GetLFGBootProposal()`: in progress,
-  target, reason; verify). Who started it isn't always shown: count it for the target's group only
-  if the starter is known. The target's Activity state at that moment says active or not.
+- The dungeon finder's vote-kick prompt (`LFG_BOOT_PROPOSAL_UPDATE`, `GetLFGBootProposal()`; verify).
+  Counted for the starter only when the game shows who started it; the target's Playing check at that moment.
 
-### Runs, wipes, finished
+### watch/Wipes.lua: left right after a wipe
 
-- `ENCOUNTER_END(id, name, difficulty, size, success)`: success on the instance's last boss -> `finished`
-  for everyone still in the group; fail -> `wipe` (a leave within 2 min after = `wipeLeaves`).
-- Last boss: `EJ_` data if available, else "left the instance after N boss kills" as an approximation.
+- `ENCOUNTER_END(id, name, difficulty, size, success)`: a fail -> `wipe` (the base for everyone in the group);
+  a leave within 2 minutes after -> `wipeLeave`.
 
 ## How it shows (show/)
 
 ### show/Invite.lua: THE feature
 
 ```lua
--- PARTY_INVITE_REQUEST: name, ..., inviterGUID (args to verify on this client)
+-- PARTY_INVITE_REQUEST: name, ..., inviterGUID (args to verify per version)
 f:RegisterEvent("PARTY_INVITE_REQUEST")
 f:SetScript("OnEvent", function(_, _, name, ...)
-  local lines = ns.record.Summary(ns.core.Key(name))   -- pure: stats -> 1-3 lines
+  local lines = ns.record.Lines(HonorRoll_DB.people[ns.core.Key(name)])  -- pure: counts -> lines
   local popup = StaticPopup_FindVisible and StaticPopup_FindVisible("PARTY_INVITE")
-  if popup then ns.show.Under(popup, lines) end          -- our own font strings under the popup text
+  if popup then ns.show.Under(popup, lines) end          -- our own font strings under the popup
 end)
 ```
 
-- Our own frame anchored under the popup, so we never change the game's popup (taint-free).
-- Colors: white facts, red only for the unfair-kick line when it's high, green for a good finish rate.
-- Group finder invites use a different popup (`LFGListInviteDialog`): same lines there.
+- Our own frame under the popup: the game's popup is never changed (taint-free).
+- One calm color for everything. No red, no green: no grades.
+- Group finder invites use another popup (`LFGListInviteDialog`): same lines there.
 
 ### show/Tooltip.lua
 
-`TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, ...)` (or `GameTooltip:HookScript
-("OnTooltipSetUnit")` on older clients): one line, "Honor Roll: Exalted" (the facts on a second line while Shift is held).
+`TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, ...)` (or `OnTooltipSetUnit` on older
+clients): the shortest line ("Honor Roll: sent away 28 of 40 who joined", or "Honor Roll: 22 groups led,
+no one sent away"); the rest while Shift is held.
 
 ### show/Finder.lua (after the invite works)
 
 - As applicant: the leader's line on each listed group.
-- As leader: each applicant's line (leaves mid-run, need-rolls), so good leaders are protected too.
+- As leader: each applicant's line (loot and leave, need on unusable gear), so good leaders are protected too.
 
-## World PvP: the other big pain point (later phase, after the group core)
-
-Bad dungeon leaders and players who attack others unprovoked on the road: those are the two worst
-experiences. Run past someone, type **`/honor`** (like ForeverIRS's `/irs`), and you know who you're dealing
-with. Without it you know nothing.
-
-### Source 1: the game's own statistics, for anyone you can inspect (no witness needed)
-
-ForeverIRS shows how: the achievement **comparison** API reads the game's own counters for another player.
+## Lines (pure, tested)
 
 ```lua
--- /honor on a target: nearby, out of combat, one request per 5 s (the game's inspect limits)
-SetAchievementComparisonUnit("target")          -- then wait for INSPECT_ACHIEVEMENT_READY (guid)
-local v = GetComparisonStatistic(381)            -- World honorable kills
-ClearAchievementComparisonUnit()
-```
-
-Statistic ids ForeverIRS checked on Forever (build 1.60.1): honorable kills 588, **world HKs 381**,
-**world killing blows 1488**, killing blows 1487, **killed by players 1501**, killed by the other faction 318,
-BG HKs 382, duels won / lost 319 / 320. Other versions: same API on clients with achievements (Wrath and later,
-Retail); Classic Era / TBC have no achievement statistics, so Source 2 only.
-
-What it can show: how much world PvP someone does, compared with everyone else (percentiles, below):
-"World killing blows: more than 96% of players you've checked". What it can't: *whom* they kill. Kills on
-much lower-level players give no honorable kill, so **ganking is invisible in the statistics**. That's what
-witnessing is for.
-
-### Source 2: what you witness (attacked first, ganking, camping)
-
-Recorded when another player attacks you or someone near you (combat log where the client allows it; else
-your own damage taken + who targeted you, checked in M1):
-
-| Behavior | Recorded when |
-|---|---|
-| **Attacked first** (unprovoked) | their first hostile action came before any from the victim |
-| **Ganking** | the victim was far lower level (10+ levels, or a skull) |
-| **Third-partying** | the victim was already fighting a mob, or under 50% health |
-| **Corpse camping** | killed the same player 3+ times within 10 minutes |
-| Fair fight | attacked back, same level range, a duel, or a battleground (not counted against anyone) |
-
-On PvP rulesets world PvP is part of the game: the record doesn't say "PvP is bad", it shows **how**
-someone plays it. Attacking an equal who's flagged is normal; camping a level 20 player is the anomaly.
-
-### What /honor shows
-
-```
-THE HONOR ROLL OF AZEROTH                           <- your target, or /honor Name
-Billy Stonefist, Warrior of level 60
-Standing: Hostile.  "The roll records some... irregularities."
-  In company:   of 40 who joined, 28 sent away, 19 mid-duty
-  In the field: struck first in 14 of 15 fights witnessed; a foe of far lesser years 9 times; camped 2
-  World deeds (the game's own ledger): killing blows above 96% of those examined
-Witnessed by you: 6 groups, 15 fights since Nov 2
-```
-
-A short version of the same goes in the player tooltip (setting), so hovering someone on the road is enough.
-
-## Measuring against others (record/Stats.lua)
-
-A number alone means nothing: is a 90% finish rate good? Most players finish most runs, so 90 might be
-low. Our gut shouldn't decide that. **Every rate is compared with everyone else's**, and only the unusual
-ones are shown.
-
-### 1. The population
-
-- **Phase 1 (local):** everyone *you* have grouped with. After a few weeks that's hundreds of players:
-  enough for a rough picture, biased toward your realm and the content you run.
-- **Later (sharing / server):** everyone seen by all Honor Roll users, per region. Much better; the same math.
-- Compare like with like: leaders' kick rates against other **leaders**; finish rates within the same
-  **kind of content** (5-player dungeons vs. raids; harder content finishes less).
-
-### 2. Small numbers don't count (shrinkage)
-
-1 kick out of 1 is "100%" but means nothing. Every rate is pulled toward the population average until
-there's enough data (empirical Bayes, a beta prior):
-
-```lua
--- x events out of n chances; m = population average rate; k = how much data it takes to trust (e.g. 10)
-function ns.stats.Shrunk(x, n, m, k)
-  return (x + m * k) / (n + k)
-end
--- 1 of 1 with m = 0.05: (1 + 0.5) / 11 = 14%, not 100%.  28 of 40: (28 + 0.5) / 50 = 57%.
-```
-
-### 3. Percentiles
-
-```lua
--- where a player's shrunk rate sits among everyone's shrunk rates (0-100)
-function ns.stats.Percentile(value, all)   -- all = sorted list of shrunk rates
-  -- share of players with a lower rate (+ half of the ties)
-end
-```
-
-"Kicks more than 98% of leaders" is something anyone can read, no need to know what a normal kick rate is.
-
-### 4. When to show a line
-
-| Rule | Value (to tune in M6) |
-|---|---|
-| Enough data on the player | n >= 5 for the rate (else "not enough data yet") |
-| Enough people to compare with | population >= 50 players with n >= 5 |
-| Unusual (bad side) | >= 90th percentile: shown; >= 97th: shown in red |
-| Unusual (good side) | finish rate >= 75th percentile: a green "finishes more runs than most" |
-| Otherwise | nothing, or a gray "normal" line: most players look normal, and that's the point |
-| Confidence | a Wilson interval on the raw rate: only "unusual" if even its low end is past the 90th percentile line |
-
-```lua
--- Wilson score interval: the range the true rate probably lies in (z = 1.96 for 95%)
-function ns.stats.Wilson(x, n, z)
-  local p = x / n
-  local d = 1 + z * z / n
-  local c = p + z * z / (2 * n)
-  local e = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-  return (c - e) / d, (c + e) / d
-end
-```
-
-### 5. What it shows
-
-- The percentile line first ("Kicks more than 98% of leaders"), the raw count under it ("28 of 40, 19 while
-  active"), so people can check the numbers themselves.
-- How much data: "based on 40 groups, compared with 312 leaders you've seen".
-- Your own record too (`/honor me`): where *you* stand. If you're in the 99th percentile for something, you're
-  doing something different from almost everyone, and you can see it before anyone else does.
-
-## Summary lines (pure, tested)
-
-```lua
-function ns.record.Summary(p)   -- p = a people[] entry, or nil
-  if not p then return { "No record yet" } end
+function ns.record.Lines(p)   -- p = a people[] entry, or nil
+  if not p then return { "Not yet on the Honor Roll." } end
   local out = {}
-  if p.invited >= 3 then
-    out[#out+1] = ("Kicked %d of %d they grouped with (%d%%)"):format(p.kicks, p.invited, Pct(p.kicks, p.invited))
-    if p.unfair > 0 then out[#out+1] = ("  %d of them while the player was active"):format(p.unfair) end
+  if p.led > 0 then
+    if p.sentAway == 0 then out[#out+1] = ("%d joined their groups: no one sent away."):format(p.led)
+    else
+      out[#out+1] = ("Sent away %d of %d who joined"):format(p.sentAway, p.led)
+      if p.sentAwayPlaying > 0 then out[#out+1] = ("  %d of them while they were playing"):format(p.sentAwayPlaying) end
+      if p.relisted > 0 then out[#out+1] = ("  relisted the group right after %d of them"):format(p.relisted) end
+    end
   end
-  if p.runs > 0 then out[#out+1] = ("Finished %d of %d runs"):format(p.finished, p.runs) end
+  if p.needUnusable > 0 then out[#out+1] = ("Rolled Need on gear they can't use: %d of %d rolls"):format(p.needUnusable, p.needRolls) end
+  -- ... loot and leave, left right after a wipe, vote-kicks on players who were playing: same pattern
   out[#out+1] = ("Seen in %d of your groups since %s"):format(p.groups, date("%b %d", p.first))
   return out
 end
 ```
 
-Rules: no percentage under 3 samples (one kick isn't a pattern); "you" lines count first-hand events only.
-With enough population (Stats rule 4), the percentile lines replace the raw-count lines, which move under them.
+Always the count **and** its base, so one event never looks like a habit ("1 of 1" reads as one time).
 
 ## Settings (/honor)
 
-Same style as PTM (tiles, every choice visible, disable don't remove): Invite lines on/off, Tooltip on/off,
-Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, Debug.
+Same style as PTM (every choice visible, disable don't remove): invite lines on/off, tooltip on/off, group
+finder on/off, keep history (90 days / 1 year / forever), clear my data, `/honor me` (your own record), debug.
 
 ## Every WoW version (Retail, Forever, Classic, SoD, TBC, Mists...)
 
-Goal: one addon for every WoW players play. **The language is the same everywhere (Lua 5.1); what differs
-is the game's API**: which functions and events exist, and what they're allowed to return.
+**The language is the same everywhere (Lua 5.1); what differs is the game's API.**
 
 ### Detecting the game (reuse PTM's `DetectGame()` from `core/Core.lua`)
 
@@ -478,96 +339,80 @@ is the game's API**: which functions and events exist, and what they're allowed 
 -- core/Game.lua: decided once at load
 ns.game = { name = "Forever", build = 16001 }  -- Forever / Retail / Classic / SoD / Hardcore /
                                                  -- Anniversary / TBC / Wrath / Cata / Mists / Unknown
-ns.game.is = { [ns.game.name] = true }          -- if ns.game.is.TBC then ... end
+ns.game.is = { [ns.game.name] = true }
 ```
 
-How: build 16000-19999 = Forever (the same test other addons use); else `WOW_PROJECT_ID`
-(Mainline, Classic, TBC/Wrath/Cata/Mists Classic); on Classic, `C_Seasons.GetActiveSeason()` tells SoD,
+Build 16000-19999 = Forever; else `WOW_PROJECT_ID`; on Classic, `C_Seasons.GetActiveSeason()` tells SoD,
 Hardcore, Anniversary. Every constant nil-guarded.
 
 ### Two kinds of branches, both in one place
 
-Like browser sniffing, but done so a new patch doesn't break it:
-
-1. **Capabilities first** (does the function exist / work?). They keep working when a version gets a new patch,
-   or when a new version appears:
+1. **Capabilities first** (does the function exist?): they survive new patches and new versions.
    ```lua
    ns.can = {
-     combatLog  = ...,  -- COMBAT_LOG_EVENT_UNFILTERED readable (Classic family: yes; Retail / Forever: maybe not)
-     finder     = C_LFGList and C_LFGList.GetSearchResultInfo ~= nil,   -- group finder listings
-     voteKick   = GetLFGBootProposal ~= nil,                             -- dungeon finder vote-kicks
-     tipProc    = TooltipDataProcessor ~= nil,                           -- new tooltip hooks
-     secrets    = issecretvalue ~= nil,                                  -- values hidden in combat
+     finder   = C_LFGList and C_LFGList.GetSearchResultInfo ~= nil,   -- kick and relist
+     voteKick = GetLFGBootProposal ~= nil,                             -- dungeon finder vote-kicks
+     tipProc  = TooltipDataProcessor ~= nil,                           -- new tooltip hooks
    }
    ```
-2. **Named exceptions** for known quirks of one version, all in **one file** (`core/Exceptions.lua`), never
-   scattered through the code:
+2. **Named exceptions** for one version's quirks, all in `core/Exceptions.lua`:
    ```lua
    local X = {}
-   if ns.game.is.Forever then X.kickPattern = "..." end   -- e.g. a system message worded differently
-   if ns.game.is.TBC then X.lastBoss = { ... } end         -- e.g. a table of last bosses
+   if ns.game.is.Forever then X.removedPattern = "..." end   -- a message worded differently
    ns.exceptions = X
    ```
-   The rest of the code reads `ns.can.*` and `ns.exceptions.*`, never `ns.game.is.*` directly. One place to
-   look when a version misbehaves; the version name shows on the window and in bug reports.
+   The rest of the code reads `ns.can.*` and `ns.exceptions.*`, never `ns.game.is.*` directly.
 
-### What differs for this addon (all to verify in game, M1 per version)
+### What differs (verify in game, M1 per version)
 
 | Feature | Retail | Forever | Classic Era / SoD / Hardcore | TBC / Wrath / Cata / Mists Classic |
 |---|---|---|---|---|
-| Kicks / leaves (system messages) | yes | yes | yes | yes |
+| Removals / leaves (system messages) | yes | yes | yes | yes |
 | Invite popup lines | yes | yes | yes | yes |
-| "Active" check | spell casts + combat state (combat log likely closed) | same as Retail (check) | combat log | combat log |
-| Group finder (kick and relist) | yes | check | the simpler LFG tool (check fields) | yes (check fields) |
-| Vote-kicks | dungeon finder | check | none (no dungeon finder) | Wrath and later |
-| Need on unusable gear | rare (personal loot in most content) | check loot rules | **big one** (group loot) | yes |
+| Kick and relist (group finder) | yes | check | the simpler LFG tool (check fields) | yes (check fields) |
+| Vote-kicks | dungeon finder | check | none | Wrath and later |
+| Need on unusable gear | rare (personal loot) | check loot rules | **big one** (group loot) | yes |
 | Tooltip hook | `TooltipDataProcessor` | check | `OnTooltipSetUnit` | either (check) |
-| Item info | `C_Item.GetItemInfo` | check | `GetItemInfo` / `C_Item` | either |
-| Hidden values in combat | yes | yes | no | no |
 
-A row a version can't do stays in the settings, grayed out with "not on this version" (same UI rule as PTM).
+A row a version can't do stays in the settings, grayed out with "not on this version".
 
 ### TOC files: one per version
 
-The game picks the TOC file that matches it by suffix: `HonorRoll_Mainline.toc`, `_Vanilla.toc`
-(Classic Era, SoD, Hardcore, Anniversary), `_TBC.toc`, `_Wrath.toc`, `_Cata.toc`, `_Mists.toc`, each with
-that version's `## Interface:` number, all listing the same Lua files. Forever: the plain `.toc`
-(PTM uses `## Interface: 16001`); check which suffix Forever reads. The CurseForge packager handles
-several TOCs and uploads one file for every version.
+`HonorRoll_Mainline.toc`, `_Vanilla.toc` (Classic Era, SoD, Hardcore, Anniversary), `_TBC.toc`, `_Wrath.toc`,
+`_Cata.toc`, `_Mists.toc`, each with its `## Interface:` number, all listing the same Lua files. Forever: the
+plain `.toc` (`## Interface: 16001`); check which suffix Forever reads.
 
-## Later phases (data format is ready)
+## Later phases
 
-- **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `HONOR1`): swap first-hand events with other Honor Roll
-  users in your group; an event counts on a record only from people who were in that group, and from 2+
-  different witnesses. Small batches (message rate limits).
-- **Companion app + server**: uploads new `events` from saved variables after logout, the server merges and
-  de-duplicates witnesses, builds a data file per region, the app drops it into the addon folder
-  (`HonorRoll/data/*.lua`), loaded at login. Could share the server that hosts packs.
-- **Verified identity (opt-in)**: your own BattleTag (`BNGetInfo`), linked alts, a badge, a picture on the site.
+- **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `HONOR1`): swap first-hand acts with other users
+  who were in that group; an act counts from 2+ different witnesses. Note: Forever's server quietly blocks
+  some addon messages and all of them inside instances (other addons had to pass data by whisper).
+- **Companion app + server**: uploads new `acts` after logout, merges witnesses, sends back one data file
+  (`HonorRoll/data/*.lua`) loaded at login. Could share the server that hosts packs.
+- **World PvP** (only the same kind of facts: who attacked first, a much lower-level victim, camping the same
+  player; never kill counts as a score). Statistics via the achievement comparison API (as ForeverIRS
+  reads them) only as plain numbers, if at all.
 
 ## Milestones
 
 | # | What | Done when |
 |---|---|---|
 | M0 | New repo: Makefile, lint, harness, TOC, empty apps, `/honor` prints "hello" | `make dev` green, loads in game |
-| M1 | Check the strings in game: `/dump` each GlobalString above, invite event args, combat log access | the RULES table has the right names |
-| M2 | Recorder: Group + System + Activity -> `events` and `people`; `/honor debug` lists the last 20 | a test kick (a friend kicks you, you kick a friend) records right, fair/unfair right |
-| M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
-| M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
-| M4b | Finder (kick and relist), Votes, idle fights | a friend kicks you and relists: recorded |
-| M4d (later) | `/honor` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/honor` on a target shows both |
-| M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/honor me` shows your own percentiles |
-| M5 | Settings window; history length; clear data | |
-| M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
-| M7+ | Sharing in game, then companion app + server | |
+| M1 | Check in game: each GlobalString, the invite event args, loot messages, the finder fields | the RULES table has the right names |
+| M2 | Recorder: Group + System + Playing -> `acts` and counts; `/honor debug` lists the last 20 | a friend removes you while you play: recorded as "while playing" |
+| M3 | **Invite lines** under the invite popup | a friend invites you, you see their lines |
+| M4 | Tooltip line; Loot (need on unusable gear, loot and leave); Wipes | |
+| M5 | Finder (kick and relist), Votes | a friend removes you and relists: recorded |
+| M6 | Settings window; history length; clear data; `/honor me` | |
+| M7 | A week of real pickup groups; tune wording; then CurseForge | |
+| M8+ | Sharing in game, then companion app + server | |
 
 ## Tests to write first (tests/test_record.lua)
 
 - `ParseSystem`: each sample message -> the right kind and name; unrelated messages -> nil.
-- `Fair`: offline / AFK / elsewhere / idle 3 min -> fair; present and active -> unfair.
-- `Add(event)`: a kick updates the leader's `kicks` (+ `unfair`, `fastKicks`) and the victim's `kicked`.
-- `Summary`: nil -> "No record yet"; under 3 samples -> no percentage; the example above -> the exact lines.
-- Rebuild: stats rebuilt from `events` equal the stored stats.
-- `Shrunk`: 1 of 1 stays near the average; 28 of 40 stays high; n = 0 gives the average.
-- `Percentile`: lowest -> 0, highest -> ~100, ties split; `Wilson`: known values (e.g. 28 of 40).
-- Show rules: too few samples or too small a population -> no percentile line.
+- `Playing`: offline / AFK / elsewhere / no cast for 3 min -> not playing; present and casting -> playing.
+- `Add(act)`: a removal raises the leader's `sentAway` (+ `sentAwayPlaying`, `sentAwayFast`); **nothing**
+  changes on the removed player's entry.
+- `Lines`: nil -> "Not yet on the Honor Roll."; a clean leader -> the "no one sent away" line; the example
+  above -> the exact lines; every line has its base.
+- Rebuild: counts rebuilt from `acts` equal the stored counts.

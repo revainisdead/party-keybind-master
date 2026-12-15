@@ -1,6 +1,12 @@
 # Idea: Honor Roll
 
-**Status: idea / plan (Dec 15 2026). Decided: its own addon, named Honor Roll, covering dungeon groups and world PvP, worded to celebrate honor (never to brand anyone). Build plan: [honor-roll-addon.md](honor-roll-addon.md).** Not part of Party Target Master yet. It could become its own addon,
+**Status: idea / plan (Dec 15 2026). Decided: its own addon, named Honor Roll, covering dungeon groups and world PvP, worded to celebrate honor (never to brand anyone). Build plan: [honor-roll-addon.md](honor-roll-addon.md).**
+
+> **Core rule (Dec 15), above everything below:** Honor Roll records only how a player treated *other
+> players* (removals, kick and relist, vote-kicks on players who were playing, need on unusable gear, loot and
+> leave, leaving right after a wipe), as plain facts. **No score, no standing, no percentiles, no judgment**,
+> and nothing about how anyone plays (no damage, deaths, time, finish rate, idle checks). The players decide.
+> Where this file says otherwise, the build plan's rule wins. Not part of Party Target Master yet. It could become its own addon,
 a module of PTM, or a whole game built around the same idea. Internal plan only (like every `docs/ideas/`
 file): nothing here goes into public text until it is decided.
 
@@ -53,7 +59,6 @@ that the game reports, recorded by the people who were there.
 | Someone else was removed | system message "X has been removed from the group" | **kick** of X, witnessed |
 | Someone left | system message "X leaves the party" | **leave** (and *when*: before the first pull, mid-run, after a wipe) |
 | Group leader | `UnitIsGroupLeader`, `PARTY_LEADER_CHANGED` | who made the call |
-| Run finished | last boss kill (`ENCOUNTER_END` success) / leaving the instance after it | **completed run** |
 | Wipe | everyone dead in an encounter (`ENCOUNTER_END` fail) | context: was the kick right after a wipe? |
 
 ### "Doing your job": was the kick fair?
@@ -77,11 +82,9 @@ For any player (character, later account):
 
 - **Kicks given:** "invited 40, kicked 28 (70%)", and **unfair kicks** on their own line
 - **Kicked within 5 minutes of joining** (the "walk to the dungeon, get kicked" case)
-- **Leaves mid-run:** how often they quit before the end, and after a wipe
-- **Runs finished**, and runs as leader that finished
-- **Times kicked** (others kicking *them*): shown carefully, with "fair / unfair" next to it, so a
-  victim of kickers isn't marked as a problem
-- **Groups together:** "you've done 3 runs with them, all finished"
+- **Left right after a wipe** or **right after winning loot** (ordinary leaving isn't listed: people have lives)
+- **Groups together:** "seen in 6 of your groups"
+- Never listed: times *they* were kicked (that was done to them), runs finished, anything about skill
 - **Since:** how long the record goes back (a fresh character has no record, and it says so)
 
 Numbers, not labels: no "toxic" badge. People read "kicked 28 of 40" and decide for themselves.
@@ -102,8 +105,6 @@ More facts a witness's client already sees about everyone around them:
 | Kick, then the group is listed again | group finder listings (`C_LFGList`): the same leader relists right after a kick | **kick and relist** (replacing players at will) |
 | Starting vote-kicks | group finder vote-kick prompts | **vote-kicks started**, and on whom (active or AFK) |
 | Leaving right after a wipe | `ENCOUNTER_END` fail, then a leave | **rage-quit** |
-| Standing around in fights | combat log: no healing / damage / threat while the group fights | **inactive in fights** (the same "doing your job" check, for everyone) |
-| Finishing what they start | runs completed vs. runs joined | **finish rate** (the good side: most players look good here) |
 
 What Honor Roll does **not** collect, even though the client could see it:
 
@@ -204,7 +205,7 @@ That game is the full test of the bet: that a safe place online is something peo
 | Fake events (edited saved variables, a fake addon) | multiple independent witnesses; only events from people who were in the group; the server checks events against each other |
 | Groups ganging up on one player | facts only (kicks, leaves, finishes), no free text, no "report" button |
 | Kicking for good reasons (AFK, offline, wrong place) | the "doing your job" checks: those kicks are **fair** and don't count against the leader |
-| A victim looks bad ("kicked 10 times") | "times kicked" always split into fair / unfair; kicks of *active* players count against the kicker, not the victim |
+| A victim looks bad ("kicked 10 times") | being kicked is never recorded on the victim; a kick goes only on the kicker's record |
 | Old mistakes forever | records fade: recent months count most; old events drop off |
 | Right to reply | on the website a player can add a short note to their own record |
 | Game rules on harassment / naming players | numbers only, no comments, nothing posted in public chat; check the game's terms before Phase 2 / 3 |
