@@ -324,8 +324,10 @@ local function RefreshInner()
   cycle:SetAttribute("group", cur)
   -- the group keys first: nothing after this may leave you stuck on one group
   ClearOverrideBindings(cycle)
-  SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMSwitch", "LeftButton") -- switch, keeping the party number targeted
-  SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMSwitch", "RightButton")
+  if ns.core.KeysOn() then -- the green light in SWITCH GROUP KEYS; off: no group keys at all
+    SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMSwitch", "LeftButton") -- switch, keeping the party number targeted
+    SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMSwitch", "RightButton")
+  end
   -- pet rows: a real pet shows/hides itself (unit watch); TEST shows sample pets by hand.
   -- Guarded: a pet problem reports itself and never stops the rest of the refresh.
   local ok, e = pcall(function()

@@ -191,7 +191,7 @@ end)
 H.test("SIZE starts at 150%", function() H.eq(H.Load(nil).core.DEFAULTS.scale, 1.5) end)
 H.test("DEFAULTS: every setting's starting value, in one table", function()
   local D = H.Load(nil).core.DEFAULTS
-  local want = { up = "`", down = "SHIFT-`", show = "raid", preset = "healer", scale = 1.5, width = 0,
+  local want = { up = "`", down = "SHIFT-`", keysOn = true, show = "raid", preset = "healer", scale = 1.5, width = 0,
     raidPerRow = 8, blizzHide = "both", hpStyle = "pct", maxHots = 3, timerStyle = "numbers", ccTimer = "swipe",
     look = "party", groupSide = "bottom", targetSide = "right", pointerMark = "box",
     targetStyle = "arrow", hotStyle = "stripes", castStyle = "stripes", minimapAngle = 115 }
@@ -214,6 +214,8 @@ H.test("DEFAULTS: unset or junk settings read their default", function()
   H.eq(ns.ShowMode(), "box"); H.eq(ns.Redesign(), false); H.eq(ns.styles.Side(), "left")
   H.eq(ns.styles.GroupSide(), "above"); H.eq(ns.RaidPerRow(), 3)
   H.eq(H.Load({ look = "party" }).Redesign(), true)
+  H.eq(ns.core.KeysOn(), true, "group keys on by default")
+  H.eq(H.Load({ keysOn = false }).core.KeysOn(), false); H.eq(H.Load({ keysOn = "x" }).core.KeysOn(), false)
 end)
 
 H.group("core: every class")

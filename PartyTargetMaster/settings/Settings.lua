@@ -622,12 +622,47 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
   keys.help = q
 end
 -- (shared state: ns.S)
+-- On/off: a thin switch left of the keycaps with a green light. Off = the group keys do nothing (unbound).
+local KEYS_SW = 14
+local keysSw = CreateFrame("Button", nil, keys)
+keysSw:SetSize(KEYS_SW, 26)
+keysSw:SetPoint("TOPLEFT", 0, -36)
+do
+  local swBg = keysSw:CreateTexture(nil, "BACKGROUND")
+  swBg:SetAllPoints()
+  swBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+  keysSw.edge = keysSw:CreateTexture(nil, "BORDER")
+  keysSw.edge:SetPoint("TOPLEFT", -1, 1)
+  keysSw.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  keysSw.edge:SetColorTexture(0.35, 0.35, 0.35, 1)
+  swBg:SetDrawLayer("ARTWORK", -1)
+  keysSw.light = keysSw:CreateTexture(nil, "ARTWORK")
+  keysSw.light:SetPoint("TOPLEFT", 3, -3)
+  keysSw.light:SetPoint("BOTTOMRIGHT", -3, 3)
+  local hl = keysSw:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints()
+  hl:SetColorTexture(1, 1, 1, 0.12)
+  keysSw:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Group keys: " .. (ns.core.KeysOn() and "|cff33ff33ON|r" or "|cffff5555OFF|r"))
+    GameTooltip:AddLine("Green light: the two keys switch groups. Off: they do nothing for PTM (whatever you had on " ..
+      "those keys works again). Click to flip. Can't be changed in combat.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  keysSw:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  keysSw:SetScript("OnClick", function(self)
+    if InCombatLockdown() then return print("PTM: leave combat first.") end
+    PTM_DB.keysOn = not ns.core.KeysOn()
+    ns.Changed()
+    if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+  end)
+end
 local keycaps = {}
 for i, which in ipairs({ "up", "down" }) do
-  local w = math.floor((UI_W - 24 - 8) / 2)
+  local w = math.floor((UI_W - 24 - KEYS_SW - 6 - 8) / 2)
   local cap = Tile(keys, w, 26, "", nil,
     "Click, then press the key you want. Esc cancels. Can't be changed in combat.")
-  cap:SetPoint("TOPLEFT", (i - 1) * (w + 8), -36)
+  cap:SetPoint("TOPLEFT", KEYS_SW + 6 + (i - 1) * (w + 8), -36)
   cap.label:SetFontObject("GameFontHighlight")
   local caption = keys:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   caption:SetPoint("BOTTOM", cap, "TOP", 0, 3)
@@ -1060,9 +1095,14 @@ UpdateUI = function()
   end
   local needGrid = PTM_DB.show ~= "box" and not Grid2Frame
   show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
-  for which, cap in pairs(keycaps) do
-    Paint(cap, COLORS.keys, S.waiting == which)
+  local kOn = ns.core.KeysOn()
+  keysSw.light:SetColorTexture(kOn and 0.2 or 0.12, kOn and 1 or 0.12, kOn and 0.2 or 0.12, 1)
+  keysSw.edge:SetColorTexture(kOn and 0.2 or 0.35, kOn and 0.7 or 0.35, kOn and 0.2 or 0.35, 1)
+  for which, cap in pairs(keycaps) do -- keys off: the keycaps stay, grayed and unclickable
+    Paint(cap, COLORS.keys, kOn and S.waiting == which)
     cap.label:SetText(S.waiting == which and "press a key..." or PTM_DB[which])
+    cap:EnableMouse(kOn)
+    cap:SetAlpha(kOn and 1 or 0.45)
   end
   -- Dispel dot off in PRESETS (TANK, CLEAN): the section stays, showing NONE, grayed and unclickable
   local dOn = DispelOn()

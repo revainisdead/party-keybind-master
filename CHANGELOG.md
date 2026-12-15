@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- SWITCH GROUP KEYS: a green light switch left of the keys. Off = the group keys are unbound (your own binds on those keys work again); the keycaps gray out.
 - The crowd control icon can no longer spill outside its strip on the row.
 - The selected group follows your target: click a member of another group in the raid frames and that group
   is selected too (works in combat). Target someone another way (a macro, focus, another frame) and their group

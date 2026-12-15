@@ -8,8 +8,8 @@ ns.S = S
 -- change it here only; tests/test_core.lua pins this table. Two kinds of default have their own tables:
 -- the PRESETS switches (DETAIL_PRESETS, picked by `preset` below) and the colors (COLOR_SLOTS).
 local DEFAULTS = {
-  -- keys (cycle groups up / down)
-  up = "`", down = "SHIFT-`",
+  -- keys (cycle groups up / down), and whether they're on (the green light in SWITCH GROUP KEYS)
+  up = "`", down = "SHIFT-`", keysOn = true,
   -- WHAT YOU SEE: raid / box / pointer (GRID2) / both
   show = "raid",
   -- PRESETS: the switches you start with (a DETAIL_PRESETS key: clean / tank / healer / full)
@@ -43,7 +43,15 @@ local function Choice(key, ...)
 end
 -- A saved number, else its default
 local function Num(key) return PTM_DB and tonumber(PTM_DB[key]) or DEFAULTS[key] end
-ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num }
+-- A saved on/off switch, else its default
+local function Flag(key)
+  local v = PTM_DB and PTM_DB[key]
+  if v == nil then return DEFAULTS[key] end
+  return v == true
+end
+ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num, Flag = Flag }
+-- SWITCH GROUP KEYS on (the keys switch groups) or off (they do nothing for PTM: your own binds work again)
+function ns.core.KeysOn() return Flag("keysOn") end
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr
