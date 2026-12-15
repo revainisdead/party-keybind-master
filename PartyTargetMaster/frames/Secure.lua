@@ -97,46 +97,6 @@ local roster = CreateFrame("Frame", "PTMRoster", UIParent)
 roster:SetSize(1, 1)
 roster:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -50, 50)
 roster:SetAlpha(0)
-local rosterHeaders = {}
-for g = 1, 8 do
-  local h = CreateFrame("Frame", "PTMRoster" .. g, roster, "SecureGroupHeaderTemplate")
-  h:SetAttribute("template", "SecureUnitButtonTemplate")
-  h:SetAttribute("groupFilter", tostring(g))
-  h:SetAttribute("showRaid", true)
-  if g == 1 then -- not in a raid: group 1 is you and your party (or just you)
-    h:SetAttribute("showParty", true)
-    h:SetAttribute("showPlayer", true)
-    h:SetAttribute("showSolo", true)
-  end
-  h:SetAttribute("sortMethod", "INDEX")
-  h:SetAttribute("point", "TOP")
-  h:SetAttribute("initialConfigFunction", [[
-    self:SetWidth(1)
-    self:SetHeight(1)
-    self:EnableMouse(false)
-    self:GetParent():CallMethod("PTMInitRoster", self:GetName())
-  ]])
-  h.PTMInitRoster = function(_, name)
-    local c = _G[name]
-    if not c or InCombatLockdown() then return end -- made mid-fight: the key clicks still re-read the roster
-    c:EnableMouse(false)
-    SecureHandlerWrapScript(c, "OnShow", cycle, [[ control:RunAttribute("rescan") ]])
-    SecureHandlerWrapScript(c, "OnHide", cycle, [[ control:RunAttribute("rescan") ]])
-    pcall(SecureHandlerWrapScript, c, "OnAttributeChanged", cycle,
-      [[ if name == "unit" then control:RunAttribute("rescan") end ]])
-  end
-  SecureHandlerSetFrameRef(cycle, "d" .. g, h)
-  h:Show()
-  rosterHeaders[g] = h
-end
--- Pre-create every hidden cell out of combat (5 per group), so their scripts are wrapped
-function ns.frames.PrepareRoster()
-  if InCombatLockdown() then return end
-  for _, h in ipairs(rosterHeaders) do
-    h:SetAttribute("startingIndex", -4)
-    h:SetAttribute("startingIndex", 1)
-  end
-end
 -- SCAN: rebuild g<g>u<i>, g<g>p<i> (the member's pet) and has<g> from the hidden headers
 cycle:SetAttribute("scan", [[
   if not self:GetAttribute("scanOn") then return end
@@ -179,6 +139,46 @@ cycle:SetAttribute("rescan", [[
   control:RunAttribute("go", g)
 ]])
 
+-- The hidden headers come after SCAN / RESCAN: showing one fills its cells at once, and their wraps run RESCAN
+local rosterHeaders = {}
+for g = 1, 8 do
+  local h = CreateFrame("Frame", "PTMRoster" .. g, roster, "SecureGroupHeaderTemplate")
+  h:SetAttribute("template", "SecureUnitButtonTemplate")
+  h:SetAttribute("groupFilter", tostring(g))
+  h:SetAttribute("showRaid", true)
+  if g == 1 then -- not in a raid: group 1 is you and your party (or just you)
+    h:SetAttribute("showParty", true)
+    h:SetAttribute("showPlayer", true)
+    h:SetAttribute("showSolo", true)
+  end
+  h:SetAttribute("sortMethod", "INDEX")
+  h:SetAttribute("point", "TOP")
+  h:SetAttribute("initialConfigFunction", [[
+    self:SetWidth(1)
+    self:SetHeight(1)
+    self:GetParent():CallMethod("PTMInitRoster", self:GetName())
+  ]])
+  h.PTMInitRoster = function(_, name)
+    local c = _G[name]
+    if not c or InCombatLockdown() then return end -- made mid-fight: the key clicks still re-read the roster
+    c:EnableMouse(false)
+    SecureHandlerWrapScript(c, "OnShow", cycle, [[ control:RunAttribute("rescan") ]])
+    SecureHandlerWrapScript(c, "OnHide", cycle, [[ control:RunAttribute("rescan") ]])
+    pcall(SecureHandlerWrapScript, c, "OnAttributeChanged", cycle,
+      [[ if name == "unit" then control:RunAttribute("rescan") end ]])
+  end
+  SecureHandlerSetFrameRef(cycle, "d" .. g, h)
+  h:Show()
+  rosterHeaders[g] = h
+end
+-- Pre-create every hidden cell out of combat (5 per group), so their scripts are wrapped
+function ns.frames.PrepareRoster()
+  if InCombatLockdown() then return end
+  for _, h in ipairs(rosterHeaders) do
+    h:SetAttribute("startingIndex", -4)
+    h:SetAttribute("startingIndex", 1)
+  end
+end
 -- /click PTMNext (and the old binding target): switches only
 cycle:SetAttribute("_onclick", [[ control:RunAttribute("switch", button) ]])
 
