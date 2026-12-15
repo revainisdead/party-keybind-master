@@ -31,6 +31,15 @@ facts, recorded automatically. No score: you decide.
 
 No record yet: "**Not yet on the Honor Roll.** Your paths have not crossed in a group."
 
+## The one question (the test for every feature)
+
+**Did they wrong other players, and how consistently?** Shown when they invite you, so you can choose.
+
+That's the whole addon. A feature goes in only if it helps answer that question at that moment. "It
+could also track professions / notes / damage / ..." is a no, however easy it would be: apps that do
+everything lose their identity, hide bugs, and nobody knows how to use them. Small, clear and with
+flavor (the herald's voice) beats big. When in doubt, leave it out.
+
 ## The core rule: record mistreatment, never judge
 
 Decided Dec 15, after looking at what other addons do. A score is the addon passing judgment, and to feed
