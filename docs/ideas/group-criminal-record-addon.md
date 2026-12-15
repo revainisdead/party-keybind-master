@@ -63,7 +63,7 @@ group-criminal-record/
     watch/Group.lua        ns.watch: the group you're in right now (members, leader, join times)
     watch/System.lua       system messages -> events (kick, leave, removed you)
     watch/Loot.lua         loot rolls -> events (need on unusable, loot and leave)
-    watch/Finder.lua       group finder sightings -> events (kick and relist, leave and relist)
+    watch/Finder.lua       group finder sightings -> events (kick and relist)
     watch/Votes.lua        vote-kicks started, and on whom
     watch/Activity.lua     who is active: last action time, AFK, offline, in place
     record/Record.lua      ns.record: store events, per-player stats (pure logic, tested)
@@ -101,7 +101,6 @@ GCR_DB = {
       runs = 22, finished = 3,
       needUnusable = 2, lootAndLeave = 1,
       kickRelist = 5,      -- kicked someone, then their group was listed again within 2 min
-      leaveRelist = 3,     -- left a group, then showed up in the group finder within 2 min
       votesStarted = 4, votesOnActive = 3,   -- vote-kicks started; of those, on an active player
       idleFights = 1,      -- fights the group fought where they did nothing
       fights = 30,         -- fights seen with them (the base for idleFights)
@@ -116,7 +115,7 @@ GCR_DB = {
 ```
 
 Event kinds: `kick`, `leave`, `removedMe`, `joined`, `wipe`, `finished`, `needUnusable`, `lootAndLeave`,
-`kickRelist`, `leaveRelist`, `voteStarted`, `idleFight`.
+`kickRelist`, `voteStarted`, `idleFight`.
 
 ### The behaviors tracked (the full list)
 
@@ -128,16 +127,17 @@ Each one is a **count with its own base**, so it can become a rate and be compar
 | 1 | **Need on gear they can't use** | `needUnusable` | need rolls seen | loot roll messages + item type vs. their class |
 | 2 | **Loot and leave** | `lootAndLeave` | items they won | won an item, left within 2 min, run not finished |
 | 3 | **Kick and relist** | `kickRelist` | `kicks` | they kicked someone, their group is in the group finder again within 2 min |
-| 4 | **Leave and relist** | `leaveRelist` | `leaves` | they left, their name is in the group finder (a new listing or an application) within 2 min |
-| 5 | **Vote-kicks started**, on active players | `votesStarted`, `votesOnActive` | groups with them | vote-kick prompts + the Activity check on the target |
-| 6 | **Rage-quit** (leave right after a wipe) | `wipeLeaves` | wipes seen with them | `ENCOUNTER_END` fail, then a leave within 2 min |
-| 7 | **Standing around in fights** | `idleFights` | `fights` | the "doing your job" check, for everyone, every fight |
-| 8 | **Finish rate** | `finished` | `runs` | last boss killed with them still in the group |
+| 4 | **Vote-kicks started**, on active players | `votesStarted`, `votesOnActive` | groups with them | vote-kick prompts + the Activity check on the target |
+| 5 | **Rage-quit** (leave right after a wipe) | `wipeLeaves` | wipes seen with them | `ENCOUNTER_END` fail, then a leave within 2 min |
+| 6 | **Standing around in fights** | `idleFights` | `fights` | the "doing your job" check, for everyone, every fight |
+| 7 | **Finish rate** | `finished` | `runs` | last boss killed with them still in the group |
 | + | Kicks, unfair kicks, fast kicks | `kicks`, `unfair`, `fastKicks` | `invited` | system messages + Activity |
 
-**Leave and relist / kick and relist** is the clearest signal: someone leaves, and their name pops right back
-up in the group finder. It doesn't prove why (maybe they had a good reason), but it says what happened, and
-over many groups the pattern shows. That's the point of every number here: **anomalies, not verdicts.**
+**Kick and relist** is the clearest signal: a leader kicks someone, and their group pops right back up in the
+group finder, looking for a replacement. It doesn't prove why (maybe the kick was fair), but it says what
+happened, and over many groups the pattern shows: a leader who swaps players at will.
+(Not tracked: a player who *leaves* and joins another group. Leaving is their own freedom; the harm of
+leaving mid-run is already counted as `midRunLeaves` and `wipeLeaves`.) That's the point of every number here: **anomalies, not verdicts.**
 
 ## How it records (watch/)
 
@@ -195,14 +195,13 @@ end
   a small class -> armor table). Off-spec isn't counted: too often a judgment call.
 - Loot and leave: they won an item, then a `leave` within 2 minutes, before the run finished.
 
-### watch/Finder.lua: who shows up in the group finder again
+### watch/Finder.lua: kick and relist
 
-- For 2 minutes after a kick or a leave, remember `{ who, when, kind }` in a watch list.
+- For 2 minutes after a kick you witnessed (or got), remember `{ leader, when }` in a watch list.
 - When you browse the group finder (`LFG_LIST_SEARCH_RESULTS_RECEIVED`): each result's leader
-  (`C_LFGList.GetSearchResultInfo(id).leaderName`) and, as a leader, each applicant
-  (`LFG_LIST_APPLICANT_LIST_UPDATED`, `C_LFGList.GetApplicantMemberInfo`) is checked against the watch list.
-- A kicked player's *leader* listed again -> `kickRelist`; a player who left shows up listed or applying ->
-  `leaveRelist`. Seen only when you look at the finder: the base is "times you looked", noted for fairness.
+  (`C_LFGList.GetSearchResultInfo(id).leaderName`) is checked against the watch list.
+- That leader listed again -> `kickRelist`. Seen only when you look at the finder: the base is
+  "kicks where you looked", noted for fairness.
 - Optional (setting, off by default): after you're kicked, one quiet search for the same activity to
   see if the leader relisted. Names and fields to verify on WoW Forever (M1).
 
@@ -357,7 +356,7 @@ Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, D
 | M2 | Recorder: Group + System + Activity -> `events` and `people`; `/gcr debug` lists the last 20 | a test kick (a friend kicks you, you kick a friend) records right, fair/unfair right |
 | M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
-| M4b | Finder (kick and relist, leave and relist), Votes, idle fights | a friend leaves and lists a group: recorded |
+| M4b | Finder (kick and relist), Votes, idle fights | a friend kicks you and relists: recorded |
 | M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/gcr me` shows your own percentiles |
 | M5 | Settings window; history length; clear data | |
 | M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
