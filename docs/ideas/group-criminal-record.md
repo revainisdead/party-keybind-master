@@ -1,6 +1,6 @@
 # Idea: Group Criminal Record (GCR)
 
-**Status: idea / plan (Dec 15 2026). Decided: its own addon; build plan in [group-criminal-record-addon.md](group-criminal-record-addon.md).** Not part of Party Target Master yet. It could become its own addon,
+**Status: idea / plan (Dec 15 2026). Scope now includes world PvP; name leaning to CharacterCriminalRecord. Decided: its own addon; build plan in [group-criminal-record-addon.md](group-criminal-record-addon.md).** Not part of Party Target Master yet. It could become its own addon,
 a module of PTM, or a whole game built around the same idea. Internal plan only (like every `docs/ideas/`
 file): nothing here goes into public text until it is decided.
 

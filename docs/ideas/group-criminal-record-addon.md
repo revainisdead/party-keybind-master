@@ -39,6 +39,12 @@ No record yet: "**No record yet**: you haven't grouped with Billy." (that's visi
 
 ## Names
 
+**Name, Dec 15:** with world PvP in scope, "Group" is too narrow. Leading candidate:
+**CharacterCriminalRecord** (`/ccr`, `CCR_DB`): records belong to a character, the same key the addon
+uses. Rejected: *BlizzCriminalRecord* (sounds like Blizzard's own record of players), *BattleTagCriminalRecord*
+(the addon can't see strangers' BattleTags), *GlobalCriminalRecord* (overpromises before the server),
+*ForeverCriminalRecord* (meant for every WoW). The tables below still say GroupCriminalRecord until the name is final.
+
 | Thing | Name |
 |---|---|
 | Addon (working name) | **Group Criminal Record** |
@@ -79,8 +85,14 @@ group-criminal-record/
 
 ## Data (GCR_DB)
 
-Keyed by **"Name-Realm"** (what the game shows; stable enough for a start). The GUID is kept too, to
-spot renames later.
+**The key: who a character is, per version.** No BattleTag needed.
+
+| Version | Key | Why |
+|---|---|---|
+| Forever | **"Firstname Lastname"** (+ ruleset if needed) | Forever names are first + last name; `UnitFullName` returns those two, not a realm (ForeverIRS reads them the same way). Names are unique except across the rulesets (Normal, PvP, Roleplay, Roleplay PvP): check in M1 whether the same name can exist on two rulesets and how to read the ruleset (`GetRealmName()`?) |
+| Every other WoW | **"Name-Realm"** | names are unique per realm |
+
+The GUID is kept too, to spot renames later. Below, keys are written "Billy-Stormrage" for short.
 
 ```lua
 GCR_DB = {
@@ -244,6 +256,61 @@ end)
 
 - As applicant: the leader's line on each listed group.
 - As leader: each applicant's line (leaves mid-run, need-rolls), so good leaders are protected too.
+
+## World PvP: the other big pain point
+
+Bad dungeon leaders and players who attack others unprovoked on the road: those are the two worst
+experiences. Run past someone, type **`/ccr`** (like ForeverIRS's `/irs`), and you know who you're dealing
+with. Without it you know nothing.
+
+### Source 1: the game's own statistics, for anyone you can inspect (no witness needed)
+
+ForeverIRS shows how: the achievement **comparison** API reads the game's own counters for another player.
+
+```lua
+-- /ccr on a target: nearby, out of combat, one request per 5 s (the game's inspect limits)
+SetAchievementComparisonUnit("target")          -- then wait for INSPECT_ACHIEVEMENT_READY (guid)
+local v = GetComparisonStatistic(381)            -- World honorable kills
+ClearAchievementComparisonUnit()
+```
+
+Statistic ids ForeverIRS checked on Forever (build 1.60.1): honorable kills 588, **world HKs 381**,
+**world killing blows 1488**, killing blows 1487, **killed by players 1501**, killed by the other faction 318,
+BG HKs 382, duels won / lost 319 / 320. Other versions: same API on clients with achievements (Wrath and later,
+Retail); Classic Era / TBC have no achievement statistics, so Source 2 only.
+
+What it can show: how much world PvP someone does, compared with everyone else (percentiles, below):
+"World killing blows: more than 96% of players you've checked". What it can't: *whom* they kill. Kills on
+much lower-level players give no honorable kill, so **ganking is invisible in the statistics**. That's what
+witnessing is for.
+
+### Source 2: what you witness (attacked first, ganking, camping)
+
+Recorded when another player attacks you or someone near you (combat log where the client allows it; else
+your own damage taken + who targeted you, checked in M1):
+
+| Behavior | Recorded when |
+|---|---|
+| **Attacked first** (unprovoked) | their first hostile action came before any from the victim |
+| **Ganking** | the victim was far lower level (10+ levels, or a skull) |
+| **Third-partying** | the victim was already fighting a mob, or under 50% health |
+| **Corpse camping** | killed the same player 3+ times within 10 minutes |
+| Fair fight | attacked back, same level range, a duel, or a battleground (not counted against anyone) |
+
+On PvP rulesets world PvP is part of the game: the record doesn't say "PvP is bad", it shows **how**
+someone plays it. Attacking an equal who's flagged is normal; camping a level 20 player is the anomaly.
+
+### What /ccr shows
+
+```
+Billy Stonefist (60, Warrior)                       <- target, or /ccr Name
+Groups: kicks more than 98% of leaders (28 of 40)
+World PvP: killing blows more than 96% of players checked (game statistics)
+  Attacked first: 14 of 15 fights seen · ganked lower levels: 9 · camped: 2
+Seen by you in 6 groups, 15 fights since Nov 2
+```
+
+A short version of the same goes in the player tooltip (setting), so hovering someone on the road is enough.
 
 ## Measuring against others (record/Stats.lua)
 
@@ -425,6 +492,7 @@ several TOCs and uploads one file for every version.
 | M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
 | M4b | Finder (kick and relist), Votes, idle fights | a friend kicks you and relists: recorded |
+| M4d | `/ccr` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/ccr` on a target shows both |
 | M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/gcr me` shows your own percentiles |
 | M5 | Settings window; history length; clear data | |
 | M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
