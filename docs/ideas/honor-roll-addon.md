@@ -40,6 +40,41 @@ could also track professions / notes / damage / ..." is a no, however easy it wo
 everything lose their identity, hide bugs, and nobody knows how to use them. Small, clear and with
 flavor (the herald's voice) beats big. When in doubt, leave it out.
 
+## The destination: the master record (a community effort)
+
+Decided Dec 15. Honor Roll's real goal is **one master record built from every user's witnessing**, so an
+invite from a total stranger still shows how they've treated players, as seen by the whole community. One
+user in a group is enough to put that group's facts on the record. The community protects the community.
+
+```
+ in game (any user)          your PC                    master server              everyone
++------------------+   +-----------------------+   +----------------------+   +------------------------+
+| addon records    |-->| saved file: compact   |-->| merge all uploads:   |-->| master file per region |
+| the acts only    |   | acts, no logs         |   | 1 act per kick, from |   | -> companion -> addon  |
+| (no logs)        |   | companion uploads     |   | 2+ witnesses, checks |   |    (loaded at login)   |
++------------------+   | after logout/reload   |   | they were in group   |   | -> website (live: any  |
+                       +-----------------------+   +----------------------+   |    name, any time)     |
+                                                                              +------------------------+
+```
+
+- **An addon can't reach the internet**: it reads the master file at login (fresh each login), it never
+  queries live. The **website** is the live view.
+- **Stored and uploaded: only the extracted acts** (who did what, when, the base counts, the group it happened
+  in, which user witnessed it). No logs, no chat, no positions, nothing else.
+- **Merging (the server's job):** the same act from several witnesses counts once; an act counts only when
+  its witnesses were in that group; one witness alone is held until a second confirms it (or shown as
+  "seen by 1"); uploads per user are rate-limited; impossible acts (a player in two groups at once) are dropped.
+- **Fake uploads** (someone editing their file to frame a player): the 2+ independent witness rule, plus a
+  witness's acts weigh less if they're often contradicted by others in the same groups.
+- **The master file stays small:** counts per player per region (the same fields as `people` below), not acts.
+- **The website:** search any name, see the same plain facts as under the invite, and the same rules: no score,
+  no notes, no comments. A player can read their own record and add one short reply to it.
+- **Before going public:** read the game's terms on collecting and publishing data about other players;
+  privacy of the witnesses (never shown who reported); hosting cost (it could share the server that hosts packs).
+
+Order: the addon alone first (M0-M7, works with no server), then the companion + master server + website.
+The data format is designed for upload from day one.
+
 ## The core rule: record mistreatment, never judge
 
 Decided Dec 15, after looking at what other addons do. A score is the addon passing judgment, and to feed
@@ -402,8 +437,7 @@ plain `.toc` (`## Interface: 16001`); check which suffix Forever reads.
 - **Sharing in game** (`C_ChatInfo.SendAddonMessage`, prefix `HONOR1`): swap first-hand acts with other users
   who were in that group; an act counts from 2+ different witnesses. Note: Forever's server quietly blocks
   some addon messages and all of them inside instances (other addons had to pass data by whisper).
-- **Companion app + server**: uploads new `acts` after logout, merges witnesses, sends back one data file
-  (`HonorRoll/data/*.lua`) loaded at login. Could share the server that hosts packs.
+- **The master record** (companion app + master server + website): see "The destination" above.
 - **World PvP** (only the same kind of facts: who attacked first, a much lower-level victim, camping the same
   player; never kill counts as a score). Statistics via the achievement comparison API (as ForeverIRS
   reads them) only as plain numbers, if at all.
@@ -420,7 +454,10 @@ plain `.toc` (`## Interface: 16001`); check which suffix Forever reads.
 | M5 | Finder (kick and relist), Votes | a friend removes you and relists: recorded |
 | M6 | Settings window; history length; clear data; `/honor me` | |
 | M7 | A week of real pickup groups; tune wording; then CurseForge | |
-| M8+ | Sharing in game, then companion app + server | |
+| M8 | Companion app: watches the saved file, uploads new acts, downloads the master file | a second PC's witnessing shows on your invite after a login |
+| M9 | Master server: merge, 2+ witnesses, rate limits; master file per region | |
+| M10 | Website: search any name; your own record and reply | |
+| later | Sharing in game (where the server allows addon messages) | |
 
 ## Tests to write first (tests/test_record.lua)
 
