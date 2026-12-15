@@ -281,7 +281,7 @@ local function RefreshInner()
     local list = {}
     for _, u in ipairs(mine and units[mine] or {}) do
       local nm = rname[u]
-      if not (nm and Plain(nm)) then list = nil; break end
+      if not (nm and Plain(nm)) or nm == UNKNOWNOBJECT or nm == "Unknown" or S.noNameList then list = nil; break end
       list[#list + 1] = nm
     end
     if ns.SortRaid then ns.SortRaid(list and mine, list and table.concat(list, ",")) end

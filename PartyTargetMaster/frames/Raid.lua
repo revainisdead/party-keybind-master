@@ -279,6 +279,40 @@ do
     end
   end
 
+  -- How many members each group has (roster) and how many cells each group's header shows. A group showing
+  -- fewer than it has means members are missing from the frames (Debug prints both).
+  function ns.RaidCounts()
+    local roster, shown = {}, {}
+    for g = 1, 8 do roster[g], shown[g] = 0, 0 end
+    if IsInRaid() then
+      for r = 1, GetNumGroupMembers() do
+        local g = select(3, GetRaidRosterInfo(r))
+        if g and roster[g] then roster[g] = roster[g] + 1 end
+      end
+    end
+    for btn in pairs(cells) do
+      if btn:IsVisible() then
+        for g, h in ipairs(headers) do if btn:GetParent() == h then shown[g] = shown[g] + 1 end end
+      end
+    end
+    return roster, shown
+  end
+  -- Safety net: your group lists you first by a list of names. If it ever shows fewer members than the roster
+  -- has (a name that didn't match), drop the name list for this session: the raid's own order, nobody missing.
+  local function CheckNameList()
+    if S.noNameList or InCombatLockdown() or not IsInRaid() then return end
+    local roster, shown = ns.RaidCounts()
+    for g, h in ipairs(headers) do
+      if h:GetAttribute("nameList") and h:IsVisible() and shown[g] < roster[g] then
+        S.noNameList = true
+        ns.SortRaid(nil)
+        ns.Report(("raid frames: your group (%d) showed %d of %d members by name; now in raid order (you not first)")
+          :format(g, shown[g], roster[g]))
+        return
+      end
+    end
+  end
+
   -- Pre-create every cell out of combat (5 per group), so nothing is built mid-fight
   function ns.PrepareRaid()
     if InCombatLockdown() then return end
@@ -360,6 +394,10 @@ do
       for btn, row in pairs(cells) do
         if btn:IsVisible() then DrawCell(row, btn:GetAttribute("unit"), nil, false, 1) end
       end
+      if C_Timer and not S.nameCheckSoon then -- once, half a second on: after the header has re-sorted
+        S.nameCheckSoon = true
+        C_Timer.After(0.5, function() S.nameCheckSoon = false; CheckNameList() end)
+      elseif not C_Timer then CheckNameList() end
     end
     FitBg(lastG)
     local l, r, t, b = GroupRect(g)

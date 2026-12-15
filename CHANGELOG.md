@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Fix: raid frames could show only some of your own group (e.g. 2 of 5). If your group ever shows fewer members than it has, it switches to the raid's own order so nobody is missing (you may not be listed first then). Debug shows members shown / in roster per group.
 - Bracket (glow): the glow is a soft light inside the bracket now, not a big green oval over the group.
 - The Designer is called the **Arrow Designer** now (window title, its section and button in /ptm).
 - Pets are off by default (the HEALER preset leaves them off; FULL turns them on, or flip the Pets switch).

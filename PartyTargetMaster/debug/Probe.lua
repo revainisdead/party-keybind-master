@@ -484,6 +484,16 @@ do
     for _, row in ipairs(ns.previewCells or {}) do if row.slot:IsShown() then shownCells = shownCells + 1 end end
     Out(("  raid: frame shown=%s, TEST cells shown=%d, groups in use=%s, groups per row=%s"):format(tostring(ns.raid and ns.raid:IsShown()),
       shownCells, tostring(ns.S.raidN), tostring(ns.RaidPerRow and ns.RaidPerRow())))
+    if ns.RaidCounts and IsInRaid() then
+      local roster, shown = ns.RaidCounts()
+      local pl = {}
+      for g = 1, 8 do
+        if roster[g] > 0 or shown[g] > 0 then
+          pl[#pl + 1] = ("g%d %d/%d%s"):format(g, shown[g], roster[g], shown[g] < roster[g] and "|cffff4040 MISSING|r" or "")
+        end
+      end
+      Out("  raid members shown/in roster: " .. table.concat(pl, "  ") .. (ns.S.noNameList and " (name list off)" or ""))
+    end
     if ns.raid then
       local ok, txt = pcall(function()
         return ("frame left=%d bottom=%d w=%d h=%d scale=%.2f, screen w=%d"):format(ns.raid:GetLeft() or -1, ns.raid:GetBottom() or -1,

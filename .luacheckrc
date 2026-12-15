@@ -7,7 +7,7 @@ globals = { "PTM_DB", "PTM_TestGroups", "SLASH_PTM1", "SlashCmdList", "UISpecial
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
-  "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers", "GetCursorPosition", "UnitIsVisible",
+  "C_Timer", "UNKNOWNOBJECT", "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetMacroInfo", "AbbreviateNumbers", "GetCursorPosition", "UnitIsVisible",
   "UnregisterUnitWatch", "PartyFrame", "CompactPartyFrame", "CompactRaidFrameManager", "CompactRaidFrameContainer",
   "CompactRaidFrameManager_UpdateShown", "hooksecurefunc", "RegisterUnitWatch", "SecureHandlerWrapScript",
   "SecureHandlerExecute", "C_CVar", "ReloadUI",
