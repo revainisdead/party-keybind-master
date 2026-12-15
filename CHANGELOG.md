@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The crowd control icon can no longer spill outside its strip on the row.
 - The selected group follows your target: click a member of another group in the raid frames and that group
   is selected too (works in combat). Target someone another way (a macro, focus, another frame) and their group
   is selected out of combat, or as soon as the fight ends. The group keys then keep their party number.

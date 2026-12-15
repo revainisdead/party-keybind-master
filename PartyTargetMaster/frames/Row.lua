@@ -94,6 +94,7 @@ function Row.New(slot)
   local top = CreateFrame("Frame", nil, bar)
   top:SetAllPoints(bar)
   top:SetFrameLevel(slot:GetFrameLevel() + 4)
+  cc:SetClipsChildren(true) -- the CC icon never spills past its strip
   row.ccFrame, row.top = cc, top
   -- drawn crowd control (TEST mode / clients without containers); in combat a container draws it
   row.cc = cc:CreateTexture(nil, "ARTWORK")

@@ -396,6 +396,35 @@ do
     local n = 0
     for _, row in pairs(ns.cells or {}) do if row.iconC or row.dotC or row.ccC then n = n + 1 end end
     Out("  raid cells with containers: " .. n)
+    -- Stray icons: anything showing inside our aura containers that isn't one of the icons we set up
+    -- (round boss-debuff icons over the rows were seen in a raid). Lists what it is and where.
+    local stray, seen = 0, 0
+    local function ScanStray(row, label)
+      for _, kind in ipairs({ "iconC", "dotC", "ccC" }) do
+        local c = row[kind]
+        if c then
+          for _, b in ipairs({ c:GetChildren() }) do
+            local ok, vis = pcall(b.IsVisible, b)
+            if ok and vis == true then
+              seen = seen + 1
+              local ours = b.icon or b.dot
+              if not ours or (kind == "dotC" and b.icon) then
+                stray = stray + 1
+                if stray <= 8 then
+                  local okI, info = pcall(function()
+                    return ("%dx%d obj=%s name=%s"):format(b:GetWidth(), b:GetHeight(), b:GetObjectType(), tostring(b:GetName()))
+                  end)
+                  Out(("  STRAY icon in %s's %s: %s"):format(label, kind, okI and info or tostring(info)))
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    for i, row in ipairs(ns.rows or {}) do ScanStray(row, "box row " .. i) end
+    for _, row in pairs(ns.cells or {}) do ScanStray(row, tostring(row.curUnit or "raid cell")) end
+    Out(("  aura icons showing: %d, not set up by us (stray): %d"):format(seen, stray))
   end
 
   -- Debuffs on each row's member: name and dispel type, as this client hands them to addons
