@@ -34,6 +34,13 @@ No record yet: "**Not yet on the Honor Roll.** Your deeds together are yet to be
 
 ## Decisions (agreed)
 
+- **Focus (Dec 15, after checking what already exists): behavior in groups and the group / dungeon
+  finder.** Manual blacklists and ratings are everywhere, and world PvP already has a big shared addon;
+  automatic, fair, honor-first judgment of group behavior is nearly empty, and on Retail empty. So the
+  first versions do groups only; world PvP waits for a later phase (the section below stays as the plan for it).
+  What sets Honor Roll apart: the standing **under the invite**, the **fair-kick** check, **kick and relist**,
+  **behavior percentiles**, **honor first**, and **every version including Retail**.
+
 - **Own addon**: everyone who joins pickup groups needs it, not only healers; it needs many installs
   (every install is a witness); its arguments stay away from Party Target Master; it ships on its own schedule.
 - **Only the witness needs the addon.** The player being recorded never has to install or agree to anything:
@@ -308,7 +315,7 @@ end)
 - As applicant: the leader's line on each listed group.
 - As leader: each applicant's line (leaves mid-run, need-rolls), so good leaders are protected too.
 
-## World PvP: the other big pain point
+## World PvP: the other big pain point (later phase, after the group core)
 
 Bad dungeon leaders and players who attack others unprovoked on the road: those are the two worst
 experiences. Run past someone, type **`/honor`** (like ForeverIRS's `/irs`), and you know who you're dealing
@@ -545,7 +552,7 @@ several TOCs and uploads one file for every version.
 | M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
 | M4b | Finder (kick and relist), Votes, idle fights | a friend kicks you and relists: recorded |
-| M4d | `/honor` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/honor` on a target shows both |
+| M4d (later) | `/honor` sheet: game statistics (comparison API, as ForeverIRS) + witnessed world PvP (attacked first, ganking, camping) | `/honor` on a target shows both |
 | M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/honor me` shows your own percentiles |
 | M5 | Settings window; history length; clear data | |
 | M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
