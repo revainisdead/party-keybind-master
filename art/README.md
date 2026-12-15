@@ -27,3 +27,5 @@ mv art/icon-round.tga PartyTargetMaster/Media/icon-round.tga
 
 `screenshots/`: in-game captures for the CurseForge page and the README.
 - `target-macros-bar.png`: the five target macros (PTM 1-5) on an action bar, keys 1-5.
+- `raid-frames-test.png`: the raid frames with TEST RAID on (4 groups, 4 per row): HoTs, dispel boxes, threat
+  strips, out-of-range rows, gold box on your target, the party pointer under the selected group.
