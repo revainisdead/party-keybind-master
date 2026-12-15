@@ -13,9 +13,10 @@ stats, settings) exists to feed that moment.
 +-------------------------------------------+
 |  Billy invites you to a group.             |
 |  ---------------------------------------   |
-|  Kicked 28 of 40 they grouped with (70%)   |
-|    19 of them while the player was active  |
-|  Finished 3 of 22 runs                     |
+|  Kicks more than 98% of leaders            |
+|    (28 of 40 kicked, 19 while active)      |
+|  Finishes fewer runs than 91% of players   |
+|    (3 of 22)                               |
 |  Seen in 6 of your groups since Nov 2      |
 |        [ Accept ]      [ Decline ]         |
 +-------------------------------------------+
@@ -62,8 +63,11 @@ group-criminal-record/
     watch/Group.lua        ns.watch: the group you're in right now (members, leader, join times)
     watch/System.lua       system messages -> events (kick, leave, removed you)
     watch/Loot.lua         loot rolls -> events (need on unusable, loot and leave)
+    watch/Finder.lua       group finder sightings -> events (kick and relist, leave and relist)
+    watch/Votes.lua        vote-kicks started, and on whom
     watch/Activity.lua     who is active: last action time, AFK, offline, in place
     record/Record.lua      ns.record: store events, per-player stats (pure logic, tested)
+    record/Stats.lua       rates, shrinkage, percentiles against everyone you've seen (pure, tested)
     record/Summary.lua     stats -> the lines shown to you (pure, tested)
     show/Invite.lua        lines under the party invite popup  <- THE feature
     show/Tooltip.lua       a line on player tooltips
@@ -96,6 +100,11 @@ GCR_DB = {
       leaves = 9, midRunLeaves = 4, wipeLeaves = 2,
       runs = 22, finished = 3,
       needUnusable = 2, lootAndLeave = 1,
+      kickRelist = 5,      -- kicked someone, then their group was listed again within 2 min
+      leaveRelist = 3,     -- left a group, then showed up in the group finder within 2 min
+      votesStarted = 4, votesOnActive = 3,   -- vote-kicks started; of those, on an active player
+      idleFights = 1,      -- fights the group fought where they did nothing
+      fights = 30,         -- fights seen with them (the base for idleFights)
     },
   },
   events = {                      -- the raw log: the stats can always be rebuilt from it
@@ -106,7 +115,29 @@ GCR_DB = {
 }
 ```
 
-Event kinds: `kick`, `leave`, `removedMe`, `joined`, `wipe`, `finished`, `needUnusable`, `lootAndLeave`.
+Event kinds: `kick`, `leave`, `removedMe`, `joined`, `wipe`, `finished`, `needUnusable`, `lootAndLeave`,
+`kickRelist`, `leaveRelist`, `voteStarted`, `idleFight`.
+
+### The behaviors tracked (the full list)
+
+Each one is a **count with its own base**, so it can become a rate and be compared with everyone else
+(see "Measuring against others" below).
+
+| # | Behavior | Counted | Base (out of) | Source |
+|---|---|---|---|---|
+| 1 | **Need on gear they can't use** | `needUnusable` | need rolls seen | loot roll messages + item type vs. their class |
+| 2 | **Loot and leave** | `lootAndLeave` | items they won | won an item, left within 2 min, run not finished |
+| 3 | **Kick and relist** | `kickRelist` | `kicks` | they kicked someone, their group is in the group finder again within 2 min |
+| 4 | **Leave and relist** | `leaveRelist` | `leaves` | they left, their name is in the group finder (a new listing or an application) within 2 min |
+| 5 | **Vote-kicks started**, on active players | `votesStarted`, `votesOnActive` | groups with them | vote-kick prompts + the Activity check on the target |
+| 6 | **Rage-quit** (leave right after a wipe) | `wipeLeaves` | wipes seen with them | `ENCOUNTER_END` fail, then a leave within 2 min |
+| 7 | **Standing around in fights** | `idleFights` | `fights` | the "doing your job" check, for everyone, every fight |
+| 8 | **Finish rate** | `finished` | `runs` | last boss killed with them still in the group |
+| + | Kicks, unfair kicks, fast kicks | `kicks`, `unfair`, `fastKicks` | `invited` | system messages + Activity |
+
+**Leave and relist / kick and relist** is the clearest signal: someone leaves, and their name pops right back
+up in the group finder. It doesn't prove why (maybe they had a good reason), but it says what happened, and
+over many groups the pattern shows. That's the point of every number here: **anomalies, not verdicts.**
 
 ## How it records (watch/)
 
@@ -164,6 +195,23 @@ end
   a small class -> armor table). Off-spec isn't counted: too often a judgment call.
 - Loot and leave: they won an item, then a `leave` within 2 minutes, before the run finished.
 
+### watch/Finder.lua: who shows up in the group finder again
+
+- For 2 minutes after a kick or a leave, remember `{ who, when, kind }` in a watch list.
+- When you browse the group finder (`LFG_LIST_SEARCH_RESULTS_RECEIVED`): each result's leader
+  (`C_LFGList.GetSearchResultInfo(id).leaderName`) and, as a leader, each applicant
+  (`LFG_LIST_APPLICANT_LIST_UPDATED`, `C_LFGList.GetApplicantMemberInfo`) is checked against the watch list.
+- A kicked player's *leader* listed again -> `kickRelist`; a player who left shows up listed or applying ->
+  `leaveRelist`. Seen only when you look at the finder: the base is "times you looked", noted for fairness.
+- Optional (setting, off by default): after you're kicked, one quiet search for the same activity to
+  see if the leader relisted. Names and fields to verify on WoW Forever (M1).
+
+### watch/Votes.lua: vote-kicks
+
+- The group finder's vote-kick prompt (`LFG_BOOT_PROPOSAL_UPDATE`, `GetLFGBootProposal()`: in progress,
+  target, reason; verify). Who started it isn't always shown: count it for the target's group only
+  if the starter is known. The target's Activity state at that moment says active or not.
+
 ### Runs, wipes, finished
 
 - `ENCOUNTER_END(id, name, difficulty, size, success)`: success on the instance's last boss -> `finished`
@@ -198,6 +246,74 @@ end)
 - As applicant: the leader's line on each listed group.
 - As leader: each applicant's line (leaves mid-run, need-rolls), so good leaders are protected too.
 
+## Measuring against others (record/Stats.lua)
+
+A number alone means nothing: is a 90% finish rate good? Most players finish most runs, so 90 might be
+low. Our gut shouldn't decide that. **Every rate is compared with everyone else's**, and only the unusual
+ones are shown.
+
+### 1. The population
+
+- **Phase 1 (local):** everyone *you* have grouped with. After a few weeks that's hundreds of players:
+  enough for a rough picture, biased toward your realm and the content you run.
+- **Later (sharing / server):** everyone seen by all GCR users, per region. Much better; the same math.
+- Compare like with like: leaders' kick rates against other **leaders**; finish rates within the same
+  **kind of content** (5-player dungeons vs. raids; harder content finishes less).
+
+### 2. Small numbers don't count (shrinkage)
+
+1 kick out of 1 is "100%" but means nothing. Every rate is pulled toward the population average until
+there's enough data (empirical Bayes, a beta prior):
+
+```lua
+-- x events out of n chances; m = population average rate; k = how much data it takes to trust (e.g. 10)
+function ns.stats.Shrunk(x, n, m, k)
+  return (x + m * k) / (n + k)
+end
+-- 1 of 1 with m = 0.05: (1 + 0.5) / 11 = 14%, not 100%.  28 of 40: (28 + 0.5) / 50 = 57%.
+```
+
+### 3. Percentiles
+
+```lua
+-- where a player's shrunk rate sits among everyone's shrunk rates (0-100)
+function ns.stats.Percentile(value, all)   -- all = sorted list of shrunk rates
+  -- share of players with a lower rate (+ half of the ties)
+end
+```
+
+"Kicks more than 98% of leaders" is something anyone can read, no need to know what a normal kick rate is.
+
+### 4. When to show a line
+
+| Rule | Value (to tune in M6) |
+|---|---|
+| Enough data on the player | n >= 5 for the rate (else "not enough data yet") |
+| Enough people to compare with | population >= 50 players with n >= 5 |
+| Unusual (bad side) | >= 90th percentile: shown; >= 97th: shown in red |
+| Unusual (good side) | finish rate >= 75th percentile: a green "finishes more runs than most" |
+| Otherwise | nothing, or a gray "normal" line: most players look normal, and that's the point |
+| Confidence | a Wilson interval on the raw rate: only "unusual" if even its low end is past the 90th percentile line |
+
+```lua
+-- Wilson score interval: the range the true rate probably lies in (z = 1.96 for 95%)
+function ns.stats.Wilson(x, n, z)
+  local p = x / n
+  local d = 1 + z * z / n
+  local c = p + z * z / (2 * n)
+  local e = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+  return (c - e) / d, (c + e) / d
+end
+```
+
+### 5. What it shows
+
+- The percentile line first ("Kicks more than 98% of leaders"), the raw count under it ("28 of 40, 19 while
+  active"), so people can check the numbers themselves.
+- How much data: "based on 40 groups, compared with 312 leaders you've seen".
+- Your own record too (`/gcr me`): where *you* stand. If you're in the 99th percentile for something, you're
+  doing something different from almost everyone, and you can see it before anyone else does.
+
 ## Summary lines (pure, tested)
 
 ```lua
@@ -215,6 +331,7 @@ end
 ```
 
 Rules: no percentage under 3 samples (one kick isn't a pattern); "you" lines count first-hand events only.
+With enough population (Stats rule 4), the percentile lines replace the raw-count lines, which move under them.
 
 ## Settings (/gcr)
 
@@ -240,6 +357,8 @@ Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, D
 | M2 | Recorder: Group + System + Activity -> `events` and `people`; `/gcr debug` lists the last 20 | a test kick (a friend kicks you, you kick a friend) records right, fair/unfair right |
 | M3 | **Invite lines** under the party invite popup | a friend invites you, you see their lines |
 | M4 | Tooltip line, Loot (need on unusable, loot and leave), runs / wipes / finished | |
+| M4b | Finder (kick and relist, leave and relist), Votes, idle fights | a friend leaves and lists a group: recorded |
+| M4c | Stats: shrinkage, percentiles, Wilson; percentile lines under the invite once the population is big enough | tests green; `/gcr me` shows your own percentiles |
 | M5 | Settings window; history length; clear data | |
 | M6 | A week of real pickup groups; tune the rules; then CurseForge (public name decided then) | |
 | M7+ | Sharing in game, then companion app + server | |
@@ -251,3 +370,6 @@ Group finder on/off, Keep history (90 days / 1 year / forever), Clear my data, D
 - `Add(event)`: a kick updates the leader's `kicks` (+ `unfair`, `fastKicks`) and the victim's `kicked`.
 - `Summary`: nil -> "No record yet"; under 3 samples -> no percentage; the example above -> the exact lines.
 - Rebuild: stats rebuilt from `events` equal the stored stats.
+- `Shrunk`: 1 of 1 stays near the average; 28 of 40 stays high; n = 0 gives the average.
+- `Percentile`: lowest -> 0, highest -> ~100, ties split; `Wilson`: known values (e.g. 28 of 40).
+- Show rules: too few samples or too small a population -> no percentile line.
