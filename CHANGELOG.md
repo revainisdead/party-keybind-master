@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The Lab button is hidden while the Lab is empty.
 - Fixes from the pre-1.0 review:
   - TEST RAID on when a fight starts: the real raid frames now show right away (they stayed hidden until the fight ended).
   - Out of range: your target's gold box stays full strength; in combat the name no longer fades twice (it was barely readable).

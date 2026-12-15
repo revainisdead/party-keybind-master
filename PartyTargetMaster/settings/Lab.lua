@@ -53,5 +53,8 @@ btn:SetScript("OnEnter", function(self)
   GameTooltip:Show()
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+-- Hidden while the Lab is empty (1.0): set to true when something is being tried here again
+local LAB_IN_USE = false
+btn:SetShown(LAB_IN_USE)
 
 ns.lab = lab
