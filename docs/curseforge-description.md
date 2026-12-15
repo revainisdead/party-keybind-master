@@ -1,8 +1,14 @@
 # Party Target Master
 
-**Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover.**
+**One key picks your raid group. Five keys target its members. Raid frames that show a healer what matters.**
+
+Party Target Master turns any raid back into the 5-player party you already know how to heal: switch groups
+with one key, target party 1 to 5 of that group with the same binds you use in dungeons, and see health,
+incoming heals, HoTs, dispels and range at a glance.
 
 Made for **WoW Forever**.
+
+![Raid frames with TEST RAID on: four groups, the selected group marked, your target in a gold box](https://raw.githubusercontent.com/revainisdead/party-keybind-master/main/art/screenshots/raid-frames-test.png)
 
 ---
 
@@ -15,6 +21,8 @@ Party Target Master brings it back.
   targeted? Switching targets party 2 of the new group.
 - **Five keys target its members.** Party 1 to 5 always means the group you're on, so the binds you
   already know from dungeons work in every raid.
+- **The group follows your target.** Click someone in another group (in combat too) and that group
+  becomes the one you're on. Target them any other way (a macro, focus) and it follows out of combat.
 
 Target a group, then target a party member. That's it.
 
@@ -32,14 +40,19 @@ Use your 1-5 keys if they're free, or Alt-1 to Alt-5 if your spells sit there. P
 Click a member, or use your mouseover macros: the frames work with those too. One click in the settings
 makes the five target macros for you; drag them onto your bar and bind.
 
+![The five target macros on an action bar, bound to keys 1-5](https://raw.githubusercontent.com/revainisdead/party-keybind-master/main/art/screenshots/target-macros-bar.png)
+
 Pets have their own five targets, in the same order they show under their group.
+
+The group keys have an on/off light in the settings: switch it off and your own binds on those keys work again.
 
 ## See what a healer needs
 
 Pick how the group shows on screen:
 
+- **Raid:** the addon's own raid frames, every group at once. A pointer marks the group you're on and a
+  gold box marks your target (or swap them: pointer on your target, box around the group).
 - **Box:** a small window with the group you're on.
-- **Raid:** the addon's own raid frames, every group at once, with the selected group highlighted.
 - **Pointer:** a marker on your Grid2 raid frames (or the box plus that marker).
 
 Each member shows, at a glance:
@@ -47,13 +60,13 @@ Each member shows, at a glance:
 - **Health,** with an optional number (% or amount)
 - **Heal forecast:** heals being cast, then your HoTs still to tick, each in its own color and style
 - **HoT and shield icons,** with timers; big defensives and tank cooldowns (Shield Wall, Barkskin...) first, gold-framed
-- **A dispel dot** for the kinds *you* can cure (your class is picked for you)
+- **A dispel box** for the kinds *you* can cure (your class is picked for you)
 - **Crowd control:** stuns, fears and sheep, with a timer
 - **Threat** on the mob, from safe to "it's on them"
 - **Healer mana** and a **tank shield**
-- **A low-health glow** when someone drops under 25%
+- **A low-health glow** just above and below the bar when someone drops under 25%
 - **Out of range** (past 40 yards): the whole row goes gray and faded, so you know who you can't heal right now
-- **Pets,** in green under their group
+- **Pets** under their group, if you want them (one switch)
 
 ## Simple settings
 
@@ -62,7 +75,8 @@ Type **/ptm**.
 - **Presets:** Clean, Tank, Healer or Full. Or switch on exactly the parts you want.
 - **Test Raid** fills the frames with sample groups, so every change shows right away, even solo.
 - **Every choice is a picture.** Click it and see the result on screen.
-- **Arrow Designer:** choose how your target marker and the heal forecast look.
+- **Arrow Designer:** pick the pointer's look (arrows, bars, brackets, each also with a glow or a soft pulse)
+  and the heal forecast's style, with a live sample group.
 - **Colors:** click any color in the color key to change it.
 - **Size, width and position:** a slider and a Move button.
 - **Blizzard frames:** hide the game's party and raid frames while these show, keep only its raid
