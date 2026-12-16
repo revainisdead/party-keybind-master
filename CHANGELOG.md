@@ -7,9 +7,8 @@
   is smaller, it takes its last member, and goes back to your number in the next group that has it. Any other
   target (an enemy, someone you clicked) stays as it was.
 - The selected group follows your target. Click someone in another group in the raid frames and that group is
-  selected, in combat too. Target them another way (a macro like `/target focus`, another frame) and it follows out of
-  combat; in combat it follows in raids of two groups. With three or more groups it goes back to your own group right
-  away, and to the others when the fight ends.
+  selected, in combat too. Target them another way (a macro like `/target focus`, another frame) and it follows
+  too, at the latest when the fight ends.
 - Someone joins, leaves or is moved mid-fight: the target keys, the group keys, the box and the pet targets follow
   the new roster right away.
 - Groups keep the raid's own order: party 1 is the first member of the group, not always you.

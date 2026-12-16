@@ -6,7 +6,7 @@ Party Target Master turns any raid back into the 5-player party you already know
 with one key, target party 1 to 5 of that group with the same binds you use in dungeons, and see health,
 incoming heals, HoTs, dispels and range at a glance.
 
-![Raid frames with TEST RAID on: four groups, the pointer under the selected one](art/screenshots/raid-frames-test.png)
+![Raid frames with TEST RAID on: four groups, the pointer under the selected one, your target in a gold box](art/screenshots/raid-frames-test.png)
 
 A World of Warcraft addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested on
 Forever only; other WoW versions don't load it yet.
@@ -21,9 +21,8 @@ Forever only; other WoW versions don't load it yet.
   `/click PTM6` .. `PTM10` target their pets (turn on Pets in `/ptm` first; it's off by default).
 - Or skip the keys: the rows are real unit buttons, so clicking, `@mouseover` macros and Clique work on them.
 - **The group follows your target:** click someone in another group in the addon's raid frames (in combat too) and
-  that group becomes the one you're on. Target them another way (a macro, focus) and it follows out of combat. In
-  combat it follows in raids of two groups; with three or more, back to your own group right away and to the
-  others when the fight ends.
+  that group becomes the one you're on. Target them another way (a macro, focus) and it follows too, at
+  the latest when the fight ends.
 - The group keys have an on/off light in `/ptm` (off: your own binds on those keys work again).
 
 Ideas for binds: your 1-5 keys for members 1-5, or Alt-1 to Alt-5 (or F1-F5) if 1-5 are taken.
