@@ -6,6 +6,8 @@ local HotsMax, HOT_IDS, Scan, ui, version = ns.HotsMax, ns.HOT_IDS, ns.Scan, ns.
 
 SLASH_PTM1 = "/ptm"
 ns.debug = ns.debug or {}
+-- About square and the size of an icon (screen px)
+function ns.debug.IconSized(w, h) return w >= 12 and w <= 90 and h >= 12 and h <= 90 and math.abs(w - h) <= 4 end
 -- Who a frame belongs to: the name of the nearest named frame at or above it (UIParent / WorldFrame say nothing)
 function ns.debug.Owner(f)
   for _ = 1, 30 do
@@ -467,31 +469,62 @@ do
     local ours = {} -- container -> its row
     local function Own(row) for _, k in ipairs({ "iconC", "dotC", "ccC" }) do if row[k] then ours[row[k]] = row end end end
     for _, list in ipairs({ ns.rows or {}, ns.petRows or {}, ns.cells or {} }) do for _, row in pairs(list) do Own(row) end end
+    -- PTM's own: from the rows themselves (the frame walk below may not hand them out)
+    local mine, off, secret = 0, 0, 0
+    for c, row in pairs(ours) do
+      local vis = Get(c, "IsVisible")
+      if not ns.Plain(vis) then secret = secret + 1 end
+      if not ns.Plain(vis) or vis == true then
+        mine = mine + 1
+        local cu, ru = Show(Get(c, "GetUnit")), Show(row.slot:GetAttribute("unit"))
+        if cu ~= ru then
+          off = off + 1
+          if off <= 20 then Out(("  PTM, WRONG UNIT: follows %s, its row is %s; %s"):format(cu, ru, Place(c))) end
+        end
+      end
+    end
+    Out(("  PTM's own on screen: %d (%d of them can't be checked), on the wrong unit: %d"):format(mine, secret, off))
+    -- Everyone else's: aura containers, and any icon-sized frame on or near our raid frames
+    local near -- left, right, bottom, top of the raid frames plus a margin, in screen px
+    pcall(function()
+      local bgf, k = ns.raidBg, ns.raid:GetEffectiveScale()
+      near = { bgf:GetLeft() * k - 80, bgf:GetRight() * k + 80, bgf:GetBottom() * k - 80, bgf:GetTop() * k + 120 }
+    end)
+    local function IconNear(f)
+      local ok, yes = pcall(function()
+        local k = f:GetEffectiveScale()
+        local l, bt, w, h = f:GetLeft() * k, f:GetBottom() * k, f:GetWidth() * k, f:GetHeight() * k
+        return ns.debug.IconSized(w, h) and l + w > near[1] and l < near[2] and bt + h > near[3] and bt < near[4]
+      end)
+      return ok and yes
+    end
     local okF, e = pcall(function()
-      local mine, off, others = 0, 0, 0
+      local walked, forbidden, others, icons = 0, 0, 0, 0
       local f = EnumerateFrames()
       while f do
-        if not f:IsForbidden() and f:GetObjectType() == "AuraContainer" then
+        walked = walked + 1
+        if f:IsForbidden() then forbidden = forbidden + 1
+        elseif not ours[f] then
           local vis = Get(f, "IsVisible")
-          if not ns.Plain(vis) or vis then
-            local row = ours[f]
-            if row then
-              mine = mine + 1
-              if Show(Get(f, "GetUnit")) ~= Show(row.slot:GetAttribute("unit")) then
-                off = off + 1
-                Out(("  PTM, WRONG UNIT: follows %s, its row is %s; %s"):format(Show(Get(f, "GetUnit")), Show(row.slot:GetAttribute("unit")), Place(f)))
-              end
-            else
+          if not ns.Plain(vis) or vis == true then
+            if type(f.AddAuraGroup) == "function" then
               others = others + 1
               if others <= 40 then
-                Out(("  OTHER: %s  unit=%s on=%s  %s"):format(Owner(f), Show(Get(f, "GetUnit")), Show(Get(f, "IsEnabled")), Place(f)))
+                Out(("  OTHER icon holder: %s  unit=%s on=%s  %s"):format(Owner(f), Show(Get(f, "GetUnit")), Show(Get(f, "IsEnabled")), Place(f)))
+              end
+            elseif near and IconNear(f) then
+              local who = Owner(f)
+              if not who:find("^PTM") then
+                icons = icons + 1
+                if icons <= 40 then Out(("  ICON-SIZED near the raid frames: %s (%s)  %s"):format(who, f:GetObjectType(), Place(f))) end
               end
             end
           end
         end
         f = EnumerateFrames(f)
       end
-      Out(("  on screen: %d of PTM's own (%d on the wrong unit), %d not PTM's"):format(mine, off, others))
+      Out(("  not PTM's: %d icon holders, %d icon-sized frames near the raid frames (%d frames looked at, %d off limits to addons)"):format(
+        others, icons, walked, forbidden))
     end)
     if not okF then Out("  list error: " .. tostring(e)) end
     local okM, err = pcall(function()
