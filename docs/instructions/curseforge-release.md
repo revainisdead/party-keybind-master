@@ -47,7 +47,7 @@ Plain pushes to `main` never upload anything.
 ## 3. Create the API token
 
 1. https://authors.curseforge.com/account/api-tokens (author portal → your avatar → **API Tokens**).
-2. Name it e.g. `party-keybind-master github`, then **Generate token**.
+2. Name it e.g. `party-target-master github`, then **Generate token**.
 3. Copy the token right away. It's shown only once, and it's a password: never paste it into
    chat, issues or files.
 
@@ -56,7 +56,7 @@ Plain pushes to `main` never upload anything.
 Store the token as a GitHub secret (it's then only visible to the workflow):
 
 ```bash
-gh secret set CF_API_KEY --repo revainisdead/party-keybind-master
+gh secret set CF_API_KEY --repo revainisdead/party-target-master
 # paste the token when asked, Enter
 ```
 

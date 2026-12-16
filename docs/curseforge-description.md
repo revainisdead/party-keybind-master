@@ -6,7 +6,7 @@ Party Target Master turns any raid back into the 5-player party you already know
 
 Made for **WoW Forever**.
 
-![Raid frames with TEST RAID on: four groups, the pointer under the selected one, your target in a gold box](https://raw.githubusercontent.com/revainisdead/party-keybind-master/main/art/screenshots/raid-frames-test.png)
+![Raid frames with TEST RAID on: four groups, the pointer under the selected one, your target in a gold box](https://raw.githubusercontent.com/revainisdead/party-target-master/main/art/screenshots/raid-frames-test.png)
 
 ---
 
@@ -32,7 +32,7 @@ Target a group, then target a party member. That's it.
 
 Use your 1-5 keys if they're free, or Alt-1 to Alt-5 if your spells sit there. Prefer no keys at all? Click a member, or use your mouseover macros: the frames work with those too. One click in the settings makes the five target macros for you, named PTM 1 to PTM 5 so you can tell them apart on your bar. Drag them there and bind your keys.
 
-![The five target macros on an action bar, bound to keys 1-5](https://raw.githubusercontent.com/revainisdead/party-keybind-master/main/art/screenshots/target-macros-bar.png)
+![The five target macros on an action bar, bound to keys 1-5](https://raw.githubusercontent.com/revainisdead/party-target-master/main/art/screenshots/target-macros-bar.png)
 
 Pets have their own five targets, in the same order they show under their group. Pets are off at first: one switch in the settings turns them on.
 
