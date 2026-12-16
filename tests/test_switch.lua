@@ -1,0 +1,63 @@
+-- frames app: the group switch itself (the secure snippets in frames/Secure.lua), run as plain Lua
+local H = require("harness")
+-- The addon with real attributes on its frames; sizes = members per group; target = who you have targeted
+local function World(sizes)
+  local w = {}
+  local ns = H.Load(nil, {
+    CreateFrame = function()
+      local f, at = H.Mock("CreateFrame"), {}
+      rawset(f, "SetAttribute", function(_, k, v) at[k] = v end)
+      rawset(f, "GetAttribute", function(_, k) return at[k] end)
+      return f
+    end,
+    UnitIsUnit = function(a, b) return b == "target" and a == w.target end,
+  })
+  local cycle, control = ns.cycle, {}
+  rawset(cycle, "GetFrameRef", function() return H.Mock("ref") end)
+  function control.RunAttribute(_, name, ...)
+    local f = assert(loadstring(cycle:GetAttribute(name), name))
+    setfenv(f, setmetatable({ self = cycle, control = control, SecureCmdOptionParse = function() return w.target and "1" end,
+      UnitExists = function(u) return u ~= nil end }, { __index = _G }))
+    return f(...)
+  end
+  local n = 0
+  for g = 1, 8 do
+    for i = 1, sizes[g] or 0 do n = n + 1; cycle:SetAttribute("g" .. g .. "u" .. i, "raid" .. n) end
+    cycle:SetAttribute("has" .. g, (sizes[g] or 0) > 0)
+  end
+  cycle:SetAttribute("group", 1)
+  function w.unit(g, i) return cycle:GetAttribute("g" .. g .. "u" .. i) end
+  function w.pick(i) -- a PTM1-5 key
+    control:RunAttribute("picked", i)
+    w.target = w.unit(cycle:GetAttribute("group"), i)
+    ns.frames.FollowTarget()
+  end
+  function w.switch(button, inCombat) -- a group key: the target moves when the switch names a unit
+    local u = control:RunAttribute("switch", button or "LeftButton")
+    if u then w.target = u; if not inCombat then ns.frames.FollowTarget() end end
+  end
+  return w
+end
+H.group("group switch")
+H.test("the party number is kept, both ways", function()
+  local w = World({ 5, 5 })
+  w.pick(2); w.switch(); H.eq(w.target, w.unit(2, 2))
+  w.switch("RightButton"); H.eq(w.target, w.unit(1, 2))
+end)
+H.test("5 people, then 4: party 5 moves to the last member, and is party 5 again in a full group", function()
+  for _, combat in ipairs({ false, true }) do
+    local w = World({ 5, 4 })
+    w.pick(5)
+    w.switch(nil, combat); H.eq(w.target, w.unit(2, 4), "last member")
+    w.switch("RightButton", combat); H.eq(w.target, w.unit(1, 5), "party 5 again")
+  end
+end)
+H.test("picking someone yourself in the small group replaces the remembered number", function()
+  local w = World({ 5, 4 })
+  w.pick(5); w.switch(); w.pick(4)
+  w.switch(); H.eq(w.target, w.unit(1, 4))
+end)
+H.test("a target you didn't pick from the group stays", function()
+  local w = World({ 5, 4 })
+  w.target = "boss1"; w.switch(); H.eq(w.target, "boss1")
+end)

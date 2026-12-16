@@ -32,6 +32,7 @@ cycle:SetAttribute("picked", [[
   local i = ...
   self:SetAttribute("lastIdx", i)
   self:SetAttribute("lastG", self:GetAttribute("group") or 1)
+  self:SetAttribute("standIn", nil)
 ]])
 
 -- SWITCH: the next / previous group (secure, so it works in combat). Returns the unit to target:
@@ -50,11 +51,18 @@ cycle:SetAttribute("switch", [[
     if self:GetAttribute("has" .. g) then break end
   end
   control:RunAttribute("go", g)
-  local u = k and self:GetAttribute("g" .. g .. "u" .. k)
-  -- keep the party number with the group you're on now, even when this group is too small to have it
-  -- (party 5 picked, a 3-person group, then a full group: party 5 again)
-  if k then self:SetAttribute("lastG", g) end
-  return u
+  self:SetAttribute("standIn", nil)
+  if not k then return end
+  -- keep the party number with the group you're on now, even when this group is too small to have it: then
+  -- its last member is the stand-in (party 5 picked, a 4-person group: party 4, then a full group: party 5 again)
+  self:SetAttribute("lastG", g)
+  for i = k, 1, -1 do
+    local u = self:GetAttribute("g" .. g .. "u" .. i)
+    if u then
+      if i < k then self:SetAttribute("standIn", i) end
+      return u
+    end
+  end
 ]])
 -- GO: make group g the selected one (PTM1-5, the box rows and the pet rows point at its members)
 cycle:SetAttribute("go", [[
@@ -81,6 +89,7 @@ cycle:SetAttribute("follow", [[
         if g ~= (self:GetAttribute("group") or 1) then control:RunAttribute("go", g) end
         self:SetAttribute("lastIdx", i)
         self:SetAttribute("lastG", g)
+        self:SetAttribute("standIn", nil)
         return
       end
     end
@@ -240,6 +249,9 @@ function ns.frames.FollowTarget()
   local ok, g, i = pcall(ns.frames.FindMember, function(gg, ii) return cycle:GetAttribute("g" .. gg .. "u" .. ii) end,
     function(u) local same = UnitIsUnit(u, "target"); return ns.Plain(same) and same end)
   if not (ok and g) then return end
+  -- the group key just put you on a stand-in (group too small for your party number): keep the number
+  if g == cycle:GetAttribute("lastG") and i == cycle:GetAttribute("standIn") then return end
+  cycle:SetAttribute("standIn", nil)
   cycle:SetAttribute("lastIdx", i)
   cycle:SetAttribute("lastG", g)
   if g ~= (cycle:GetAttribute("group") or 1) then

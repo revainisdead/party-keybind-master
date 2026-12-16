@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Fix: with party 5 targeted, switching to a group of 4 left your target behind in the old group. The group key now
+  targets the new group's last member, and goes back to party 5 in the next group that has one.
 - Debug > Icons (`/ptm probe icons`): a strange icon on screen? Lists which addon's icon holders are showing, for
   which unit and where. Also first in Debug > ALL.
 - Groups keep the raid's (or party's) own order: you are no longer moved to spot 1 of your group. This avoids
