@@ -5,6 +5,18 @@ local GAME_BUILD, GameLabel, Extra, box, rows = ns.GAME_BUILD, ns.GameLabel, ns.
 local HotsMax, HOT_IDS, Scan, ui, version = ns.HotsMax, ns.HOT_IDS, ns.Scan, ns.ui, ns.version
 
 SLASH_PTM1 = "/ptm"
+ns.debug = ns.debug or {}
+-- Who a frame belongs to: the name of the nearest named frame at or above it (UIParent / WorldFrame say nothing)
+function ns.debug.Owner(f)
+  for _ = 1, 30 do
+    if not f then break end
+    local n = f:GetName()
+    if n == "UIParent" or n == "WorldFrame" then break end
+    if n then return n end
+    f = f:GetParent()
+  end
+  return "unnamed"
+end
 -- Probes + slash command, scoped so their locals don't count toward Lua's 200-local limit
 do
   -- Copy window: chat can't be copied, so probe output also goes here, pre-selected for Ctrl+C
@@ -398,14 +410,15 @@ do
     Out("  raid cells with containers: " .. n)
     -- Stray icons: anything showing inside our aura containers that isn't one of the icons we set up
     -- (round boss-debuff icons over the rows were seen in a raid). Lists what it is and where.
-    local stray, seen = 0, 0
+    local stray, seen, unknown = 0, 0, 0
     local function ScanStray(row, label)
       for _, kind in ipairs({ "iconC", "dotC", "ccC" }) do
         local c = row[kind]
         if c then
           for _, b in ipairs({ c:GetChildren() }) do
             local ok, vis = pcall(b.IsVisible, b)
-            if ok and vis == true then
+            if not ok or not ns.Plain(vis) then unknown = unknown + 1
+            elseif vis then
               seen = seen + 1
               local ours = b.icon or b.dot
               if not ours or (kind == "dotC" and b.icon) then
@@ -424,7 +437,71 @@ do
     end
     for i, row in ipairs(ns.rows or {}) do ScanStray(row, "box row " .. i) end
     for _, row in pairs(ns.cells or {}) do ScanStray(row, tostring(row.curUnit or "raid cell")) end
-    Out(("  aura icons showing: %d, not set up by us (stray): %d"):format(seen, stray))
+    Out(("  aura icons we can see: %d, not set up by us (stray): %d, hidden from addons: %d"):format(seen, stray, unknown))
+    if seen == 0 then Out("  (0 does not prove there are none: the game may not show them to addons; see ICONS)") end
+  end
+
+  -- ICONS: every aura container on screen, ours or another addon's, with its owner, unit and place: to find out
+  -- who draws an icon that shouldn't be there. The icons themselves may be hidden from addons, the containers
+  -- that hold them are not. Also what's under the mouse. (Boss "private" auras can't be listed at all.)
+  local function ProbeIcons()
+    Out("|cffff9933PTM DEBUG|r |cff88ccfficons|r: who can draw aura icons right now" .. (InCombatLockdown() and ", IN COMBAT" or ""))
+    local function Show(v)
+      if not ns.Plain(v) then return "SECRET" end
+      if type(v) == "number" then return tostring(math.floor(v + 0.5)) end
+      return tostring(v)
+    end
+    local function Get(f, method)
+      local ok, v = pcall(function() return f[method](f) end)
+      if not ok then return "?" end
+      return v
+    end
+    local function Owner(f) local ok, n = pcall(ns.debug.Owner, f); return ok and n or "?" end
+    local function Place(f) -- in UIParent units, like the raid frame's numbers
+      local ok, text = pcall(function()
+        local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        return ("left=%d bottom=%d %dx%d"):format(f:GetLeft() * k, f:GetBottom() * k, f:GetWidth() * k, f:GetHeight() * k)
+      end)
+      return ok and text or "place unknown"
+    end
+    local ours = {} -- container -> its row
+    local function Own(row) for _, k in ipairs({ "iconC", "dotC", "ccC" }) do if row[k] then ours[row[k]] = row end end end
+    for _, list in ipairs({ ns.rows or {}, ns.petRows or {}, ns.cells or {} }) do for _, row in pairs(list) do Own(row) end end
+    local okF, e = pcall(function()
+      local mine, off, others = 0, 0, 0
+      local f = EnumerateFrames()
+      while f do
+        if not f:IsForbidden() and f:GetObjectType() == "AuraContainer" then
+          local vis = Get(f, "IsVisible")
+          if not ns.Plain(vis) or vis then
+            local row = ours[f]
+            if row then
+              mine = mine + 1
+              if Show(Get(f, "GetUnit")) ~= Show(row.slot:GetAttribute("unit")) then
+                off = off + 1
+                Out(("  PTM, WRONG UNIT: follows %s, its row is %s; %s"):format(Show(Get(f, "GetUnit")), Show(row.slot:GetAttribute("unit")), Place(f)))
+              end
+            else
+              others = others + 1
+              if others <= 40 then
+                Out(("  OTHER: %s  unit=%s on=%s  %s"):format(Owner(f), Show(Get(f, "GetUnit")), Show(Get(f, "IsEnabled")), Place(f)))
+              end
+            end
+          end
+        end
+        f = EnumerateFrames(f)
+      end
+      Out(("  on screen: %d of PTM's own (%d on the wrong unit), %d not PTM's"):format(mine, off, others))
+    end)
+    if not okF then Out("  list error: " .. tostring(e)) end
+    local okM, err = pcall(function()
+      local under = GetMouseFoci and GetMouseFoci() or {}
+      for _, f in ipairs(under) do
+        if not f:IsForbidden() then Out("  under the mouse: " .. Owner(f) .. " (" .. f:GetObjectType() .. ") " .. Place(f)) end
+      end
+      if #under == 0 then Out("  under the mouse: nothing that takes the mouse") end
+    end)
+    if not okM then Out("  mouse error: " .. tostring(err)) end
   end
 
   -- Debuffs on each row's member: name and dispel type, as this client hands them to addons
@@ -587,7 +664,7 @@ do
   local function ProbeAll()
     quiet = true
     local parts = {
-      { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
+      { "ICONS", ProbeIcons }, { "CLIENT VALUES", Probe }, { "CONTAINERS", ProbeContainers }, { "DEBUFFS", ProbeDebuffs },
       { "GROUPS + PETS", ProbeGroups }, { "BLIZZARD FRAMES", ProbeBlizz },
       { "AURAS", ProbeAuras }, { "HEALS", ProbeHeals }, { "LOW HEALTH", ProbeHealth }, { "PERFORMANCE", ProbePerf },
     }
@@ -606,6 +683,7 @@ do
   do
     local items = {
       { "|cff55ff55ALL (copy once)|r", ProbeAll, "Every check below in one copy window, for bug reports" },
+      { "Icons", ProbeIcons, "A strange icon on screen? Lists who draws icons, PTM or another addon. Run it while the icon shows" },
       { "Client values", Probe, "Which values this client hides from addons" },
       { "Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
       { "Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
@@ -662,6 +740,7 @@ do
     if cmd == "probe" and arg:match("^heals") then return Copyable(ProbeHeals, arg:match("^heals%s*(.*)$")) end
     if cmd == "probe" and arg:match("^health") then return Copyable(ProbeHealth, arg:match("^health%s*(.*)$")) end
     if cmd == "probe" and arg:match("^all") then return Copyable(ProbeAll) end
+    if cmd == "probe" and arg:match("^icons") then return Copyable(ProbeIcons) end
     if cmd == "probe" and arg:match("^containers") then return Copyable(ProbeContainers, "") end
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
@@ -677,6 +756,7 @@ do
       print("  /ptm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /ptm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
       print("  /ptm probe health [unit]  - can a low-health color work in combat")
+      print("  /ptm probe icons  - a strange icon on screen? lists who draws icons (run it while it shows)")
       print("  /ptm probe all  - every check in one copy window (for bug reports)")
       print("  (or use the Probe button in the /ptm window)")
       return
