@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-15
 
 **Switching groups and targeting**
 - The group key keeps your party number: with party 2 targeted, it targets party 2 of the new group. If that group
