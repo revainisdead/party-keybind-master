@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- The selected group follows your target in combat too when a macro (like `/target focus`) or another frame changes
+  it, in raids of two groups. With three or more groups it follows back to your own group right away, and to the
+  others when the fight ends.
 - Edit Mode shows the game's party and raid frames again while it's open, so you can change their settings even
   though the addon hides them. They hide again when you close it.
 - Fix: with party 5 targeted, switching to a group of 4 left your target behind in the old group. The group key now

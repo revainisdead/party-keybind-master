@@ -148,6 +148,43 @@ cycle:SetAttribute("rescan", [[
   control:RunAttribute("go", g)
 ]])
 
+-- AIM: your target changed some other way (a macro like /target focus, another frame), in combat too. Secure
+-- code can't ask who the target is, but it can ask whether it's in your own group ("mine") or elsewhere in
+-- the raid ("other"). With two groups that names the group; with more, "other" could be any of them, so it
+-- waits for the end of the fight (FollowTarget, which knows exactly who it is). The party number isn't known
+-- here either: the group keys go on with the last one.
+cycle:SetAttribute("aim", [[
+  local where = ...
+  if (where ~= "mine" and where ~= "other") or not self:GetAttribute("scanOn") then return end
+  control:RunAttribute("scan")
+  local cur = self:GetAttribute("group") or 1
+  local mine, other, others, me = nil, nil, 0, nil
+  for g = 1, 8 do
+    if self:GetAttribute("has" .. g) then
+      local party, out = false, nil
+      for i = 1, 5 do
+        local u = self:GetAttribute("g" .. g .. "u" .. i)
+        if u then
+          if UnitPlayerOrPetInParty(u) then party = true else out = i end
+        end
+      end
+      if party then mine, me = g, out else other, others = g, others + 1 end
+    end
+  end
+  if not mine then return end
+  -- me: the game may not count you as in your own party. You just picked yourself: that's no other group
+  if where == "other" and me and cur == mine and self:GetAttribute("lastG") == mine and self:GetAttribute("lastIdx") == me then return end
+  local g = mine
+  if where == "other" then g = others == 1 and other or nil end
+  if not g or g == cur then return end
+  control:RunAttribute("go", g)
+  self:SetAttribute("lastG", g)
+  self:SetAttribute("standIn", nil)
+]])
+local aim = CreateFrame("Frame", "PTMAim", UIParent, "SecureHandlerBaseTemplate")
+SecureHandlerWrapScript(aim, "OnAttributeChanged", cycle, [[ if name == "aim" then control:RunAttribute("aim", value) end ]])
+RegisterAttributeDriver(aim, "aim", "[@target,noexists] none; [@target,party] mine; [@target,raid] other; none")
+
 -- The hidden headers come after SCAN / RESCAN: showing one fills its cells at once, and their wraps run RESCAN
 local rosterHeaders = {}
 for g = 1, 8 do
@@ -241,7 +278,8 @@ function ns.frames.FindMember(unitAt, same)
   end
 end
 -- Your target changed some other way (a macro, focus, another frame): out of combat, select its group too
--- and pick it, like a click on its cell. In combat the secure buttons can't change, so it waits for the end.
+-- and pick it, like a click on its cell. In combat addon code can't change the secure buttons: AIM does what it
+-- can right away, and this runs when the fight ends.
 function ns.frames.FollowTarget()
   if S.testing then return end
   if InCombatLockdown() then S.followLater = true; return end
@@ -261,4 +299,4 @@ function ns.frames.FollowTarget()
 end
 
 -- exports
-ns.cycle, ns.buttons, ns.switch = cycle, buttons, switch
+ns.cycle, ns.buttons, ns.switch, ns.frames.aim = cycle, buttons, switch, aim

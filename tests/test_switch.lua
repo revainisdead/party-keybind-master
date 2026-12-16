@@ -17,6 +17,7 @@ local function World(sizes)
   function control.RunAttribute(_, name, ...)
     local f = assert(loadstring(cycle:GetAttribute(name), name))
     setfenv(f, setmetatable({ self = cycle, control = control, SecureCmdOptionParse = function() return w.target and "1" end,
+      UnitPlayerOrPetInParty = function(u) return w.party and w.party[u] or false end,
       UnitExists = function(u) return u ~= nil end }, { __index = _G }))
     return f(...)
   end
@@ -26,6 +27,18 @@ local function World(sizes)
     cycle:SetAttribute("has" .. g, (sizes[g] or 0) > 0)
   end
   cycle:SetAttribute("group", 1)
+  cycle:SetAttribute("scan", "") -- the group lists are filled by hand here
+  cycle:SetAttribute("scanOn", true)
+  function w.group() return cycle:GetAttribute("group") end
+  -- your own group is g; you are its member i. selfCounts: does the game say you're in your own party?
+  function w.own(g, i, selfCounts)
+    w.party = {}
+    for k = 1, 5 do local u = w.unit(g, k); if u and (k ~= i or selfCounts) then w.party[u] = true end end
+  end
+  function w.macro(g, i) -- /target someone in combat: only the secure AIM sees it
+    w.target = w.unit(g, i)
+    control:RunAttribute("aim", w.party[w.target] and "mine" or "other")
+  end
   function w.unit(g, i) return cycle:GetAttribute("g" .. g .. "u" .. i) end
   function w.pick(i) -- a PTM1-5 key
     control:RunAttribute("picked", i)
@@ -60,4 +73,28 @@ end)
 H.test("a target you didn't pick from the group stays", function()
   local w = World({ 5, 4 })
   w.target = "boss1"; w.switch(); H.eq(w.target, "boss1")
+end)
+H.test("in combat, a target macro moves the selected group too (two groups), both ways", function()
+  for _, selfCounts in ipairs({ true, false }) do
+    for own = 1, 2 do
+      local w = World({ 5, 5 })
+      w.own(own, 1, selfCounts)
+      w.pick(2)
+      w.macro(2, 4); H.eq(w.group(), 2, "to group 2")
+      w.macro(1, 3); H.eq(w.group(), 1, "back to group 1")
+      w.switch(nil, true); H.eq(w.target, w.unit(2, 2), "the group key still moves your target")
+    end
+  end
+end)
+H.test("in combat, picking yourself with a target key never jumps to the other group", function()
+  local w = World({ 5, 5 })
+  w.own(1, 3, false)
+  w.pick(3); w.macro(1, 3); H.eq(w.group(), 1)
+end)
+H.test("in combat with three groups: back to your own group, no guessing between the others", function()
+  local w = World({ 5, 5, 5 })
+  w.own(1, 1, true)
+  w.macro(2, 4); H.eq(w.group(), 1)
+  w.switch(nil, true); H.eq(w.group(), 2)
+  w.macro(1, 2); H.eq(w.group(), 1)
 end)
