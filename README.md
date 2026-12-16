@@ -1,10 +1,8 @@
 # Party Target Master
 
-**One key picks your raid group. Five keys target its members. Raid frames that show a healer what matters.**
+**Use a keybind to target your raid's individual party groups, then target that group's members your way: keybinds, clicks, or mouseover.**
 
-Party Target Master turns any raid back into the 5-player party you already know how to heal: switch groups
-with one key, target party 1 to 5 of that group with the same binds you use in dungeons, and see health,
-incoming heals, HoTs, dispels and range at a glance.
+Party Target Master turns any raid back into the 5-player party you already know how to heal, with raid frames that show health, incoming heals, HoTs, dispels and range at a glance.
 
 ![Raid frames with TEST RAID on: four groups, the pointer under the selected one, your target in a gold box](art/screenshots/raid-frames-test.png)
 
