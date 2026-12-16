@@ -96,3 +96,16 @@ H.test("empty slot or TEST mode: lists off", function()
     H.eq(row.ccC.unit, "none"); H.eq(row.ccC.enabled, false)
   end
 end)
+
+H.group("auras: Forever's ranks")
+H.test("every trainable rank of Wild Growth and Riptide, and Lifebloom, is in the HoT list", function()
+  local ns = H.Load(nil)
+  for _, id in ipairs({ 408120, 1238214, 1238215, 408521, 1239242, 1239243, 408124, 408514, 412018 }) do H.ok(ns.HOT_SET[id], id) end
+end)
+H.test("a party-wide HoT counts for the target's own raid group only", function()
+  local groups = { 1, 2, 2, 1, 2 }
+  local ns = H.Load(nil, { IsInRaid = function() return true end, GetNumGroupMembers = function() return #groups end,
+    GetRaidRosterInfo = function(i) return "n" .. i, 0, groups[i] end, UnitExists = function() return true end,
+    UnitIsVisible = function(u) return u ~= "raid5" end })
+  H.eq(table.concat(ns.auras.GroupOf("raid2"), ","), "raid2,raid3", "raid5 is out of sight")
+end)

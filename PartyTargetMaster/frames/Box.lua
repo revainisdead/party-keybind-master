@@ -26,6 +26,8 @@ for i = 1, 5 do
   SecureHandlerSetFrameRef(cycle, "r" .. i, slot)
   ClickCastFrames = ClickCastFrames or {}
   ClickCastFrames[slot] = true
+  SecureHandlerWrapScript(slot, "OnClick", cycle, -- a click picks that party number, like PTM1-5 (in combat too)
+    ([[ if button == "LeftButton" then control:RunAttribute("picked", %d) end ]]):format(i))
   local row = Row.New(slot)
   slot:HookScript("PostClick", function() -- TEST mode: click a row to select it
     if S.testing then S.picked, S.pickedG = i, cycle:GetAttribute("group") or 1; ns.Show() end

@@ -612,8 +612,9 @@ do
     Out(("  mode=%s testing=%s raid=%s petsOn=%s inCombat=%s"):format(tostring(PTM_DB.show), tostring(ns.S.testing),
       tostring(IsInRaid()), tostring(ns.PetsOn()), tostring(InCombatLockdown())))
     Out(("  shown group=%s  keys up=%s down=%s"):format(tostring(cycle:GetAttribute("group")), tostring(PTM_DB.up), tostring(PTM_DB.down)))
-    Out(("  target's group (secure): %s; you count as in your own party: %s; last party number=%s in group %s, stand-in=%s"):format(
-      tostring(ns.frames.aim:GetAttribute("aim")), tostring(SecureCmdOptionParse("[@player,party] yes; no")),
+    Out(("  target's group (secure): %s; you as a target: %s; last party number=%s in group %s, stand-in=%s"):format(
+      tostring(SecureCmdOptionParse("[@target,noexists] none; [@target,party] mine; [@target,raid] other; none")),
+      tostring(SecureCmdOptionParse("[@player,party] mine; [@player,raid] other; none")),
       tostring(cycle:GetAttribute("lastIdx")), tostring(cycle:GetAttribute("lastG")), tostring(cycle:GetAttribute("standIn"))))
     local line = {}
     for g = 1, 8 do

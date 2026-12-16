@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Fix: crowd control icons show on real group members now (any stun, fear, sheep, root... the game counts as crowd control).
+- Fix: every rank of Wild Growth, Lifebloom, Riptide, Earth Shield and Sacred Shield shows; a HoT rank the addon
+  doesn't know is learned when you cast it. Wild Growth's heal forecast covers the whole party it lands on.
+- Fix: a HoT on someone outside your group no longer shows as healing on yourself.
+- Fix: target and group keys work while the UI is hidden (Alt-Z); someone leaving the raid no longer moves you to
+  another group; a click on a box row in combat is remembered like the target keys.
 - The selected group follows your target in combat too when a macro (like `/target focus`) or another frame changes
   it, in raids of two groups. With three or more groups it follows back to your own group right away, and to the
   others when the fight ends.

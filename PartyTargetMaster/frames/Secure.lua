@@ -25,11 +25,15 @@ for i = 1, 10 do
       control:RunAttribute("rescan")
       control:RunAttribute("picked", self:GetAttribute("idx"))
     ]])
+  else -- pets: one may have been summoned or died since
+    SecureHandlerWrapScript(b, "OnClick", cycle, [[ control:RunAttribute("rescan"); control:RunAttribute("pack") ]])
   end
   buttons[i] = b
 end
 cycle:SetAttribute("picked", [[
   local i = ...
+  self:SetAttribute("want", nil)
+  if not self:GetAttribute("g" .. (self:GetAttribute("group") or 1) .. "u" .. i) then return end -- an empty spot
   self:SetAttribute("lastIdx", i)
   self:SetAttribute("lastG", self:GetAttribute("group") or 1)
   self:SetAttribute("standIn", nil)
@@ -37,13 +41,18 @@ cycle:SetAttribute("picked", [[
 
 -- SWITCH: the next / previous group (secure, so it works in combat). Returns the unit to target:
 -- if your target is the party member you picked with PTM1-5 (still a friendly target), the member
--- with the same party number in the new group, so "party 2" stays "party 2" across groups.
+-- with the same party number in the new group, so "party 2" stays "party 2" across groups. A group member
+-- targeted another way in combat (number unknown here): the last number used, else 1.
 cycle:SetAttribute("switch", [[
   local button = ...
   control:RunAttribute("scan")
   local g = self:GetAttribute("group") or 1
   local k = self:GetAttribute("lastIdx")
-  if not (k and self:GetAttribute("lastG") == g and SecureCmdOptionParse("[@target,exists,help] 1")) then k = nil end
+  if not SecureCmdOptionParse("[@target,exists,help] 1") then k = nil
+  elseif not (k and self:GetAttribute("lastG") == g) then
+    if SecureCmdOptionParse("[@target,party] 1; [@target,raid] 1") then k = k or 1 else k = nil end
+  end
+  self:SetAttribute("want", nil)
   local step = 1
   if button == "RightButton" then step = -1 end
   for n = 1, 8 do
@@ -90,6 +99,7 @@ cycle:SetAttribute("follow", [[
         self:SetAttribute("lastIdx", i)
         self:SetAttribute("lastG", g)
         self:SetAttribute("standIn", nil)
+        self:SetAttribute("want", nil)
         return
       end
     end
@@ -102,7 +112,7 @@ cycle:SetAttribute("follow", [[
 -- SCAN reads it in the secure environment. It runs before every target key, group key and cell click, and
 -- whenever a hidden cell's unit changes or it shows / hides, so the box rows follow too.
 -- Off in TEST and with the Lab's "Me in spot 1" (that order is a name list fixed out of combat).
-local roster = CreateFrame("Frame", "PTMRoster", UIParent)
+local roster = CreateFrame("Frame", "PTMRoster") -- no parent: it must stay "visible" while the UI is hidden (Alt-Z)
 roster:SetSize(1, 1)
 roster:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -50, 50)
 roster:SetAlpha(0)
@@ -135,12 +145,18 @@ cycle:SetAttribute("scan", [[
   end
 ]])
 -- RESCAN: scan, then point PTM1-5 and the rows at the selected group again (or the first group left,
--- if yours emptied)
+-- if yours emptied). Headers update one by one, so your group can look empty for a moment while raid ids
+-- shift: "want" remembers it, and the next RESCAN goes back if it has members after all.
 cycle:SetAttribute("rescan", [[
   if not self:GetAttribute("scanOn") then return end
   control:RunAttribute("scan")
   local g = self:GetAttribute("group") or 1
-  if not self:GetAttribute("has" .. g) then
+  local want = self:GetAttribute("want")
+  if want and self:GetAttribute("has" .. want) then
+    g = want
+    self:SetAttribute("want", nil)
+  elseif not self:GetAttribute("has" .. g) then
+    if not want then self:SetAttribute("want", g) end
     for gg = 1, 8 do
       if self:GetAttribute("has" .. gg) then g = gg; break end
     end
@@ -153,10 +169,13 @@ cycle:SetAttribute("rescan", [[
 -- the raid ("other"). With two groups that names the group; with more, "other" could be any of them, so it
 -- waits for the end of the fight (FollowTarget, which knows exactly who it is). The party number isn't known
 -- here either: the group keys go on with the last one.
+-- Returns true to be asked again (a few times a second, while a group member is targeted): the answer can stay
+-- the same while the target changes ("other" for you and for the other group). Only when the game doesn't count
+-- you as "other" (selfAim); else targeting yourself would keep pulling you to the other group.
 cycle:SetAttribute("aim", [[
   local where = ...
   if (where ~= "mine" and where ~= "other") or not self:GetAttribute("scanOn") then return end
-  control:RunAttribute("scan")
+  local live = self:GetAttribute("selfAim") == "none" -- checked out of combat, in a raid (Refresh)
   local cur = self:GetAttribute("group") or 1
   local mine, other, others, me = nil, nil, 0, nil
   for g = 1, 8 do
@@ -171,18 +190,24 @@ cycle:SetAttribute("aim", [[
       if party then mine, me = g, out else other, others = g, others + 1 end
     end
   end
-  if not mine then return end
+  if not mine then return live end
   -- me: the game may not count you as in your own party. You just picked yourself: that's no other group
-  if where == "other" and me and cur == mine and self:GetAttribute("lastG") == mine and self:GetAttribute("lastIdx") == me then return end
+  if not live and where == "other" and me and cur == mine and self:GetAttribute("lastG") == mine and self:GetAttribute("lastIdx") == me then return end
   local g = mine
   if where == "other" then g = others == 1 and other or nil end
-  if not g or g == cur then return end
+  if not g or g == cur then return live end
   control:RunAttribute("go", g)
   self:SetAttribute("lastG", g)
   self:SetAttribute("standIn", nil)
+  self:SetAttribute("want", nil)
+  return live
 ]])
 local aim = CreateFrame("Frame", "PTMAim", UIParent, "SecureHandlerBaseTemplate")
-SecureHandlerWrapScript(aim, "OnAttributeChanged", cycle, [[ if name == "aim" then control:RunAttribute("aim", value) end ]])
+SecureHandlerWrapScript(aim, "OnAttributeChanged", cycle, [[
+  if name == "aim" and value and value ~= "again" and control:RunAttribute("aim", value) then
+    self:SetAttribute("aim", "again") -- the driver writes the answer again at its next look
+  end
+]])
 RegisterAttributeDriver(aim, "aim", "[@target,noexists] none; [@target,party] mine; [@target,raid] other; none")
 
 -- The hidden headers come after SCAN / RESCAN: showing one fills its cells at once, and their wraps run RESCAN
@@ -286,7 +311,10 @@ function ns.frames.FollowTarget()
   S.followLater = false
   local ok, g, i = pcall(ns.frames.FindMember, function(gg, ii) return cycle:GetAttribute("g" .. gg .. "u" .. ii) end,
     function(u) local same = UnitIsUnit(u, "target"); return ns.Plain(same) and same end)
-  if not (ok and g) then return end
+  if not (ok and g) then
+    if ok and UnitExists("target") then cycle:SetAttribute("lastG", nil) end -- someone outside the group
+    return
+  end
   -- the group key just put you on a stand-in (group too small for your party number): keep the number
   if g == cycle:GetAttribute("lastG") and i == cycle:GetAttribute("standIn") then return end
   cycle:SetAttribute("standIn", nil)

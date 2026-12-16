@@ -16,7 +16,10 @@ local function World(sizes)
   rawset(cycle, "GetFrameRef", function() return H.Mock("ref") end)
   function control.RunAttribute(_, name, ...)
     local f = assert(loadstring(cycle:GetAttribute(name), name))
-    setfenv(f, setmetatable({ self = cycle, control = control, SecureCmdOptionParse = function() return w.target and "1" end,
+    setfenv(f, setmetatable({ self = cycle, control = control, SecureCmdOptionParse = function(q)
+        if q:find("party") then return (w.target or ""):find("^raid") and "1" or nil end
+        return w.target and w.target ~= "boss1" and "1" or nil
+      end,
       UnitPlayerOrPetInParty = function(u) return w.party and w.party[u] or false end,
       UnitExists = function(u) return u ~= nil end }, { __index = _G }))
     return f(...)
@@ -29,6 +32,7 @@ local function World(sizes)
   cycle:SetAttribute("group", 1)
   cycle:SetAttribute("scan", "") -- the group lists are filled by hand here
   cycle:SetAttribute("scanOn", true)
+  w.cycle, w.control = cycle, control
   function w.group() return cycle:GetAttribute("group") end
   -- your own group is g; you are its member i. selfCounts: does the game say you're in your own party?
   function w.own(g, i, selfCounts)
@@ -97,4 +101,25 @@ H.test("in combat with three groups: back to your own group, no guessing between
   w.macro(2, 4); H.eq(w.group(), 1)
   w.switch(nil, true); H.eq(w.group(), 2)
   w.macro(1, 2); H.eq(w.group(), 1)
+end)
+H.test("in combat: yourself, then a focus macro in the other group; and the key moves a macro target", function()
+  local w = World({ 5, 5 })
+  w.own(2, 3, false) -- the game says "other" for group 1 and nothing for yourself
+  w.cycle:SetAttribute("selfAim", "none")
+  w.macro(1, 4); H.eq(w.group(), 1)
+  w.cycle:SetAttribute("group", 2)
+  H.eq(w.control:RunAttribute("aim", "other"), true, "asked again"); H.eq(w.group(), 1, "same answer still follows")
+  w.switch(nil, true); H.eq(w.target, w.unit(2, 1), "no number known: party 1")
+end)
+H.test("an empty spot's key doesn't change the remembered number", function()
+  local w = World({ 4, 5 })
+  w.pick(2); w.control:RunAttribute("picked", 5); w.switch(); H.eq(w.target, w.unit(2, 2))
+end)
+H.test("your group looks empty for a moment (raid ids shifting): back to it", function()
+  local w = World({ 5, 5, 1 })
+  w.cycle:SetAttribute("group", 3)
+  w.cycle:SetAttribute("has3", false); w.control:RunAttribute("rescan"); H.eq(w.group(), 1)
+  w.cycle:SetAttribute("has3", true); w.control:RunAttribute("rescan"); H.eq(w.group(), 3)
+  w.cycle:SetAttribute("has3", false); w.control:RunAttribute("rescan"); w.pick(2)
+  w.cycle:SetAttribute("has3", true); w.control:RunAttribute("rescan"); H.eq(w.group(), 1, "you moved on yourself")
 end)

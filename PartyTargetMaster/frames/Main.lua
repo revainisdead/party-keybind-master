@@ -302,6 +302,8 @@ local function RefreshInner()
   cycle:SetAttribute("petsOn", petsOn)
   -- mid-fight roster changes: the secure SCAN keeps the group lists right (raid order only; see Secure.lua)
   cycle:SetAttribute("scanOn", not S.testing and not ns.core.MeFirst())
+  -- how AIM sees yourself as a target ("none" = it can tell you from the others; see Secure.lua)
+  cycle:SetAttribute("selfAim", IsInRaid() and SecureCmdOptionParse("[@player,party] mine; [@player,raid] other; none") or nil)
   for g = 1, 8 do
     names[g] = {}
     local fake = S.testing and ((PTM_TestGroups or {})[g] or {})

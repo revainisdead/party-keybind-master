@@ -8,7 +8,7 @@ local HotsMode, HotsMax, ForecastOn, Plain, PRIORITY_SET = ns.HotsMode, ns.HotsM
 local ThreatOn, ManaOn, RolesOn, CcOn, DispelOn, BigDefOn = ns.ThreatOn, ns.ManaOn, ns.RolesOn, ns.CcOn, ns.DispelOn, ns.BigDefOn
 local HOT_SET, ThreatColor, Scan, DotKind, InitIcon, InitDot = ns.HOT_SET, ns.ThreatColor, ns.Scan, ns.DotKind, ns.InitIcon, ns.InitDot
 local NewContainer, Group, DropContainer, HotRemaining = ns.NewContainer, ns.Group, ns.DropContainer, ns.HotRemaining
-local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
+local InitCC, CcTimerStyle, CC_NUM_W = ns.InitCC, ns.CcTimerStyle, ns.CC_NUM_W
 local LowHpOn, HpTextMode, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
 
@@ -19,6 +19,7 @@ local function AuraVisible(unit)
   if issecretvalue and issecretvalue(v) then return true end
   return v and true or false
 end
+ns.AuraVisible = AuraVisible
 local LOW_PCT, LOW_STRETCH = 0.25, 100
 -- Health bars blend the class color 40% toward white. Druid orange and warrior brown wash out
 -- to peach / beige that way, so they get (almost) their true color.
@@ -515,7 +516,7 @@ function Row:Build()
   -- Building containers is the expensive part of a settings change (new game frames each time):
   -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
   local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),
-    tostring(GridMode()), math.floor(self.ccW or 0), math.floor(self.bar:GetWidth() + 0.5), math.floor(self.bar:GetHeight() + 0.5) }
+    tostring(GridMode()), tostring(S.hotsLearned), math.floor(self.ccW or 0), math.floor(self.bar:GetWidth() + 0.5), math.floor(self.bar:GetHeight() + 0.5) }
   for _, k in ipairs(ns.DISPEL_ORDER) do
     local c = DISPEL[k]
     sig[#sig + 1] = (care[k] and "1" or "0") .. string.format("%.2f,%.2f,%.2f", c[1], c[2], c[3])
@@ -569,7 +570,8 @@ function Row:Build()
     local grid = GridMode()
     local w, h, coord = self.ccW or self.bar:GetWidth(), grid and CC_SQ or CC_H, self.ccCoord or { 0.08, 0.92, 0.08, 0.92 }
     local c = NewContainer(self.ccFrame, "TOPLEFT", 1)
-    Group(c, "cc", "HARMFUL", 1, { includeSpellIDs = CC_SET }, function(b)
+    -- the game's own crowd control category: it refuses spell-ID lists for debuffs on friendly players
+    Group(c, "cc", "HARMFUL|CROWD_CONTROL", 1, nil, function(b)
       InitCC(b, w, h, coord, CcTimerStyle() == "numbers", CC_NUM_W, grid)
       -- the game shows/hides this icon itself and won't let us hook it: ns.Timers checks it each tick
       self.ccButtons = self.ccButtons or {}

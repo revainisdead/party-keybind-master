@@ -429,6 +429,26 @@ do
     if Same(u, "player") then return "player" end
     for i = 1, 4 do if Same(u, "party" .. i) then return "party" .. i end end
   end
+  -- HoTs that land on the target's whole party (Wild Growth): everyone in that unit's group the game can see
+  local PARTY_HOT = { [408120] = true, [1238214] = true, [1238215] = true, [409810] = true }
+  local function GroupOf(unit)
+    local list = {}
+    local function Add(u) if UnitExists(u) and (u == unit or ns.AuraVisible(u)) then list[#list + 1] = u end end
+    local r = tonumber(unit:match("^raid(%d+)$"))
+    if r then
+      local _, _, group = GetRaidRosterInfo(r)
+      for i = 1, GetNumGroupMembers() do
+        local _, _, g = GetRaidRosterInfo(i)
+        if g == group then Add("raid" .. i) end
+      end
+    else
+      Add("player")
+      for i = 1, 4 do Add("party" .. i) end
+    end
+    return list
+  end
+  ns.auras = ns.auras or {}
+  ns.auras.GroupOf = GroupOf
   local function UnitByName(name)
     if not name or name == "" or not Plain(name) then return end
     name = name:gsub("%-.*", "")
@@ -459,19 +479,28 @@ do
         return
       end
       local castGUID, spellID = a, b -- (unit, castGUID, spellID)
-      if not (spellID and Plain(spellID) and HOT_SET[spellID]) then return end
+      if not (spellID and Plain(spellID)) then return end
+      if not HOT_SET[spellID] and inHots(getName(spellID)) then -- a rank our list doesn't have: learn it
+        HOT_SET[spellID] = true
+        S.hotsLearned = (S.hotsLearned or 0) + 1 -- the icon containers hold a copy of the list: build them again
+        if InCombatLockdown() then S.rebuildLater = true elseif ns.Rebuild then ns.Rebuild() end
+      end
+      if not HOT_SET[spellID] then return end
       local sent = castGUID and Plain(castGUID) and sentTo[castGUID]
       if castGUID and Plain(castGUID) then sentTo[castGUID] = nil end
       local unit = UnitByName(sent)
       if not unit then -- no name: your friendly target, else yourself (self-cast)
-        unit = (UnitExists("target") and not UnitCanAttack("player", "target")) and Canon("target") or Canon("player")
+        if UnitExists("target") and not UnitCanAttack("player", "target") then unit = Canon("target")
+        else unit = Canon("player") end
       end
       local total, dur = Amount(spellID)
       local nm = getName(spellID) or tostring(spellID)
       if not unit then last = nm .. ": couldn't tell who it landed on (sent to " .. tostring(sent) .. ")"; return end
       if not total then last = nm .. ": no 'N over M sec' in its tooltip"; return end
-      mine[unit] = mine[unit] or {}
-      mine[unit][nm] = { total = total, dur = dur, exp = GetTime() + dur }
+      for _, u in ipairs(PARTY_HOT[spellID] and GroupOf(unit) or { unit }) do
+        mine[u] = mine[u] or {}
+        mine[u][nm] = { total = total, dur = dur, exp = GetTime() + dur }
+      end
       last = nm .. " on " .. unit .. ": " .. total .. " over " .. dur .. " sec"
     end)
     if not ok then last = "error: " .. tostring(e) end

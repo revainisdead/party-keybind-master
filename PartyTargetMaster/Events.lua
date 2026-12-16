@@ -172,6 +172,7 @@ events:SetScript("OnEvent", function(_, event)
   end
   if event == "PLAYER_REGEN_ENABLED" then
     S.inCombat = false
+    if S.rebuildLater then S.rebuildLater = nil; ns.Rebuild() end -- a HoT rank learned during the fight
     if S.followLater then ns.frames.FollowTarget() end -- your target moved to another group during the fight
   end
   if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
