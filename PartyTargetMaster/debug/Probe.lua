@@ -794,7 +794,7 @@ do
       print("  /ptm probe health [unit]  - can a low-health color work in combat")
       print("  /ptm probe icons  - which addon draws an icon (run it while the icon shows)")
       print("  /ptm probe all  - every check in one copy window (for bug reports)")
-      print("  (or use the Probe button in the /ptm window)")
+      print("  (or use the Debug menu in the /ptm window)")
       return
     end
     if not PTM_DB then return end

@@ -7,7 +7,7 @@ local _, ns = ...
 local Register = ns.styles.Register
 
 -- Three small triangles, fading in toward the row: ">>>"
-Register({ key = "chevrons", name = "Chevrons", desc = "Three triangles, brightest next to the row, nudging in.",
+Register({ key = "chevrons", name = "Chevrons", desc = "Three triangles, brightest next to the row.",
   place = "left",
   build = function(d)
     local h = d.H
@@ -33,7 +33,7 @@ Register({ key = "triangle", name = "Triangle", desc = "A solid arrowhead, no sh
   end })
 
 -- Round dot (the game's round mask over a plain square)
-Register({ key = "dot", name = "Dot", desc = "A round dot left of the row, breathing slowly.",
+Register({ key = "dot", name = "Dot", desc = "A round dot next to the row.",
   place = "left",
   build = function(d)
     local s = math.max(6, math.floor(d.H * 0.6 + 0.5))

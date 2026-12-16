@@ -94,6 +94,16 @@ function ns.HideBlizzard()
   HideParty()
   if mode == "both" then HideRaid() end
 end
+-- Edit Mode closed: everything we hid this session hides again, whatever BLIZZARD FRAMES says now (those frames
+-- no longer work until a /reload), then whatever it asks for now (it may have changed while Edit Mode was open)
+local pendingEdit = false
+local function AfterEditMode()
+  if InCombatLockdown() then pendingEdit = true; return end
+  pendingEdit = false
+  if next(done) then HideParty() end
+  if raidHooked then HideRaid() end
+  ns.HideBlizzard()
+end
 -- Edit Mode opened: give back what we hid (nothing when nothing was hidden)
 local function ShowForEditMode()
   if InCombatLockdown() then return end
@@ -108,16 +118,14 @@ end
 if EventRegistry and EventRegistry.RegisterCallback then
   local owner = {}
   pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Enter", ShowForEditMode, owner)
-  pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Exit", function()
-    if next(done) or raidHooked then ns.HideBlizzard() end
-  end, owner)
+  pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Exit", AfterEditMode, owner)
 end
 
 events:SetScript("OnEvent", function(_, event)
   PTM_DB = PTM_DB or {}
   PTM_DB.up = PTM_DB.up or DEFAULTS.up
   PTM_DB.down = PTM_DB.down or DEFAULTS.down
-  PTM_DB.scale = PTM_DB.scale or DEFAULTS.scale
+  PTM_DB.scale = ns.core.Scale()
   PTM_DB.show = ns.ShowMode()
   PTM_DB.raidPos = nil -- the raid frames now share the box's spot (PTM_DB.pos)
   PTM_DB.raidPerRow, PTM_DB.raidLayout = ns.RaidPerRow(), nil -- groups per row replaced vertical/horizontal
@@ -156,6 +164,9 @@ events:SetScript("OnEvent", function(_, event)
   PTM_DB.dispel = PTM_DB.dispelByClass[class] -- the same table: edits save under this class
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_LOGIN" then
+    pcall(events.RegisterEvent, events, "UI_SCALE_CHANGED") -- how many groups fit side by side may change
+    pcall(events.RegisterEvent, events, "DISPLAY_SIZE_CHANGED")
+    S.prepareLater = InCombatLockdown() -- a /reload mid-fight: both wait for the fight to end
     ns.frames.PrepareRoster() -- the hidden roster cells (mid-fight roster changes; see frames/Secure.lua)
     ns.PrepareRaid() -- create the raid cells first, so the aura containers get built for them
     ns.Rebuild()
@@ -172,10 +183,15 @@ events:SetScript("OnEvent", function(_, event)
   end
   if event == "PLAYER_REGEN_ENABLED" then
     S.inCombat = false
+    if S.prepareLater then
+      S.prepareLater = nil
+      ns.frames.PrepareRoster(); ns.PrepareRaid(); ns.Rebuild()
+    end
     if S.rebuildLater then S.rebuildLater = nil; ns.Rebuild() end -- a HoT rank learned during the fight
     if S.followLater then ns.frames.FollowTarget() end -- your target moved to another group during the fight
   end
   if event == "PLAYER_LOGIN" or (event == "PLAYER_REGEN_ENABLED" and pendingHide) then ns.HideBlizzard() end
+  if event == "PLAYER_REGEN_ENABLED" and pendingEdit then AfterEditMode() end
   ApplyLayout()
   Refresh()
   -- TEST was on when the fight started: draw right now, while the frames can still be shown (a frame
@@ -226,13 +242,16 @@ mmRing:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 mmRing:SetSize(53, 53)
 mmRing:SetPoint("TOPLEFT")
 icon:SetScript("OnClick", function(_, button)
-  if button == "RightButton" then SetUnlocked(not S.unlocked) else SlashCmdList.PTM() end
+  if button == "RightButton" then
+    if not ns.ShowRows() then return print("PTM: nothing to move in GRID2 mode (Grid2 moves its own frames).") end
+    SetUnlocked(not S.unlocked)
+  else SlashCmdList.PTM() end
 end)
 icon:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_LEFT")
   GameTooltip:SetText("Party Target Master")
   GameTooltip:AddLine("Left-click: settings", 1, 1, 1)
-  GameTooltip:AddLine("Right-click: unlock / lock box", 1, 1, 1)
+  GameTooltip:AddLine("Right-click: unlock / lock the frames", 1, 1, 1)
   GameTooltip:AddLine("Drag: move around the map", 0.7, 0.7, 0.7)
   GameTooltip:Show()
 end)

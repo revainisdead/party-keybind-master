@@ -260,6 +260,12 @@ local function Update()
     b.edge:SetShown(on)
     b.bg:SetColorTexture(on and 0.2 or 0.12, on and 0.22 or 0.12, on and 0.2 or 0.12, 1)
   end
+  -- pointer on the party shows in RAID mode only: in BOX / BOTH the style list grays out and says so
+  local used = not party or ns.RaidOn()
+  if not used then list:Hide() end
+  pick:SetEnabled(used)
+  pick:SetAlpha(used and 1 or 0.45)
+  if not used then desc:SetText("The pointer on your party shows in RAID mode only. Pick MEMBER above to use it here.") end
   UpdateHeals()
   DrawPreview()
 end
@@ -294,7 +300,7 @@ local function Build()
 end
 pick:SetScript("OnClick", function() list:SetShown(not list:IsShown()) end)
 win:SetScript("OnShow", function() Build(); Update() end)
-win:SetScript("OnHide", function() list:Hide() end)
+win:SetScript("OnHide", function() list:Hide(); ns.PickColor() end) -- the color picker never outlives its window
 
 -- Opened from the DESIGNER section in the settings window; the tile there lights while this is open
 win:HookScript("OnShow", function() if ns.UpdateUI then ns.UpdateUI() end end)

@@ -22,7 +22,8 @@ actually use. That is bad design and **PTM never does it.**
    GRID2 mode (nothing of ours to style); POINTER STYLE shows in GRID2 / BOTH / RAID; GROUPS PER ROW only in
    RAID; the color key only appears when the frames have colors.
    That's for whole sections. A single setting inside a shown section is **grayed out and
-   unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed.
+   unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed;
+   its tooltip says why. In combat that goes for everything that moves or resizes the frames.
    Presets never add or remove sections: a section tied to a switch (DISPELS YOU CARE ABOUT and the
    Dispel dot) stays where it is and grays out, showing NONE, while the switch is off.
 6. **Presets drive the individual switches, visibly.** When a few related on/off choices are

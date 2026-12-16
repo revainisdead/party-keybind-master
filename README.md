@@ -6,7 +6,7 @@ Party Target Master turns any raid back into the 5-player party you already know
 with one key, target party 1 to 5 of that group with the same binds you use in dungeons, and see health,
 incoming heals, HoTs, dispels and range at a glance.
 
-![Raid frames with TEST RAID on](art/screenshots/raid-frames-test.png)
+![Raid frames with TEST RAID on: four groups, the pointer under the selected one](art/screenshots/raid-frames-test.png)
 
 A World of Warcraft addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested on
 Forever only; other WoW versions don't load it yet.
@@ -15,12 +15,15 @@ Forever only; other WoW versions don't load it yet.
 
 - **Group keys** step through raid groups 1-8 (forward and back). The group you're on shows in a small
   box, or in the addon's own raid frames, or as a marker on Grid2. If you targeted party 2 with the
-  target macros, switching groups targets party 2 of the new group.
+  target macros, switching groups targets party 2 of the new group (a smaller group: its last member).
 - **Target macros** `/click PTM1` .. `/click PTM5` always target members 1-5 of the group you're on, so
-  party-style binds work in any raid. `/click PTM6` .. `PTM10` target their pets.
+  party-style binds work in any raid. Members count in the raid's own order, top to bottom as the frames show them.
+  `/click PTM6` .. `PTM10` target their pets (turn on Pets in `/ptm` first; it's off by default).
 - Or skip the keys: the rows are real unit buttons, so clicking, `@mouseover` macros and Clique work on them.
-- **The group follows your target:** click someone in another group (in combat too) and that group becomes
-  the one you're on; target them another way (a macro, focus) and it follows out of combat.
+- **The group follows your target:** click someone in another group in the addon's raid frames (in combat too) and
+  that group becomes the one you're on. Target them another way (a macro, focus) and it follows out of combat. In
+  combat it follows in raids of two groups; with three or more, back to your own group right away and to the
+  others when the fight ends.
 - The group keys have an on/off light in `/ptm` (off: your own binds on those keys work again).
 
 Ideas for binds: your 1-5 keys for members 1-5, or Alt-1 to Alt-5 (or F1-F5) if 1-5 are taken.
@@ -29,7 +32,7 @@ Ideas for binds: your 1-5 keys for members 1-5, or Alt-1 to Alt-5 (or F1-F5) if 
 
 Health, heal forecast (heals being cast, then your HoTs), HoT icons (big defensives and tank cooldowns first,
 gold-framed), a dispel box for the kinds you can cure, crowd control, threat, healer mana, a low-health glow, and
-out-of-range rows (gray and faded past 40 yards). Pick a preset
+out-of-range or offline rows (gray and faded). Pick a preset
 (Clean / Tank / Healer / Full) or the exact parts you want.
 
 ## Settings

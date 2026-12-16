@@ -31,9 +31,11 @@ local function ThreatColor(unit)
   if mob and UnitDetailedThreatSituation then
     local ok, tanking, _, pct = pcall(UnitDetailedThreatSituation, unit, mob)
     if ok then
-      if tanking ~= nil and Plain(tanking) and tanking then return THREAT.red end
-      if pct ~= nil and Plain(pct) then return ThreatPctColor(pct) end
-      if pct ~= nil and C_CurveUtil then
+      -- Plain first: a hidden value must not even be compared with nil
+      if Plain(tanking) and tanking then return THREAT.red end
+      if Plain(pct) then
+        if pct ~= nil then return ThreatPctColor(pct) end
+      elseif C_CurveUtil then
         local okc, r, g, b = pcall(function()
           if not threatCurve then
             threatCurve = C_CurveUtil.CreateColorCurve()
@@ -50,7 +52,7 @@ local function ThreatColor(unit)
   end
   -- no mob to measure: the game's overall status (1 = above the tank, 2-3 = tanking)
   local st = UnitThreatSituation and UnitThreatSituation(unit)
-  if st == nil or not Plain(st) then return nil end
+  if not Plain(st) or st == nil then return nil end
   if st >= 2 then return THREAT.red elseif st == 1 then return THREAT.orange end
   return nil
 end

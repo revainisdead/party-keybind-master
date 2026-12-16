@@ -44,7 +44,7 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 ## Step 3 — Repo changes *(me)*
 
 1. **Layout**: no restructure. `.pkgmeta` uses `move-folders` to lift `PartyTargetMaster/` to the zip
-   root (the same setup Does It Die uses for its Forever releases). ✅
+   root. ✅
 2. **TOC**: add `## X-Curse-Project-ID: <id>`.
 3. **`.pkgmeta`**:
    ```yaml
@@ -93,8 +93,8 @@ Optional later: `WAGO_API_TOKEN` (Wago Addons), `WOWI_API_TOKEN` (WoWInterface).
 
 1. Run the workflow manually (dry run), download the zip, unzip into AddOns, `/reload`, check it
    loads and `## Version` shows the tag.
-2. **Game version check**: CurseForge maps `## Interface: 16001` to a game version. A Forever flavor exists:
-   Does It Die ships `Interface: 16001` with the same packager and lands under Forever 1.60.1. Still confirm on the first upload; if not, set it explicitly with the
+2. **Game version check**: CurseForge maps `## Interface: 16001` to a game version. A Forever flavor exists
+   (1.60.1). Still confirm on the first upload; if not, set it explicitly with the
    packager's `-g <version>` arg or select it in the project settings.
 3. Push a `v0.9.0-beta1` tag → confirm a beta file appears on CurseForge and a GitHub Release.
 

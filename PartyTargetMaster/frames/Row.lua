@@ -226,7 +226,7 @@ function Row.New(slot)
   ring:SetFrameLevel(slot:GetFrameLevel() + 8)
   row.ring = ring
   -- Low health glow. Health is hidden from addons, so no "if hp < 25%" in Lua. Instead the game draws
-  -- the answer (the Does It Die trick): an invisible bar LOW_STRETCH times the health bar's width,
+  -- the answer: an invisible bar LOW_STRETCH times the health bar's width,
   -- right end on the health bar's right end, max = health (hidden), value = 25% of max health.
   -- Its fill only reaches the visible window (the health bar, clipped) when 25% >= health; the glow
   -- rides on the fill's end, so it slides in under 25% and sits off-window (clipped away) above.
@@ -310,7 +310,8 @@ function ns.frames.InRange(unit)
   if not unit then return true end
   local ok, me = pcall(UnitIsUnit, unit, "player")
   if ok and Plain(me) and me then return true end
-  if UnitInRange then
+  -- on your own the game says your pet is out of range (it only answers for group members): skip that check
+  if UnitInRange and not (unit == "pet" and not IsInGroup()) then
     local ok2, r, checked = pcall(UnitInRange, unit)
     if ok2 then
       if not Plain(r) then return r end -- hidden: the game draws the answer
@@ -328,6 +329,7 @@ local RANGE_FADE = 0.45 -- out of range: the row's parts at 45%
 function Row:UpdateRange()
   local v = true
   if self.fakeFar ~= nil then v = not self.fakeFar
+  elseif self.offline then v = false -- offline looks like out of range, with "offline" where the health number goes
   elseif self.curUnit and self.bar:IsShown() then v = ns.frames.InRange(self.curUnit) end
   local c = ns.COLOR_SLOTS.range
   -- nothing changed since last time (the usual case, 5 times a second): no work
@@ -386,7 +388,7 @@ function Row:PlaceIcons()
     if self.iconClip then
       self.iconClip:ClearAllPoints()
       self.iconClip:SetPoint("BOTTOMLEFT", self.bar, "BOTTOMLEFT", 1, 3)
-      self.iconClip:SetWidth(fit * ICON_STEP)
+      self.iconClip:SetWidth(math.min(fit, HotsMax()) * ICON_STEP) -- never more than Max HoTs
     end
     for k, t in ipairs(self.hots) do
       t:ClearAllPoints()
@@ -646,6 +648,11 @@ function Row:UpdatePower()
   self.mana:SetShown(ok)
 end
 
+-- who a unit is right now, or nil when the game hides it
+local function PlainGUID(unit)
+  local ok, g = pcall(UnitGUID, unit)
+  return ok and Plain(g) and g or nil
+end
 function Row:Bind()
   if not self or not S.USE_CONTAINERS then return end
   local unit = self.slot:GetAttribute("unit")
@@ -655,7 +662,7 @@ function Row:Bind()
   -- So a container only follows its unit while UnitIsVisible says yes; otherwise it's off and at "none".
   -- Row:CheckVis (each timer tick) re-binds when that changes. Same order as Grid2.
   local vis = unit ~= "none" and AuraVisible(unit)
-  self.auraUnit, self.auraVis = unit, vis
+  self.auraUnit, self.auraVis, self.auraGUID = unit, vis, unit ~= "none" and PlainGUID(unit) or nil
   for _, k in ipairs({ "iconC", "dotC", "ccC" }) do -- keys, not a list of frames: a nil must not end the loop
     local c = self[k]
     if c then
@@ -731,6 +738,13 @@ function Row:UpdateForecast()
   self.hotShade:SetShown(hotTo ~= nil)
 end
 
+-- A member who is offline (pets and TEST samples never are; a hidden answer counts as online)
+local function Offline(unit, fake, isPet)
+  if fake or isPet or not unit then return false end
+  local ok, on = pcall(UnitIsConnected, unit)
+  return ok and Plain(on) and on == false
+end
+ns.frames.Offline = Offline
 -- Draw one self (box self, raid cell or TEST preview cell). unit: a real unit or nil.
 -- fake: a TEST entry {name, CLASS, hp%, icons, dispel, threat%} or nil. seed varies test timers.
 function Row:Draw(unit, fake, pickSel, seed)
@@ -787,7 +801,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)
-  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.fakeHot, self.fakeFar = nil, nil, nil end
+  if not shown then self.hpText:Hide(); for _, t in ipairs(self.dispelBox) do t:Hide() end; for _, t in ipairs(self.threatBox) do t:Hide() end; self.low:Hide(); self.forecast:Hide(); self.hotFc:Hide(); self.hotShade:Hide(); self.castShade:Hide(); self.curUnit, self.curGUID, self.fakeHot, self.fakeFar, self.offline = nil, nil, nil, nil, nil end
   self.threat:SetShown(shown and thr)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   -- Lab: target member = BOX puts the gold edge box here instead (the Designer preview always shows the pointer)
@@ -806,9 +820,9 @@ function Row:Draw(unit, fake, pickSel, seed)
     end
     self.forecast:SetShown(fcOn)
     self.curUnit, self.curMax = (not fake) and unit or nil, max
-    local gok, guid = false, nil -- for redrawing just this member when only they change (Main.lua)
-    if not fake and unit then gok, guid = pcall(UnitGUID, unit) end
-    self.curGUID = gok and Plain(guid) and guid or nil
+    self.curGUID = not fake and unit and PlainGUID(unit) or nil -- to redraw just this member (Main.lua)
+    -- someone else took this spot under the same unit id (a leaver mid-fight): show their auras, not the old ones
+    if self.curGUID and self.auraUnit == unit and self.auraGUID ~= self.curGUID then self:Bind() end
     self:UpdateForecast()
     self:UpdatePower()
     -- inner boxes: dispel (drawn here in TEST / without containers) and threat
@@ -844,10 +858,12 @@ function Row:Draw(unit, fake, pickSel, seed)
         self.hpText:SetText(AbbreviateNumbers(hp))
       end
     end)
+    self.offline = Offline(unit, fake, self.isPet)
+    if self.offline then self.hpText:SetText(GridMode() and "off" or "offline"); hpOn = true end
     self.hpText:SetShown(hpOn and true or false)
     local dead = not fake and UnitIsDeadOrGhost(unit)
     if not Plain(dead) then dead = false end
-    local lowOn = LowHpOn() and not dead and pcall(function()
+    local lowOn = LowHpOn() and not dead and not self.offline and pcall(function()
       self.low:SetMinMaxValues(0, hp) -- hp may be hidden: the bar takes it, Lua never compares it
       self.low:SetValue(max * LOW_PCT)
     end)

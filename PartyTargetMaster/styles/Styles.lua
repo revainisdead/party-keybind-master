@@ -89,15 +89,16 @@ function styles.Shape(ring, st, H, color, side, target)
   local S = SIDES[around and "left" or side] or SIDES.left
   ring.glow:SetFrameLevel(ring:GetFrameLevel() + 1)
   ring.body:SetFrameLevel(ring:GetFrameLevel() + 2)
-  local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. (target:GetWidth() or 0) .. (target:GetHeight() or 0) .. tostring(side)
+  -- span: how long the target is across the marker's size (a row's height beside it; a group's width under or
+  -- over it), for styles that run the full length (Bracket). Only that length counts: the other one changing
+  -- (a group gaining a pet) must not build new textures, the game never frees the old ones.
+  local span = math.floor(((S.swap and target:GetWidth() or target:GetHeight()) or H) + 0.5)
+  local sig = st.key .. H .. color[1] .. color[2] .. color[3] .. span .. tostring(side)
   if ring.sig ~= sig then
     ring.sig = sig
     for _, t in ipairs(ring.pool) do t:Hide() end
     ring.pool = {} -- fresh textures (gradients and masks don't reset cleanly); only on a style/size change
-    -- d.span: how long the target is across the marker's size (a row's height beside it; a group's width
-    -- under or over it), for styles that run the full length (Bracket)
-    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 },
-      span = math.floor(((S.swap and target:GetWidth() or target:GetHeight()) or H) + 0.5) }
+    local d = { H = H, color = color, DARK = { 0, 0, 0, 0.9 }, span = span }
     local function New(layer)
       local t = (d.glowing and ring.glow or ring.body):CreateTexture(nil, layer or "OVERLAY")
       t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)

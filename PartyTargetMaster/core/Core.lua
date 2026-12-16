@@ -54,6 +54,8 @@ end
 ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num, Flag = Flag }
 -- SWITCH GROUP KEYS on (the keys switch groups) or off (they do nothing for PTM: your own binds work again)
 function ns.core.KeysOn() return Flag("keysOn") end
+-- The frames' scale (SIZE); a broken saved value can't make them vanish
+function ns.core.Scale() return math.max(0.5, math.min(3, Num("scale"))) end
 -- Dev build: `make dev` (scripts/deploy-local.sh) stamps this; a release zip keeps the placeholder
 local BUILD = "@dev-build@"
 function ns.core.IsDev() return not BUILD:find("^@") end

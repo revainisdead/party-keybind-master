@@ -180,6 +180,15 @@ do
   local gPointer = ns.styles.NewMarker(raid)
   gPointer:SetFrameLevel(raid:GetFrameLevel() + 20)
 
+  -- GROUPS PER ROW, at most what fits on the screen at this size (the rest wraps to the next row)
+  function ns.frames.FitPerRow(per, cellW, scale, screenW)
+    if not screenW or screenW <= 0 then return per end -- not known yet
+    local fit = math.floor((screenW / scale - 8 + RAID_GAP_X) / (cellW + RAID_GAP_X))
+    return math.max(1, math.min(per, fit))
+  end
+  local fitPer -- set by LayoutRaid, out of combat only: the groups never move mid-fight
+  local function PerRow() return fitPer or RaidPerRow() end
+  ns.frames.PerRow = PerRow
   -- Where a group's cell goes (raid-local offsets); same grid for real and TEST cells
   local function CellPos(g, i)
     local cw, ch = CellW(), CellH()
@@ -187,7 +196,7 @@ do
     -- Groups in normal order (1, 2, 3... left to right, GROUPS PER ROW per row, then the next row),
     -- pushed against the right edge: the frame's top-right corner holds the last group in use.
     -- A new group takes that spot and the others shift one to the left (1 per row = stacked).
-    local per, n = RaidPerRow(), math.max(1, S.raidN or 8)
+    local per, n = PerRow(), math.max(1, S.raidN or 8)
     local step = cw + RAID_GAP_X
     if g > n then return 4 + (per - 1 + g - n) * step, my end -- not in use (only seen mid-fight, fixed after)
     local row = math.floor((g - 1) / per)
@@ -231,6 +240,9 @@ do
 
   function ns.LayoutRaid()
     local cw = CellW()
+    if not InCombatLockdown() then
+      fitPer = ns.frames.FitPerRow(RaidPerRow(), cw, ns.core.Scale(), UIParent:GetWidth())
+    end
     for _, row in ipairs(previewCells) do
       local x, y
       if row.isPet then x, y = PetPos(row.group, row.index) else x, y = CellPos(row.group, row.index) end
@@ -239,7 +251,7 @@ do
     end
     if InCombatLockdown() then return end
     ns.EnsurePos(raid, "pos") -- before the scale/size change (one spot for box and raid frames)
-    raid:SetScale(PTM_DB and PTM_DB.scale or ns.core.DEFAULTS.scale)
+    raid:SetScale(ns.core.Scale())
     for g, h in ipairs(headers) do
       h:SetAttribute("cellW", cw)
       h:SetAttribute("cellH", CellH())
@@ -259,7 +271,7 @@ do
       h:SetPoint("TOPLEFT", raid, "TOPLEFT", x, y)
     end
     local stackH = 5 * (CellH() + 1) + PetRoom()
-    local per = RaidPerRow()
+    local per = PerRow()
     local rows = math.ceil(8 / per)
     raid:SetSize(per * cw + (per - 1) * RAID_GAP_X + 8, rows * stackH + (rows - 1) * RAID_GAP + 8)
     FitBg(S.raidN or 8) -- clamp margins for the new size first...

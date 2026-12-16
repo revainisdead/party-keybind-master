@@ -29,6 +29,7 @@ local COLORS = {
   blizz   = { 0.55, 0.75, 1.00 }, -- light blue: the game's own frames
   designer = { 1.00, 0.55, 0.85 }, -- pink-violet: looks
 }
+ns.settings = ns.settings or {}
 local UI_W = 300
 local ui = CreateFrame("Frame", "PTMWindow", UIParent, "BasicFrameTemplateWithInset")
 ui:SetSize(UI_W * 2 - 12, 400) -- two columns, each UI_W wide (sections keep their size)
@@ -176,6 +177,7 @@ local ART = {
 local function Tile(parent, w, h, label, art, tip)
   local t = CreateFrame("Button", nil, parent)
   t:SetSize(w, h)
+  t:SetMotionScriptsWhileDisabled(true) -- grayed out: the tooltip still explains it
   t.bg = t:CreateTexture(nil, "BACKGROUND")
   t.bg:SetAllPoints()
   t.edges = {}
@@ -206,6 +208,7 @@ local function Tile(parent, w, h, label, art, tip)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(self.label:GetText())
     GameTooltip:AddLine(text, 1, 1, 1, true)
+    if self.why then GameTooltip:AddLine(self.why, 1, 0.67, 0.2, true) end -- why it's grayed out
     GameTooltip:Show()
   end)
   t:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -219,6 +222,13 @@ local function Paint(t, c, on)
   local v = on and 1 or 0.6
   t.label:SetTextColor(v, v, v)
 end
+-- A setting that doesn't apply right now: stays in place, grayed out and unclickable; its tooltip says why
+local function SetOn(t, on, why)
+  t.why = not on and why or nil
+  t:SetEnabled(on and true or false)
+  t:SetAlpha(on and 1 or 0.45)
+end
+local NOT_IN_COMBAT = "Not in combat: the game locks the frames until it ends."
 
 -- Sections stack top to bottom (in ORDER, like settings together); ones that don't apply right now
 -- are hidden.
@@ -335,7 +345,7 @@ end)
 
 local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
 Choices(show, {
-  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets a gold box or arrow." },
+  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets the pointer or a gold box (TARGET ARROW)." },
   { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
   { value = "pointer", label = "GRID2", tip = "No extra window. A gold marker shows the selected group right on your Grid2 raid frames." },
   { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
@@ -370,9 +380,9 @@ local SWITCHES = {
   { key = "roles", label = "Tank shield", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
   { key = "cc", label = "Crowd control", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
   { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
-  { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "Green after the health: your HoTs + heals being cast. Reaches the end = they're safe." },
+  { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "After the health: heals being cast, then your HoTs still to tick. Reaches the end = they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons after the name. Whose and how many: OPTIONS below." },
-  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone." },
+  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone. Needs HoTs on." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow just above and below the bar of anyone under 25% health." },
   { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
@@ -445,7 +455,7 @@ do
   end
   local cap = raidSec:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   cap:SetPoint("TOPLEFT", 0, -55)
-  cap:SetText("1 = stacked, 8 = one long row. Last group top-right.")
+  cap:SetText("1 = stacked, 8 = one long row. Too many to fit? They wrap.")
 end
 
 local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
@@ -496,7 +506,7 @@ do
     t:SetScript("OnClick", function() PTM_DB.look = LOOK[c]; ns.Changed() end)
     targetSec.look[#targetSec.look + 1] = t
   end
-  Look("POINTER", "The group you're on gets the Arrow Designer's pointer, under it pointing up (RAID mode). Your target then gets the gold box.", 1, 1)
+  Look("POINTER", "The group you're on gets the Arrow Designer's pointer, above or below it (Side). RAID mode only. Your target then gets the gold box.", 1, 1)
   Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
   Look("BOX", "Your target gets a gold box on its row's edge. The group gets the pointer.", 2, 1)
   Look("POINTER", "Your target gets the Arrow Designer's pointer beside its row. The group gets the gold box.", 2, 2)
@@ -612,7 +622,7 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
   lines[#lines + 1] = "Your 1-5 keys if they're free; Alt-1 to Alt-5 if your spells sit on 1-5."
   lines[#lines + 1] = "Use these, not the game's \"target party member\" keys: those only know your own party."
   lines[#lines + 1] = " "
-  lines[#lines + 1] = { head = "Pets (shown under the group)" }
+  lines[#lines + 1] = { head = "Pets (turn on Pets in PRESETS first)" }
   lines[#lines + 1] = { "e.g. Shift-1 .. Shift-5", "/click PTM6 .. PTM10     pet 1 .. 5" }
   lines[#lines + 1] = "Pets are counted top to bottom as they show under the group: PTM6 is the first pet shown."
   lines[#lines + 1] = " "
@@ -627,6 +637,7 @@ local KEYS_SW = 14
 local keysSw = CreateFrame("Button", nil, keys)
 keysSw:SetSize(KEYS_SW, 26)
 keysSw:SetPoint("TOPLEFT", 0, -36)
+keysSw:SetMotionScriptsWhileDisabled(true)
 do
   local swBg = keysSw:CreateTexture(nil, "BACKGROUND")
   swBg:SetAllPoints()
@@ -652,6 +663,7 @@ do
   keysSw:SetScript("OnLeave", function() GameTooltip:Hide() end)
   keysSw:SetScript("OnClick", function(self)
     if InCombatLockdown() then return print("PTM: leave combat first.") end
+    if S.waiting then ns.StopWaiting() end -- was waiting for a new key: not any more
     PTM_DB.keysOn = not ns.core.KeysOn()
     ns.Changed()
     if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
@@ -687,19 +699,26 @@ local function FindMacro(i)
   end
 end
 local function HaveMacro(i) return FindMacro(i) ~= nil end
+-- Where to make `need` macros: account slots first, then this character's. Returns one entry per macro
+-- ("account" / "character"), or nil when there isn't room for all of them.
+function ns.settings.MacroSlots(need, account, character)
+  account, character = math.max(0, account), math.max(0, character)
+  if need > account + character then return nil end
+  local t = {}
+  for i = 1, need do t[i] = i <= account and "account" or "character" end
+  return t
+end
 local function CreateTargetMacros()
   if InCombatLockdown() then return print("PTM: leave combat first.") end
   local need = 0
   for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
   if need == 0 then return end
   local account, character = GetNumMacros()
-  local perChar
-  if account + need <= (MAX_ACCOUNT_MACROS or 36) then perChar = nil
-  elseif character + need <= (MAX_CHARACTER_MACROS or 18) then perChar = 1
-  else return print("PTM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
+  local slots = ns.settings.MacroSlots(need, (MAX_ACCOUNT_MACROS or 36) - account, (MAX_CHARACTER_MACROS or 18) - character)
+  if not slots then return print("PTM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
   for i = 1, 5 do
     if not HaveMacro(i) then
-      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PTM" .. i, perChar)
+      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PTM" .. i, table.remove(slots, 1) == "character" and 1 or nil)
       if not ok then Report(e) end
     end
   end
@@ -740,7 +759,7 @@ local p1 = Para(setup, "PTM1 to PTM5 are hidden buttons. |cffffd100/click PTM1|r
   .. "so the same five keys reach everyone in the raid, like party frames.", nil, 32)
 local s1 = Para(p1, "|cffffd1001.|r Make the five macros (PTM 1 - PTM 5):", "GameFontNormal", 12)
 local makeBtn = Tile(setup, SETUP_W, 30, "CREATE ALL 5 MACROS", nil,
-  "Makes 5 macros, PTM 1 - PTM 5, each just /click PTM1 ... PTM5. Uses account macro slots, or character slots if those are full.")
+  "Makes 5 macros, PTM 1 - PTM 5, each just /click PTM1 ... PTM5. Uses account macro slots, then character slots when those are full.")
 makeBtn:SetPoint("TOPLEFT", s1, "BOTTOMLEFT", 0, -6)
 makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
 local madeText = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -815,6 +834,7 @@ local function StepSlider(parent, y, name, n, tip)
   local TRACK = 118
   sl.track = CreateFrame("Button", nil, parent)
   sl.track:SetSize(TRACK, 22)
+  sl.track:SetMotionScriptsWhileDisabled(true)
   sl.track:SetPoint("LEFT", sl.minus, "RIGHT", 6, 0)
   local line = sl.track:CreateTexture(nil, "ARTWORK")
   line:SetPoint("LEFT", 5, 0)
@@ -840,6 +860,7 @@ local function StepSlider(parent, y, name, n, tip)
     return math.max(1, math.min(n, math.floor(x / ((TRACK - 10) / math.max(1, n - 1)) + 1.5)))
   end
   sl.track:SetScript("OnMouseDown", function(self)
+    if not self:IsEnabled() then return end
     local last
     self:SetScript("OnUpdate", function()
       local i = At()
@@ -852,6 +873,7 @@ local function StepSlider(parent, y, name, n, tip)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(name)
     GameTooltip:AddLine(tip, 1, 1, 1, true)
+    if self.why then GameTooltip:AddLine(self.why, 1, 0.67, 0.2, true) end
     GameTooltip:Show()
   end)
   sl.track:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -866,6 +888,10 @@ local function StepSlider(parent, y, name, n, tip)
     sl.value:SetText(text)
     Paint(sl.minus, c, false)
     Paint(sl.plus, c, false)
+  end
+  function sl.SetOn(on, why)
+    SetOn(sl.minus, on, why); SetOn(sl.plus, on, why); SetOn(sl.track, on, why)
+    if not on then sl.track:SetScript("OnUpdate", nil) end -- combat started mid-drag
   end
   return sl
 end
@@ -883,6 +909,11 @@ local COLUMNS = {
   { "intro", "keys", "show", "box", "raid", "designer", "target" },
   { "detail", "timing", "dispel", "pointer", "blizz" },
 }
+-- The window's scale: 1, or smaller when the screen is too short for it
+function ns.settings.FitScale(h, screenH)
+  if not screenH or screenH <= 0 or h <= 0 then return 1 end
+  return math.min(1, (screenH - 20) / h)
+end
 local function Layout()
   local byKey = {}
   for _, s in ipairs(sections) do byKey[s.key] = s end
@@ -929,7 +960,9 @@ local function Layout()
       end
     end
   end
-  ui:SetHeight(-lowest + 22) -- room under the taller column for the credit / version stamp line
+  local h = -lowest + 22 -- room under the taller column for the credit / version stamp line
+  ui:SetHeight(h)
+  ui:SetScale(ns.settings.FitScale(h, UIParent:GetHeight())) -- a small screen / big UI scale: shrink to fit
 end
 
 -- Color key, attached to the right; only shown when the box has colors to explain
@@ -1012,7 +1045,8 @@ do
   end
 end
 -- open the picker for a color slot next to a frame (click again: close)
-function ns.PickColor(slot, label, anchor)
+function ns.PickColor(slot, label, anchor) -- no slot: just close it
+  if not slot then return palette:Hide() end
   if palette:IsShown() and palette.slot == slot then return palette:Hide() end
   palette.slot = slot
   palette.title:SetText(label)
@@ -1070,6 +1104,8 @@ legend:SetHeight(-ly + 10) -- fits the key
 S.unlocked = false
 local SetUnlocked
 UpdateUI = function()
+  local fight = S.inCombat or InCombatLockdown() -- the game locks our frames (secure targeting) until it ends
+  local hintFight = fight and "|cff888888not in combat|r" or nil
   Paint(designerBtn, COLORS.designer, ns.styles.window and ns.styles.window:IsShown())
   designerBtn.sub:SetText("Target marker: " .. ((ns.styles.Current() or {}).name or "Arrow"))
   if not PTM_DB then return end
@@ -1084,8 +1120,7 @@ UpdateUI = function()
     local used = PointerStyle() ~= "off" or not ns.Redesign()
     for _, t in ipairs(pointer.tiles) do
       Paint(t, pointer.color, used and PTM_DB.pointerMark == t.value)
-      t:EnableMouse(used)
-      t:SetAlpha(used and 1 or 0.45)
+      SetOn(t, used, "The group gets the pointer now (TARGET ARROW), so there's no box or arrow to pick.")
     end
   end
   do -- TARGET ARROW: the lit column, and Side grayed while the member gets the box
@@ -1100,34 +1135,31 @@ UpdateUI = function()
     for i, t in ipairs(targetSec.side) do
       t.label:SetText(words[i])
       t.tipText = tips[i]
-      Paint(t, COLORS.target, i == lit)
+      local shows = not party or RaidOn() -- the pointer on the party is drawn by the raid frames only
+      Paint(t, COLORS.target, shows and i == lit)
+      SetOn(t, shows, "The pointer on your party shows in RAID mode only.")
     end
+    targetSec.hint:SetText(party and not RaidOn() and "|cff888888party pointer: RAID only|r" or "")
   end
   local needGrid = (PTM_DB.show == "pointer" or PTM_DB.show == "both") and not Grid2Frame -- only GRID2 modes use Grid2
-  show.hint:SetText(needGrid and "|cffff5555Grid2 not found|r" or "")
   local kOn = ns.core.KeysOn()
-  local locked = S.inCombat or InCombatLockdown() -- the switch changes key bindings: out of combat only
-  keysSw:SetEnabled(not locked)
-  keysSw:SetAlpha(locked and 0.45 or 1)
+  SetOn(keysSw, not fight) -- the switch changes key bindings: out of combat only
   keysSw.light:SetColorTexture(kOn and 0.2 or 0.12, kOn and 1 or 0.12, kOn and 0.2 or 0.12, 1)
   keysSw.edge:SetColorTexture(kOn and 0.2 or 0.35, kOn and 0.7 or 0.35, kOn and 0.2 or 0.35, 1)
   for which, cap in pairs(keycaps) do -- keys off: the keycaps stay, grayed and unclickable
     Paint(cap, COLORS.keys, kOn and S.waiting == which)
     cap.label:SetText(S.waiting == which and "press a key..." or PTM_DB[which])
-    cap:EnableMouse(kOn)
-    cap:SetAlpha(kOn and 1 or 0.45)
+    SetOn(cap, kOn and not fight, fight and NOT_IN_COMBAT or "The group keys are off (the switch on the left).")
   end
   -- Dispel dot off in PRESETS (TANK, CLEAN): the section stays, showing NONE, grayed and unclickable
   local dOn = DispelOn()
   for _, t in ipairs(dispelSec.presets) do
     Paint(t, COLORS.dispel, dOn and SameSet(PTM_DB.dispel, t.preset.set()) or (not dOn and not next(t.preset.set())))
-    t:EnableMouse(dOn)
-    t:SetAlpha(dOn and 1 or 0.45)
+    SetOn(t, dOn, "Dispel dot is off in PRESETS.")
   end
   for _, t in ipairs(dispelSec.kinds) do
     Paint(t, DISPEL[t.kind], dOn and PTM_DB.dispel[t.kind] == true)
-    t:EnableMouse(dOn)
-    t:SetAlpha(dOn and 1 or 0.45)
+    SetOn(t, dOn, "Dispel dot is off in PRESETS.")
   end
   dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r")
   -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
@@ -1139,17 +1171,33 @@ UpdateUI = function()
   local bMode = ns.BlizzHide()
   local back = (bMode == "keep" and hidN > 0) or (bMode == "party" and raidHid)
   blizzSec.hint:SetText(back and "|cffffaa33/reload to bring them back|r" or "")
-  -- in combat the game locks our frames (secure targeting): TEST and MOVE gray out until it ends
-  local fight = S.inCombat or InCombatLockdown()
+  -- GRID2 mode has no BLIZZARD FRAMES section: what was hidden earlier is said here
+  local lost = not ShowRows() and (hidN > 0 or raidHid)
+  show.hint:SetText(hintFight or (needGrid and "|cffff5555Grid2 not found|r")
+    or (lost and "|cffffaa33/reload for Blizzard's frames|r") or "")
+  -- in combat everything that moves or resizes the frames grays out; TEST and MOVE also in GRID2 mode (nothing of ours)
+  for _, t in ipairs(show.tiles) do SetOn(t, not fight, NOT_IN_COMBAT) end
+  for _, t in ipairs(raidSec.tiles) do SetOn(t, not fight, NOT_IN_COMBAT) end
+  local fits = ns.frames.PerRow()
+  raidSec.hint:SetText(hintFight or (fits < ns.RaidPerRow() and "|cffffaa33" .. fits .. " fit at this size|r") or "")
+  sizeSl.SetOn(not fight, NOT_IN_COMBAT)
+  widthSl.SetOn(not fight, NOT_IN_COMBAT)
+  boxSec.hint:SetText(hintFight or "")
+  local noRows = "GRID2 mode shows nothing of this addon's own but the marker."
   Paint(testBtn, COLORS.test, S.testing)
-  testBtn:SetEnabled(not fight)
-  testBtn:SetAlpha(fight and 0.45 or 1)
+  SetOn(testBtn, not fight and ShowRows(), fight and NOT_IN_COMBAT or noRows)
   local match = MatchingPreset()
-  for _, t in ipairs(detail.presets) do Paint(t, COLORS.detail, match == t.preset) end
-  detail.hint:SetText(match and "" or "|cffbbbbbbcustom|r")
+  for _, t in ipairs(detail.presets) do
+    Paint(t, COLORS.detail, match == t.preset)
+    SetOn(t, not fight, NOT_IN_COMBAT)
+  end
+  detail.hint:SetText(hintFight or (match and "" or "|cffbbbbbbcustom|r"))
   for _, t in ipairs(detail.switches) do
     local on, label = SwitchState(t.sw.key)
+    local applies = t.sw.key ~= "bigDef" or HotsMode() ~= "off" -- big defensives sit in the HoT icons
+    on = on and applies
     Paint(t, COLORS.detail, on)
+    SetOn(t, applies and not fight, fight and NOT_IN_COMBAT or "HoTs are off.")
     t.mark:SetAlpha(on and 1 or 0.3)
     if label then t.label:SetText(label) end
   end
@@ -1158,12 +1206,11 @@ UpdateUI = function()
   for _, t in ipairs(timing.switches) do
     local applies, label = SwitchState(t.sw.key)
     Paint(t, COLORS.timing, applies)
-    t:SetEnabled(applies) -- disabled buttons still get OnEnter, so the tooltip still explains it
-    t:SetAlpha(applies and 1 or 0.45)
+    SetOn(t, applies, "Its part is off in PRESETS.")
     t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
-  testBtn.sub:SetText(fight and "Not in combat." or (S.testing and "Sample groups loaded." or "Click to load sample raid groups."))
+  testBtn.sub:SetText(fight and "Not in combat." or not ShowRows() and "Not in GRID2 mode." or (S.testing and "Sample groups loaded." or "Click to load sample raid groups."))
   local have = true
   for i = 1, 5 do have = have and HaveMacro(i) end
   Paint(makeBtn, COLORS.intro, not have)
@@ -1173,12 +1220,11 @@ UpdateUI = function()
   for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
-  sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor((PTM_DB.scale or ns.core.DEFAULTS.scale) * 100 + 0.5) .. "%")
+  sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor(ns.core.Scale() * 100 + 0.5) .. "%")
   widthSl.Paint(ns.WidthIndex(), COLORS.box, ns.GridMode() and "GRID" or (Extra() == 0 and "normal" or ("+" .. Extra())))
   local canMove = ShowRows() and not fight
   Paint(moveBtn, COLORS.box, S.unlocked)
-  moveBtn:EnableMouse(canMove) -- nothing of ours on screen to move (GRID2 mode), or in combat: grayed out
-  moveBtn:SetAlpha(canMove and 1 or 0.4)
+  SetOn(moveBtn, canMove, fight and NOT_IN_COMBAT or noRows)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
   legend:SetShown(ShowRows() and AnyDetail())
   for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
@@ -1186,6 +1232,8 @@ UpdateUI = function()
   Layout()
 end
 local function ChangedInner()
+  if not ShowRows() then S.testing, S.picked, S.pickedG = false, nil, nil end -- GRID2 mode: nothing to test on
+  if S.unlocked then SetUnlocked(ShowRows()) end -- moving while the mode changed: the overlay goes with it
   ApplyLayout(); ns.Timed("rebuild icons", ns.Rebuild); Refresh(); UpdateUI(); ns.Show()
   if ns.HideBlizzard then ns.HideBlizzard() end
   local w = ns.styles.window -- the Arrow Designer's toggle and preview follow changes made here
@@ -1216,6 +1264,11 @@ ui:SetScript("OnKeyDown", function(_, key)
   if key == PTM_DB[other] then
     return print("PTM: " .. key .. " is already used.")
   end
+  -- the key already does something in the game: say so (it still switches groups; the switch off gives it back)
+  local old = GetBindingAction and GetBindingAction(key)
+  if type(old) == "string" and old ~= "" then
+    print("PTM: " .. key .. " was \"" .. ((GetBindingName and GetBindingName(old)) or old) .. "\". It switches groups now, while the group keys are on.")
+  end
   PTM_DB[S.waiting] = key
   StopWaiting()
   Refresh()
@@ -1225,7 +1278,7 @@ ui:EnableKeyboard(false)
 local SIZES = { 0.8, 1, 1.25, 1.5, 2 }
 function ns.SizeIndex()
   local idx = 2
-  for i, v in ipairs(SIZES) do if v == (PTM_DB.scale or ns.core.DEFAULTS.scale) then idx = i end end
+  for i, v in ipairs(SIZES) do if v == ns.core.Scale() then idx = i end end
   return idx
 end
 function ns.WidthIndex()
@@ -1298,7 +1351,7 @@ local handle = MakeHandle(box, bg, box)
 local raidHandle = MakeHandle(raid, ns.raidBg, raid) -- only the groups in use, not the empty slots
 
 function SetUnlocked(on)
-  if on and InCombatLockdown() then return end
+  if on and (InCombatLockdown() or not ShowRows()) then return end
   if not on then ns.BoxMove(false) end
   S.unlocked = on
   handle:SetShown(on and ShowBox())

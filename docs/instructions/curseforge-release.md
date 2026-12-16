@@ -12,7 +12,7 @@ git tag v1.0.0 && git push origin v1.0.0
 GitHub Action "Release"
   1. lints the addon (scripts/check.sh, same as make check)
   2. runs the unit tests (scripts/test.sh, same as make test)
-  3. BigWigsMods/packager builds PartyTargetMaster-v1.0.0.zip
+  3. BigWigsMods/packager builds PartyTargetMaster-v1.0.0-forever.zip
      (fills in @project-version@, uses CHANGELOG.md as the release notes)
   4. uploads the zip to CurseForge and creates a GitHub Release with it
 ```
@@ -37,8 +37,7 @@ Plain pushes to `main` never upload anything.
    - **Summary:** *"Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover. Healer frames included. WoW Forever."*
    - **Description:** paste `docs/curseforge-description.md`.
    - **Main category: Raid Frames.** Additional categories: **Unit Frames** and **Healer**.
-     CurseForge has no separate "party frames" category. Grid2 uses exactly these three
-     (Unit Frames, Raid Frames, Healer), so people looking for Grid-style frames find it there.
+     CurseForge has no separate "party frames" category.
    - **License:** MIT (matches the repo's `LICENSE` file).
    - **Logo / avatar:** any square image (`art/icon-400.png`).
 3. Save. New projects can wait for moderation before they're public. That's normal; uploads still work.
@@ -82,24 +81,28 @@ Or from the terminal: `gh workflow run release.yml` and then `gh run watch`.
 
 ## 5. Release
 
-1. In `CHANGELOG.md`, rename `## [Unreleased]` to the version, e.g. `## [1.0.0] - 2027-01-15`, and start a
-   new empty `## [Unreleased]` above it.
-2. Commit, then tag and push the tag:
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to the version, e.g. `## [1.0.0] - 2027-01-15`. Don't add a new
+   `## [Unreleased]` yet: the whole file becomes the release notes. Add it with the next change.
+2. Commit, then push `main` and the tag:
    ```bash
+   git push origin main
    git tag v1.0.0
    git push origin v1.0.0
    gh run watch          # follow the build
    ```
 3. The file appears on CurseForge (Files tab) and as a GitHub Release.
+4. The project page doesn't update itself: paste `docs/curseforge-description.md` into the description again if it
+   changed, and check the images load.
 
-**First time:** use a beta tag (`v0.9.0-beta1`) so a mistake doesn't go out as a full release.
+The first public beta (`v0.9.0-beta1`) is out. For a big change, a beta tag first (`v0.9.0-beta2`) keeps a mistake
+from going out as a full release.
 
 ## Game version (WoW Forever)
 
 The packager reads `## Interface: 16001` from the TOC and tags the upload for the matching CurseForge
 game version. **Confirmed by our own dry run (Dec 12 2026):** it reports `Build type: ... version-forever`,
-`Game version: 1.60.1`. CurseForge has a **Forever** flavor: Does It Die uploads the same way, with the same
-`Interface: 16001` and the same packager, and its files are listed under Forever (game version 1.60.1).
+`Game version: 1.60.1`. CurseForge has a **Forever** flavor: files with
+`Interface: 16001` are listed under it (game version 1.60.1).
 If an upload ever lands without a game version, set it on the file in the author portal, or ask me to pin
 it in the workflow.
 

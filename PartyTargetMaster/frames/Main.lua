@@ -31,7 +31,7 @@ local function ApplyLayout()
   end
   if not InCombatLockdown() then
     Do("box corner", ns.EnsurePos, box, "pos") -- before the scale/size change
-    Do("scale", box.SetScale, box, PTM_DB and PTM_DB.scale or ns.core.DEFAULTS.scale)
+    Do("scale", box.SetScale, box, ns.core.Scale())
     Do("box size", box.SetSize, box, cw + 4, 15 + 5 * ch + 3)
     Do("box spot", ns.PlacePos, box, PTM_DB and PTM_DB.pos) -- keeps its top-right corner across size changes
     for i, row in ipairs(rows) do
@@ -218,7 +218,7 @@ end
 -- next frame. Roster changes and anything unknown redraw everything, at most 5 times a second.
 local watch = CreateFrame("Frame")
 local PER_UNIT = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_AURA = true, UNIT_HEAL_PREDICTION = true,
-  UNIT_THREAT_SITUATION_UPDATE = true }
+  UNIT_THREAT_SITUATION_UPDATE = true, UNIT_CONNECTION = true }
 local pending, allRows = {}, false
 local function EachRow(f)
   for _, row in ipairs(rows) do f(row) end
@@ -236,7 +236,7 @@ local function DrawPending()
   wipe(pending)
   allRows = false
 end
-for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET", "UNIT_NAME_UPDATE" }) do
+for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "UNIT_PET", "UNIT_NAME_UPDATE", "UNIT_CONNECTION" }) do
   pcall(watch.RegisterEvent, watch, ev)
 end
 local acc, dirty = 0, true
@@ -250,7 +250,7 @@ watch:SetScript("OnEvent", function(_, ev, unit)
     if ok and g and Plain(g) then pending[g] = true; return end
   end
   -- a mob's threat list: every member's threat strip may change (threat is against your/their target)
-  if ev == "UNIT_THREAT_LIST_UPDATE" then allRows = true; return end
+  if ev == "UNIT_THREAT_LIST_UPDATE" then allRows = allRows or ns.ThreatOn(); return end
   dirty = true
 end)
 watch:SetScript("OnUpdate", function(_, elapsed)

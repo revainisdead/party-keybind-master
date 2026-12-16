@@ -250,3 +250,81 @@ H.test("FindMember: the group and party number of a unit, or nil", function()
   H.eq(g, 1); H.eq(i, 1)
   H.eq(ns.frames.FindMember(At, Is("raid30")), nil, "not in the raid (or not a member): nothing changes")
 end)
+
+H.group("layout: what fits")
+H.test("GROUPS PER ROW: at most what fits on the screen at this size", function()
+  local Fit = H.Load(nil).frames.FitPerRow
+  H.eq(Fit(8, 100, 1, 1000), 8, "room for all")
+  H.eq(Fit(8, 100, 2, 1000), 4, "twice the size: four")
+  H.eq(Fit(3, 100, 2, 1000), 3, "your own pick when it fits")
+  H.eq(Fit(8, 100, 2, 50), 1, "never less than one")
+  H.eq(Fit(8, 100, 1, 0), 8, "screen size unknown: no limit")
+end)
+H.test("on a narrow screen group 5 wraps to the next row", function()
+  local UI = H.Mock("UIParent")
+  rawset(UI, "GetWidth", function() return 500 end)
+  local ns = H.Load({ raidPerRow = 8, scale = 1 }, { UIParent = UI })
+  ns.S.raidN = 8
+  ns.LayoutRaid()
+  local per = ns.frames.PerRow()
+  H.ok(per < 8, "fewer per row")
+  local _, y1 = ns.RaidCellPos(1, 1)
+  local _, y2 = ns.RaidCellPos(per + 1, 1)
+  H.ok(y2 < y1, "the first group that doesn't fit is a row down")
+end)
+H.test("settings window: shrinks only when the screen is too short", function()
+  local Fit = H.Load(nil).settings.FitScale
+  H.eq(Fit(700, 1000), 1); H.eq(Fit(1000, 520), 0.5); H.eq(Fit(700, 0), 1)
+end)
+H.test("a broken saved size never hides the frames", function()
+  H.eq(H.Load({ scale = "x" }).core.Scale(), 1.5); H.eq(H.Load({ scale = 0 }).core.Scale(), 0.5)
+  H.eq(H.Load({ scale = 2 }).core.Scale(), 2)
+end)
+H.test("target macros: account slots first, then the character's, or no room", function()
+  local Slots = H.Load(nil).settings.MacroSlots
+  H.eq(table.concat(Slots(5, 10, 10), ","), "account,account,account,account,account")
+  H.eq(table.concat(Slots(5, 2, 10), ","), "account,account,character,character,character")
+  H.eq(table.concat(Slots(2, 0, 2), ","), "character,character")
+  H.eq(Slots(5, 2, 2), nil)
+end)
+
+H.group("layout: members")
+H.test("solo, your pet is not out of range", function()
+  local g = { UnitIsUnit = function() return false end, UnitInRange = function() return false, true end,
+    C_Spell = { IsSpellInRange = function() return nil end }, UnitIsVisible = function() return true end }
+  g.IsInGroup = function() return false end
+  H.eq(H.Load({}, g).frames.InRange("pet"), true)
+  g.IsInGroup = function() return true end
+  H.eq(H.Load({}, g).frames.InRange("pet"), false, "in a group the game's answer counts")
+end)
+H.test("offline members, not pets, samples or hidden answers", function()
+  local SECRET = {}
+  local on = { raid1 = true, raid2 = false, raid3 = SECRET }
+  local Off = H.Load({}, { UnitIsConnected = function(u) return on[u] end,
+    issecretvalue = function(v) return v == SECRET end }).frames.Offline
+  H.eq(Off("raid1"), false); H.eq(Off("raid2"), true); H.eq(Off("raid3"), false)
+  H.eq(Off("raid2", {}), false, "TEST sample"); H.eq(Off("raid2", nil, true), false, "pet"); H.eq(Off(nil), false)
+end)
+H.test("the pointer builds new pictures only when the length it follows changes", function()
+  local ns = H.Load(nil)
+  local ring = ns.styles.NewMarker(H.Mock("parent"))
+  local w, h = 100, 50
+  local t = H.Mock("group")
+  rawset(t, "GetWidth", function() return w end); rawset(t, "GetHeight", function() return h end)
+  local function Shape() ns.styles.Shape(ring, ns.styles.Current(), 20, { 0, 1, 0 }, "above", t); return ring.pool end
+  local first = Shape()
+  h = 80; H.eq(Shape(), first, "a pet joined: only the height changed")
+  w = 120; H.ok(Shape() ~= first, "width changed")
+end)
+
+H.group("auras: threat")
+H.test("a hidden threat answer is never compared", function()
+  local SECRET = {}
+  local pct, tank = 60, false
+  local ns = H.Load({}, { UnitExists = function() return true end, UnitCanAttack = function() return true end,
+    issecretvalue = function(v) return v == SECRET end, UnitThreatSituation = function() return nil end,
+    UnitDetailedThreatSituation = function() return tank, nil, pct end, C_CurveUtil = false })
+  H.eq(ns.ThreatColor("raid1"), ns.THREAT.yellow)
+  tank = true; H.eq(ns.ThreatColor("raid1"), ns.THREAT.red)
+  tank, pct = SECRET, SECRET; H.eq(ns.ThreatColor("raid1"), nil)
+end)

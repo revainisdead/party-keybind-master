@@ -21,7 +21,7 @@ local function World(mode)
   w.compact = Frame(w.party)
   w.container, w.manager = Frame(UI), Frame(UI)
   w.ui = UI
-  w.ns = H.Load({ blizzHide = mode }, {
+  w.ns, w.env = H.Load({ blizzHide = mode }, {
     UIParent = UI, PartyFrame = w.party, CompactPartyFrame = w.compact,
     CompactRaidFrameManager = w.manager, CompactRaidFrameContainer = w.container,
     PartyMemberFrame1 = false, PartyMemberFrame2 = false, PartyMemberFrame3 = false, PartyMemberFrame4 = false,
@@ -59,4 +59,16 @@ H.test("KEEP: Edit Mode changes nothing", function()
   local w = World("keep")
   w.ns.HideBlizzard(); w.enter(); w.exit()
   H.eq(w.party.st.parent, w.ui); H.ok(w.party.st.shown); H.eq(w.container.st.alpha, 1)
+end)
+H.test("HIDE ALL, then KEEP while Edit Mode is open: what we hid hides again (it needs a /reload)", function()
+  local w = World("both")
+  w.ns.HideBlizzard(); w.enter()
+  w.env.PTM_DB.blizzHide = "keep"; w.exit()
+  H.ok(w.hiddenParty(), "party"); H.eq(w.container.st.alpha, 0, "raid")
+end)
+H.test("KEEP, then HIDE ALL while Edit Mode is open: hidden when it closes", function()
+  local w = World("keep")
+  w.ns.HideBlizzard(); w.enter()
+  w.env.PTM_DB.blizzHide = "both"; w.exit()
+  H.ok(w.hiddenParty(), "party"); H.eq(w.container.st.alpha, 0, "raid")
 end)
