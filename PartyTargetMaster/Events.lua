@@ -14,6 +14,8 @@ events:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- ===== Blizzard's own party / raid frames: hidden while ours are on screen (BLIZZARD FRAMES) =====
 -- Same way Grid2 does it: parent them to a hidden frame, stop their events, re-hide if shown.
 -- Can't be undone without /reload (the game's frames don't come back cleanly), and only out of combat.
+-- Except in Edit Mode: there they come back (it fills them with sample members itself), so their settings
+-- can still be changed, and they hide again when it closes.
 function ns.SetDispels(t) -- a new set for this class (DISPEL presets)
   local class = select(2, UnitClass("player")) or "?"
   PTM_DB.dispelByClass = PTM_DB.dispelByClass or {}
@@ -23,17 +25,21 @@ end
 
 local hidden = CreateFrame("Frame")
 hidden:Hide()
-local done = {}
-local function Rehide(f) if not InCombatLockdown() then f:Hide() end end
+local done = {} -- frame -> the parent it had
+local function Editing() -- true from the moment Edit Mode starts opening
+  return EditModeManagerFrame and EditModeManagerFrame:IsEditModeActive() and true or false
+end
+local function Rehide(f) if not InCombatLockdown() and not Editing() then f:Hide() end end
 local function HideFrame(f)
-  if not f or done[f] then return end
-  done[f] = true
+  if not f or (done[f] and f:GetParent() == hidden) then return end
+  local first = not done[f]
+  if first then done[f] = f:GetParent() or UIParent end
   pcall(function()
     if UnregisterUnitWatch then UnregisterUnitWatch(f) end
     f:Hide()
     f:UnregisterAllEvents()
     f:SetParent(hidden)
-    f:HookScript("OnShow", Rehide)
+    if first then f:HookScript("OnShow", Rehide) end
     for _, k in ipairs({ "healthbar", "manabar", "HealthBar", "ManaBar", "spellbar" }) do
       if f[k] and f[k].UnregisterAllEvents then f[k]:UnregisterAllEvents() end
     end
@@ -53,17 +59,22 @@ local function HideParty()
   HideFrame(CompactPartyFrame) -- "raid-style party frames"
 end
 local raidHooked = false
+local raidScale = {} -- frame -> the scale it had
 local function HideRaid()
   if not CompactRaidFrameManager then return end
   local function Off(f)
     if not f then return end
+    raidScale[f] = raidScale[f] or f:GetScale()
     pcall(function()
       f:SetAlpha(0)
       if not InCombatLockdown() then f:SetScale(0.001); f:Hide() end
       f:UnregisterAllEvents()
     end)
   end
-  local function Both() Off(CompactRaidFrameManager); Off(CompactRaidFrameContainer) end
+  local function Both()
+    if Editing() then return end
+    Off(CompactRaidFrameManager); Off(CompactRaidFrameContainer)
+  end
   if not raidHooked then
     raidHooked = true
     if CompactRaidFrameManager_UpdateShown then hooksecurefunc("CompactRaidFrameManager_UpdateShown", Both) end
@@ -77,10 +88,29 @@ ns.BlizzState = function() return done, raidHooked end -- for Debug: what we hid
 function ns.HideBlizzard()
   local mode = ns.BlizzHide()
   if mode == "keep" or not (ns.ShowRows() or ns.RaidOn()) then return end -- GRID2 only: their frames, their call
+  if Editing() then return end -- hidden when Edit Mode closes
   if InCombatLockdown() then pendingHide = true; return end
   pendingHide = false
   HideParty()
   if mode == "both" then HideRaid() end
+end
+-- Edit Mode opened: give back what we hid (nothing when nothing was hidden)
+local function ShowForEditMode()
+  if InCombatLockdown() then return end
+  for f, parent in pairs(done) do
+    if f ~= PartyFrame then pcall(f.SetParent, f, parent) end
+  end
+  if PartyFrame and done[PartyFrame] then -- last: showing it sets up its members
+    pcall(function() PartyFrame:SetParent(done[PartyFrame]); PartyFrame:Show() end)
+  end
+  for f, scale in pairs(raidScale) do pcall(function() f:SetScale(scale); f:SetAlpha(1) end) end
+end
+if EventRegistry and EventRegistry.RegisterCallback then
+  local owner = {}
+  pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Enter", ShowForEditMode, owner)
+  pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Exit", function()
+    if next(done) or raidHooked then ns.HideBlizzard() end
+  end, owner)
 end
 
 events:SetScript("OnEvent", function(_, event)

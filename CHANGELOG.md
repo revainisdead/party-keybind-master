@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Edit Mode shows the game's party and raid frames again while it's open, so you can change their settings even
+  though the addon hides them. They hide again when you close it.
 - Fix: with party 5 targeted, switching to a group of 4 left your target behind in the old group. The group key now
   targets the new group's last member, and goes back to party 5 in the next group that has one.
 - Debug > Icons (`/ptm probe icons`): a strange icon on screen? Lists which addon's icon holders are showing, for
