@@ -410,8 +410,7 @@ do
     local n = 0
     for _, row in pairs(ns.cells or {}) do if row.iconC or row.dotC or row.ccC then n = n + 1 end end
     Out("  raid cells with containers: " .. n)
-    -- Stray icons: anything showing inside our aura containers that isn't one of the icons we set up
-    -- (round boss-debuff icons over the rows were seen in a raid). Lists what it is and where.
+    -- Self-check: everything showing inside our aura containers should be an icon we set up
     local stray, seen, unknown = 0, 0, 0
     local function ScanStray(row, label)
       for _, kind in ipairs({ "iconC", "dotC", "ccC" }) do
@@ -429,7 +428,7 @@ do
                   local okI, info = pcall(function()
                     return ("%dx%d obj=%s name=%s"):format(b:GetWidth(), b:GetHeight(), b:GetObjectType(), tostring(b:GetName()))
                   end)
-                  Out(("  STRAY icon in %s's %s: %s"):format(label, kind, okI and info or tostring(info)))
+                  Out(("  not set up by us, in %s's %s: %s"):format(label, kind, okI and info or tostring(info)))
                 end
               end
             end
@@ -439,12 +438,12 @@ do
     end
     for i, row in ipairs(ns.rows or {}) do ScanStray(row, "box row " .. i) end
     for _, row in pairs(ns.cells or {}) do ScanStray(row, tostring(row.curUnit or "raid cell")) end
-    Out(("  aura icons we can see: %d, not set up by us (stray): %d, hidden from addons: %d"):format(seen, stray, unknown))
+    Out(("  aura icons we can see: %d, not set up by us: %d, hidden from addons: %d"):format(seen, stray, unknown))
     if seen == 0 then Out("  (0 does not prove there are none: the game may not show them to addons; see ICONS)") end
   end
 
   -- ICONS: every aura container on screen, ours or another addon's, with its owner, unit and place: to find out
-  -- who draws an icon that shouldn't be there. The icons themselves may be hidden from addons, the containers
+  -- which addon draws an icon. The icons themselves may be hidden from addons, the containers
   -- that hold them are not. Also what's under the mouse. (Boss "private" auras can't be listed at all.)
   local function ProbeIcons()
     Out("|cffff9933PTM DEBUG|r |cff88ccfficons|r: who can draw aura icons right now" .. (InCombatLockdown() and ", IN COMBAT" or ""))
@@ -719,7 +718,7 @@ do
   do
     local items = {
       { "|cff55ff55ALL (copy once)|r", ProbeAll, "Every check below in one copy window, for bug reports" },
-      { "Icons", ProbeIcons, "A strange icon on screen? Lists who draws icons, PTM or another addon. Run it while the icon shows" },
+      { "Icons", ProbeIcons, "Which addon draws an icon: PTM or another one. Run it while the icon shows" },
       { "Client values", Probe, "Which values this client hides from addons" },
       { "Auras", ProbeAuras, "Buffs on your target and why each is shown or skipped" },
       { "Heals", ProbeHeals, "HoT forecast check: in combat, with your HoT on the target" },
@@ -792,7 +791,7 @@ do
       print("  /ptm probe auras [unit]  - list buffs and why each is shown or skipped on the box")
       print("  /ptm probe heals [unit]  - HoT forecast check: run in combat with your HoT on the unit")
       print("  /ptm probe health [unit]  - can a low-health color work in combat")
-      print("  /ptm probe icons  - a strange icon on screen? lists who draws icons (run it while it shows)")
+      print("  /ptm probe icons  - which addon draws an icon (run it while the icon shows)")
       print("  /ptm probe all  - every check in one copy window (for bug reports)")
       print("  (or use the Probe button in the /ptm window)")
       return

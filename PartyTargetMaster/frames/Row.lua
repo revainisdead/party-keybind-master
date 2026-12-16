@@ -12,7 +12,7 @@ local CC_SET, InitCC, CcTimerStyle, CC_NUM_W = ns.CC_SET, ns.InitCC, ns.CcTimerS
 local LowHpOn, HpTextMode, PlaceDotBox = ns.LowHpOn, ns.HpTextMode, ns.PlaceDotBox
 local PlaceBox, NewBox = ns.PlaceBox, ns.NewBox
 
--- can the game show this unit's auras? (a secret answer counts as yes, like EnjoyLoseControlForever)
+-- can the game show this unit's auras? (a secret answer counts as yes)
 local function AuraVisible(unit)
   local ok, v = pcall(UnitIsVisible, unit)
   if not ok then return true end
@@ -583,8 +583,8 @@ end
 -- Point a self's containers at its unit (or nothing, in TEST mode / empty slot)
 -- Two stacked boxes while crowd-controlled: name in the top half, CC strip under it.
 -- Otherwise the name sits in the middle as usual.
--- Tripwire: a CC icon of ours showing anywhere but on its own row (a "box on the far left" was seen in
--- combat). Reported once per row to Debug's error list, with where it was and whose it was.
+-- Self-check: a CC icon of ours must sit on its own row. If not, reported once per row to Debug's error
+-- list, with where it was and whose it was.
 local function CheckCCSpot(row, b)
   if row.ccStray then return end
   local ok, l, t, sl, sr, st, sb = pcall(function()
