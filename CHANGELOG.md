@@ -8,8 +8,6 @@
   though the addon hides them. They hide again when you close it.
 - Fix: with party 5 targeted, switching to a group of 4 left your target behind in the old group. The group key now
   targets the new group's last member, and goes back to party 5 in the next group that has one.
-- Debug > Icons (`/ptm probe icons`): a strange icon on screen? Lists which addon's icon holders are showing, for
-  which unit and where. Also first in Debug > ALL.
 - Groups keep the raid's (or party's) own order: you are no longer moved to spot 1 of your group. This avoids
   members missing from your group and order mix-ups. ("Me in spot 1" is being tried out in development builds.)
 - Someone joins, leaves or is moved mid-fight: target keys 1-5, the group keys, the box and the pet targets now
