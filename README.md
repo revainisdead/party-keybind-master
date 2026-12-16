@@ -9,6 +9,15 @@ Party Target Master turns any raid back into the 5-player party you already know
 A World of Warcraft addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested on
 Forever only; other WoW versions don't load it yet.
 
+## Install
+
+Get it on [CurseForge](https://www.curseforge.com/wow/addons/partytargetmaster), or search for **PartyTargetMaster** in
+the CurseForge app (World of Warcraft, Forever).
+
+![Party Target Master 1.0.0 in the CurseForge app](art/screenshots/curseforge-1.0.0.png)
+
+*December 15, 2026: version 1.0.0, the first full release.*
+
 ## How it works
 
 - **Group keys** step through raid groups 1-8 (forward and back). The group you're on shows in a small
