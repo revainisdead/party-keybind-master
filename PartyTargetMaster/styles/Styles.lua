@@ -3,7 +3,7 @@
 -- Glow.lua) and the Designer window. Its public API lives in its own namespace, ns.styles:
 --   ns.styles.Register(st)  add a style
 --   ns.styles.list          every style, in Designer order
---   ns.styles.Current()     the picked style (PTM_DB.targetStyle), falling back to Arrow
+--   ns.styles.Current()     the picked style (PTM_DB.targetStyle), falling back to the default (Bracket (glow))
 --   ns.styles.Side()        "left" / "right": which side of the row it sits (TARGET ARROW)
 --   ns.styles.window        the Designer window (set by Designer.lua)
 -- A style draws the "this is your target" marker from simple shapes, with the shape kit below

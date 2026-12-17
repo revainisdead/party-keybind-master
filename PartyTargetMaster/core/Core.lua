@@ -31,7 +31,7 @@ local DEFAULTS = {
   -- GRID2 / BOTH: how Grid2's frames are marked: box / arrow
   pointerMark = "box",
   -- Designer: the pointer style; heal forecast styles for your HoTs and for heals being cast
-  targetStyle = "arrow", hotStyle = "stripes", castStyle = "stripes",
+  targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes",
   -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
   minimapAngle = 115,
   -- Lab (dev builds only): you in spot 1 of your own group. Off: groups keep the raid's / party's own order

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- The default pointer style is now Bracket (glow), was Arrow. A style you picked yourself in the Arrow Designer stays.
+
 ## [1.0.0] - 2026-12-15
 
 **Switching groups and targeting**

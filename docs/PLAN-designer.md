@@ -24,7 +24,7 @@ small data files (a "style set"), free, the same way content was planned in PLAN
   `d.H` (row height), `d.color` (the color key's target color), `d.DARK`.
   `place = "left"` sits left of the row (pointing at it); `"around"` wraps the row.
 - **Sample set** `PartyTargetMaster/styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
-  Brackets, Glow, Two-tone arrow. Built-in: Arrow (default).
+  Brackets, Glow, Two-tone arrow. Built-in: Arrow. Default: Bracket (glow).
 - A style that errors is reported once (PTM error line) and the row simply shows no marker.
 
 ## Next steps
