@@ -52,7 +52,7 @@ Each member shows, at a glance:
 - **Health,** with an optional number (% or amount)
 - **Heal forecast:** heals being cast, then your HoTs still to tick, each in its own color and style
 - **HoT and shield icons,** with timers; big defensives and tank cooldowns (Shield Wall, Barkskin...) first, gold-framed
-- **A dispel box** for the kinds *you* can cure: your class is picked for you, and each kind turns on when you learn its spell
+- **A dispel box** for the kinds *you* can cure (your class is picked for you)
 - **Crowd control:** stuns, fears and sheep, with a timer
 - **Threat** on the mob, from safe to "it's on them"
 - **Healer mana** and a **tank shield**

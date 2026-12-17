@@ -514,7 +514,7 @@ end
 function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
   local hl = BigDefOn()
-  local care = ns.core.Dispels()
+  local care = PTM_DB and PTM_DB.dispel or {}
   -- Building containers is the expensive part of a settings change (new game frames each time):
   -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
   local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),

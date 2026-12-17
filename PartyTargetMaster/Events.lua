@@ -16,8 +16,7 @@ events:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- Can't be undone without /reload (the game's frames don't come back cleanly), and only out of combat.
 -- Except in Edit Mode: there they come back (it fills them with sample members itself), so their settings
 -- can still be changed, and they hide again when it closes.
-function ns.SetDispels(t) -- a new set for this class (DISPEL presets and kinds)
-  t = ns.core.PickedDispels(t)
+function ns.SetDispels(t) -- a new set for this class (DISPEL presets)
   local class = select(2, UnitClass("player")) or "?"
   PTM_DB.dispelByClass = PTM_DB.dispelByClass or {}
   PTM_DB.dispelByClass[class] = t
@@ -163,7 +162,6 @@ events:SetScript("OnEvent", function(_, event)
     PTM_DB.dispelByClass[class] = ns.ClassStartDispels(class, DISPEL_ORDER)
   end
   PTM_DB.dispel = PTM_DB.dispelByClass[class] -- the same table: edits save under this class
-  ns.core.UpdateCures() -- which of those you have learned
   if event == "PLAYER_REGEN_ENABLED" then ResetBlockedPasses() end
   if event == "PLAYER_LOGIN" then
     pcall(events.RegisterEvent, events, "UI_SCALE_CHANGED") -- how many groups fit side by side may change
@@ -199,17 +197,6 @@ events:SetScript("OnEvent", function(_, event)
   -- TEST was on when the fight started: draw right now, while the frames can still be shown (a frame
   -- later the game locks them and the real raid frames would stay hidden until the fight ends)
   if event == "PLAYER_REGEN_DISABLED" and ns.DrawNow then ns.DrawNow() end
-  if ui:IsShown() then UpdateUI() end
-end)
-
--- A level or a newly trained spell: the dispel box starts showing what you can cure now
-local learn = CreateFrame("Frame")
-learn:RegisterEvent("PLAYER_LEVEL_UP")
-learn:RegisterEvent("SPELLS_CHANGED")
-learn:SetScript("OnEvent", function(_, event, level)
-  if not PTM_DB or not ns.core.UpdateCures(event == "PLAYER_LEVEL_UP" and level or nil) then return end
-  if InCombatLockdown() then S.rebuildLater = true else ns.Rebuild() end
-  ns.Show()
   if ui:IsShown() then UpdateUI() end
 end)
 

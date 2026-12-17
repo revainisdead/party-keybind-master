@@ -576,7 +576,7 @@ local function ClassSet()
 end
 local PRESETS = {
   { label = "ALL", set = function() return Set(DISPEL_ORDER) end, tip = "Dot shows any Curse, Magic, Disease or Poison." },
-  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "What your class can remove, as you learn it: each kind turns on by itself with its spell." },
+  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "Only what your class can remove." },
   { label = "NONE", set = function() return {} end, tip = "No dispel dot at all." },
 }
 if not CLASS_DISPELS[myClass] then table.remove(PRESETS, 2) end -- class can't dispel: no class preset
@@ -623,13 +623,7 @@ do
     t.art:SetHeight(18)
     Rect(t.art, 29, 6, 10, 10, DISPEL[k])
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -90)
-    t:SetScript("OnClick", function()
-      local set = {}
-      for kind in pairs(ns.core.Dispels()) do set[kind] = true end
-      set[k] = not set[k] or nil
-      ns.SetDispels(set)
-      ns.Changed()
-    end)
+    t:SetScript("OnClick", function() PTM_DB.dispel[k] = not PTM_DB.dispel[k] or nil; ns.Changed() end)
     t.kind = k
     dispelSec.kinds[i] = t
   end
@@ -1193,18 +1187,11 @@ UpdateUI = function()
     Paint(t, COLORS.dispel, dOn and SameSet(PTM_DB.dispel, t.preset.set()) or (not dOn and not next(t.preset.set())))
     SetOn(t, dOn, dWhy)
   end
-  local soonest
   for _, t in ipairs(dispelSec.kinds) do
-    Paint(t, DISPEL[t.kind], dOn and ns.core.Dispels()[t.kind] == true)
-    local level, spell = ns.core.CureWaits(t.kind) -- your class can, you can't yet
-    SetOn(t, dOn and not level, not dOn and dWhy or level and ("You can't cure " .. t.kind .. " yet (" .. spell .. ", level " .. level
-      .. "). It turns on by itself when you learn it. To see it now: ALL."))
-    if level then soonest = math.min(soonest or level, level) end
+    Paint(t, DISPEL[t.kind], dOn and PTM_DB.dispel[t.kind] == true)
+    SetOn(t, dOn, dWhy)
   end
-  if not dispelSec.off then
-    dispelSec.hint:SetText(not dOn and "|cff888888Dispel dot is off (PRESETS)|r"
-      or soonest and not next(ns.core.Dispels()) and "|cff888888your first cure: level " .. soonest .. "|r" or "")
-  end
+  if not dispelSec.off then dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r") end
   -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
   local hidN = 0
   if ns.BlizzState then for _ in pairs((ns.BlizzState()) or {}) do hidN = hidN + 1 end end

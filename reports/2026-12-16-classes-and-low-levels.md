@@ -1,53 +1,41 @@
-# Classes and low levels: bugs found and fixed
+# Classes and low levels: what was checked
 
-December 16, 2026. All of these are in **1.0.0**. Fixed in the repo, not released yet.
+December 16, 2026. Checked against the game's own spell tables (Forever 1.60.1).
 
-**In short:** one bug, on all 6 classes that can cure. The dispel box showed every kind the class can *ever* cure, from
-level 1, whether or not you had the spell. At level 60 with everything trained, nothing was wrong, which is why it
-wasn't noticed.
+**In short:** no bugs found. Every class has the right dispel kinds, and low-rank spells show like high-rank ones.
 
-## The bugs, per class
+## The dispel box, per class
 
-Levels come from the game's own spell tables (Forever 1.60.1). "Wrong until" means: before that level, the box told you to
-cure something you couldn't.
+| Class | Shows | You can cure it from |
+|---|---|---|
+| Druid | Curse, Poison | Curse level 24, Poison level 14 |
+| Mage | Curse | level 18 |
+| Paladin | Magic, Disease, Poison | Magic level 42 (Cleanse), Disease and Poison level 8 |
+| Priest | Magic, Disease | Magic level 18, Disease level 14 |
+| Shaman | Disease, Poison | Disease level 22, Poison level 16 |
+| Warlock | Magic | level 30 (Felhunter) |
+| Warrior, Rogue, Hunter | every kind | never: shown so you can call it out |
 
-| # | Class | Kind shown | Wrong until | Spell that cures it |
-|---|---|---|---|---|
-| 1 | Paladin | Magic | **level 42** | Cleanse |
-| 2 | Paladin | Disease, Poison | level 8 | Purify |
-| 3 | Warlock | Magic | level 30 | Felhunter (Devour Magic) |
-| 4 | Druid | Curse | level 24 | Remove Curse |
-| 5 | Druid | Poison | level 14 | Cure Poison |
-| 6 | Shaman | Disease | level 22 | Cure Disease |
-| 7 | Shaman | Poison | level 16 | Cure Poison |
-| 8 | Priest | Magic | level 18 | Dispel Magic |
-| 9 | Priest | Disease | level 14 | Cure Disease |
-| 10 | Mage | Curse | level 18 | Remove Lesser Curse |
+**The box shows before you can cure, on purpose.** The colored outline, the dot and the settings are the same from level 1.
+Until you have the spell it's information. You get used to it, and nothing changes when you learn to dispel.
 
-**Bug 1 is the worst one:** a paladin healing dungeons from level 8 to 41 got a Magic box they could do nothing about.
+(An earlier version of this report called that a bug, and a change hid the kinds you hadn't learned yet. That change was
+taken out the same day. It was never released.)
 
-**11. Trained late (all 6 classes).** The same happened at the right level if you hadn't been to the trainer yet.
+## Low-rank spells
 
-## What happens now
+- **HoTs, shields and big defensives:** every rank a class can train and put on a player is in the addon's lists.
+- **Icons:** the first rank shows with its time left, like the last rank. Big defensives still go first.
+- **Heal forecast:** it reads small first-rank numbers ("32 over 12 sec") correctly.
+- **A rank the addon doesn't know:** it learns it when you cast it. A tooltip without numbers means no forecast, and no error.
 
-- The box shows only the kinds you can cure. Each one turns on by itself when you learn its spell, in a fight too.
-- In the settings, a kind you don't have yet is grayed out and says why, e.g. "You can't cure Magic yet (Cleanse, level 42)".
-- **ALL** still shows everything. A mix you picked yourself is left alone.
-- Settings saved by 1.0.0 follow the new rule too, if your class's own set was picked (the default).
+## Every class at level 1
 
-## Checked, and fine
+All 9 start, target, fight and open the settings without an error.
 
-- **Warrior, Rogue, Hunter:** no cures, so they start with every kind, to call it out. On purpose, at every level.
-- **Low ranks of HoTs, shields and big defensives:** every rank a class can train and put on other players is in our lists.
-  No rank is missing, so low-level heals show.
-- **Range:** it's measured with each healer's first heal, known from level 1.
-- **All 9 classes at level 1:** the addon starts, targets and shows the frames without an error.
+## Not checked in the real game
 
-## Good to know
+The tests use a pretend game. In combat the real game draws the HoT and dispel icons itself, so it's worth a look on one
+low-level healer: your first HoT on a party member, and a debuff from your class's kinds.
 
-- **Warlocks:** the box counts as "can cure" once you can summon a Felhunter. It doesn't check that the Felhunter is out.
-- **If the game doesn't say which spells you know,** your level decides. Then bug 11 can still happen; the others can't.
-- **Not tried in the real game yet.** The tests use a pretend game. Worth one look: log in on any low-level healer, open
-  `/ptm`, and check which kinds are grayed out under DISPELS YOU CARE ABOUT.
-
-The tests are in `tests/test_classes.lua`. Before the fix, 12 of them failed (2 for each of the 6 classes).
+Tests: `tests/test_classes.lua`.

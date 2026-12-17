@@ -12,7 +12,7 @@ for _, m in ipairs({ "SetAttribute", "Show", "Hide", "SetShown", "SetPoint", "Cl
   "SetHeight", "SetScale", "SetParent", "EnableMouse", "SetFrameLevel", "SetFrameStrata" }) do PROTECTED[m] = true end
 
 -- opt: db (saved settings), raid (groups of people) or party (people); you are the one with me = true.
--- known: the spells you have learned, { [spell id] = true } (left out: the game has no answer). level: people's own.
+-- known: the spells you have learned, { [spell id] = true } (left out: none). level: people's own.
 -- A person: { name =, class =, hp =, max =, role =, offline =, far =, pet = "name", auras = {...}, threat =, incoming = }
 function World.New(opt)
   local w = { blocked = {}, printed = {}, frames = {}, names = {}, bindings = {}, macros = {}, combat = false,
@@ -148,6 +148,7 @@ function World.New(opt)
   function M:HookScript(s, f) self.scripts[s] = self.scripts[s] or {}; table.insert(self.scripts[s], f) end
   function M:GetScript(s) return self.scripts[s] and self.scripts[s][1] end
   function M:RegisterEvent(e) self.events = self.events or {}; self.events[e] = true end
+  function M:RegisterUnitEvent(e) self:RegisterEvent(e) end
   function M:UnregisterAllEvents() self.events = nil end
   function M:GetName() return self.name end
   function M:GetParent() return self.parent end

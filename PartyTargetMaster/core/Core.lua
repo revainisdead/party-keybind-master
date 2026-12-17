@@ -127,76 +127,17 @@ local NAME_W = 34 -- room for about 6 letters; HoT icons line up in a column rig
 local DISPEL = { Curse = { 0.7, 0.3, 1 }, Magic = { 0.2, 0.5, 1 }, Disease = { 1, 0.65, 0.35 }, Poison = { 0.1, 0.6, 0.1 } }
 local DISPEL_ORDER = { "Curse", "Magic", "Disease", "Poison" }
 
--- What each class can cure: kind -> the level you can learn it, the spells that do it (any one is enough), and the
--- first one's name. From the game's own spell tables (Forever 1.60.1). Self-only and enemy-only ones don't count.
-local CURES = {
-  DRUID = { Curse = { 24, { 2782 }, "Remove Curse" }, Poison = { 14, { 8946, 2893 }, "Cure Poison" } },
-  MAGE = { Curse = { 18, { 475 }, "Remove Lesser Curse" } },
-  PRIEST = { Magic = { 18, { 527, 988 }, "Dispel Magic" }, Disease = { 14, { 528, 552 }, "Cure Disease" } },
-  PALADIN = { Magic = { 42, { 4987 }, "Cleanse" }, Disease = { 8, { 1152, 4987 }, "Purify" }, Poison = { 8, { 1152, 4987 }, "Purify" } },
-  SHAMAN = { Disease = { 22, { 2870 }, "Cure Disease" }, Poison = { 16, { 526 }, "Cure Poison" } },
-  WARLOCK = { Magic = { 30, { 691 }, "Summon Felhunter" } }, -- its Devour Magic
+-- What each class can cure on others (checked against the game's own spell tables, Forever 1.60.1); used for the
+-- "MY CLASS" dispel preset. The same from level 1, before you have the spell: until then the box is information, and
+-- nothing changes when you learn it.
+local CLASS_DISPELS = {
+  DRUID = { Curse = true, Poison = true },
+  MAGE = { Curse = true },
+  PRIEST = { Magic = true, Disease = true },
+  PALADIN = { Magic = true, Disease = true, Poison = true },
+  SHAMAN = { Disease = true, Poison = true },
+  WARLOCK = { Magic = true }, -- the Felhunter's Devour Magic
 }
-local FIRST_SPELL = { DRUID = 5185, MAGE = 133, PRIEST = 2050, PALADIN = 635, SHAMAN = 331, WARLOCK = 686 } -- known at level 1
--- The kinds of each class; used for the "MY CLASS" dispel preset
-local CLASS_DISPELS = {}
-for class, kinds in pairs(CURES) do
-  CLASS_DISPELS[class] = {}
-  for k in pairs(kinds) do CLASS_DISPELS[class][k] = true end
-end
-local function SameKinds(a, b)
-  for _, k in ipairs(DISPEL_ORDER) do if (a[k] or false) ~= (b[k] or false) then return false end end
-  return true
-end
--- "MY CLASS" follows what you have learned: a saved set with all of your class's kinds means "what I can cure", so a
--- level 20 paladin gets no box for Magic, and gets it by itself with Cleanse. Any other set is your own pick, as it is.
-local cureNow -- (nil: not looked yet, then your whole class counts) of your class's kinds, the ones you can cure now (UpdateCures)
-local function Knows(id)
-  local f = C_SpellBook and C_SpellBook.IsSpellKnown or IsSpellKnown
-  local ok, v = pcall(f, id)
-  return ok and not (issecretvalue and issecretvalue(v)) and v == true
-end
--- Look again (login, a level, a spell learned). level: the new one, when the game just said so. Returns true on a change.
-function ns.core.UpdateCures(level)
-  local class = select(2, UnitClass("player")) or ""
-  level = level or UnitLevel("player")
-  local answers = Knows(FIRST_SPELL[class] or 0) -- does the game answer at all? If not, your level decides
-  local changed = false
-  cureNow = cureNow or {}
-  for k in pairs(CLASS_DISPELS[class] or {}) do
-    local need, spells = CURES[class][k][1], CURES[class][k][2]
-    local can = false
-    for _, id in ipairs(spells) do can = can or Knows(id) end
-    if not can and not answers then can = type(level) ~= "number" or level <= 0 or level >= need end
-    if (cureNow[k] or false) ~= can then changed = true end
-    cureNow[k] = can or nil
-  end
-  return changed
-end
-local function FollowsClass()
-  local mine = CLASS_DISPELS[select(2, UnitClass("player")) or ""]
-  return mine and cureNow and PTM_DB and PTM_DB.dispel and SameKinds(PTM_DB.dispel, mine) or false
-end
--- The kinds that get a dispel box right now
-function ns.core.Dispels()
-  if FollowsClass() then return cureNow end
-  return PTM_DB and PTM_DB.dispel or {}
-end
--- A kind that waits for its spell: the level and the spell's name (nil: it isn't waiting)
-function ns.core.CureWaits(kind)
-  if not FollowsClass() or cureNow[kind] then return nil end
-  local c = CURES[select(2, UnitClass("player"))][kind]
-  if c then return c[1], c[3] end
-end
--- A set picked kind by kind that's exactly what you can cure now is "MY CLASS" again, so it keeps following
-function ns.core.PickedDispels(t)
-  local mine = CLASS_DISPELS[select(2, UnitClass("player")) or ""]
-  if mine and cureNow and next(t) and SameKinds(t, cureNow) then
-    t = {}
-    for k in pairs(mine) do t[k] = true end
-  end
-  return t
-end
 -- First time on a class: the dispel kinds it can remove (everything if it can't remove any)
 local function ClassStartDispels(class, order)
   local mine = CLASS_DISPELS[class]
