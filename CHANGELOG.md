@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.1] - 2026-12-16
 
 - The default pointer style is now Bracket (glow), was Arrow. A style you picked yourself in the Arrow Designer stays.
 - The settings window keeps its size and place in every WHAT YOU SEE mode. Settings that do nothing in the mode you
