@@ -56,7 +56,7 @@ H.test("1 per row stacks groups, members top to bottom", function()
 end)
 
 H.group("layout: target marker styles")
-H.test("Arrow is built in and the default; unknown style falls back", function()
+H.test("Bracket (glow) is the default; unknown style falls back to it", function()
   H.eq(H.Load(nil).styles.Current().key, "bracket_glow")
   H.eq(H.Load({ targetStyle = "nope" }).styles.Current().key, "bracket_glow")
   H.eq(H.Load({ targetStyle = "chevrons" }).styles.Current().key, "chevrons")
