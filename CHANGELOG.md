@@ -10,6 +10,8 @@
 - The Arrow Designer's button shows your pointer as it looks now. In Test Raid you can also click the pointer on the
   frames to open the Designer.
 - Settings window: BLIZZARD FRAMES moved to the left column, the Arrow Designer to the end of the right one.
+- The group keys' help (the "?") says they start on ~ and Shift-~, that Tab and Shift-Tab are a good idea too, and that
+  the green light turns them off. The settings show the key as ~ (it was a tiny `).
 
 ## [1.0.0] - 2026-12-15
 

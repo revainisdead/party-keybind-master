@@ -69,7 +69,7 @@ Each part has an on / off switch.
 
 ## Settings
 
-- **SETTINGS-1** First start: raid frames, the Healer preset, group keys on `` ` `` and Shift-`` ` ``.
+- **SETTINGS-1** First start: raid frames, the Healer preset, group keys on ~ and Shift-~. Tab and your other targeting keys are left alone.
 - **SETTINGS-2** A preset sets the parts. Your own mix is kept after a reload.
 - **SETTINGS-3** Test Raid fills in sample groups, and the keys work on them. A fight ends it.
 - **SETTINGS-4** The settings window keeps its size and every tile in every mode. What doesn't apply can't be clicked.

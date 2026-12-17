@@ -396,10 +396,12 @@ end)
 
 -- =====================================================================================================
 H.group("features: settings")
-feature("SETTINGS-1", "first start: raid frames, the Healer preset, the group keys on ` and Shift-`", function()
+feature("SETTINGS-1", "first start: raid frames, the Healer preset, the group keys on ~ and Shift-~, Tab untouched", function()
   local w = World.Raid({ 5, 5 })
   ok(w.ns.raid:IsVisible()); eq(w.ns.MatchingPreset().key, "healer")
   eq(w.bindings[NEXT][1], "PTMSwitch"); eq(w.bindings[PREV][2], "RightButton")
+  eq(w.bindings.TAB, nil, "normal enemy targeting is left alone")
+  w.ns.ui:Show(); ok(w.button("~")); ok(w.button("SHIFT-~"))
   clean(w)
 end)
 feature("SETTINGS-2", "a preset sets the parts; your own mix stays yours after a reload", function()

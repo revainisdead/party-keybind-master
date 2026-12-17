@@ -634,7 +634,9 @@ local keys = Section("keys", "SWITCH GROUP KEYS", 62)
 do -- "?" after the heading: ideas for binding the group keys and the target macros
   local lines = {
     { head = "1. Switch groups (the two keys below)" },
-    "Two keys your left hand reaches easily, e.g. Tab / Shift-Tab, or Q / E.",
+    "They start on ~ and Shift-~ (the key left of 1), so your normal targeting keys stay as they are.",
+    "Tab and Shift-Tab are a good idea too: easy to reach. They then switch groups instead of targeting enemies.",
+    "The green light left of the keys turns them off: whatever you had on those keys works again.",
     " ",
     { head = "2. Target the group's members (target macros)" },
     "Bind each macro to a key. It always targets that member of the group you're on:",
@@ -707,6 +709,9 @@ for i, which in ipairs({ "up", "down" }) do
   cap.which = which
   keycaps[which] = cap
 end
+
+-- A key as people call it: the game's name for the ~ key is "`", which is hard to see on a keycap
+function ns.settings.KeyName(key) return (tostring(key):gsub("`", "~")) end
 
 -- Target macros: one click creates "/click PTM1".."PTM5" macros, then drag them from here to your bar
 local MACRO_ICON = "Spell_Nature_Rejuvenation"
@@ -1177,7 +1182,7 @@ UpdateUI = function()
   keysSw.edge:SetColorTexture(kOn and 0.2 or 0.35, kOn and 0.7 or 0.35, kOn and 0.2 or 0.35, 1)
   for which, cap in pairs(keycaps) do -- keys off: the keycaps stay, grayed and unclickable
     Paint(cap, COLORS.keys, kOn and S.waiting == which)
-    cap.label:SetText(S.waiting == which and "press a key..." or PTM_DB[which])
+    cap.label:SetText(S.waiting == which and "press a key..." or ns.settings.KeyName(PTM_DB[which]))
     SetOn(cap, kOn and not fight, fight and NOT_IN_COMBAT or "The group keys are off (the switch on the left).")
   end
   -- Dispel dot off in PRESETS (TANK, CLEAN): the section stays, showing NONE, grayed and unclickable
