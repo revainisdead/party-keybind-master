@@ -30,3 +30,5 @@ mv art/icon-round.tga PartyTargetMaster/Media/icon-round.tga
 - `raid-frames-test.png`: the raid frames with TEST RAID on (4 groups, 4 per row): HoTs, dispel boxes, threat
   strips, out-of-range rows, a gold box on your target, the party pointer under the selected group.
 - `curseforge-1.0.0.png`: the 1.0.0 release in the CurseForge app, Dec 15 2026 (README only).
+- `grid2-marker.png`: GRID2 mode, the gold box around the selected group on Grid2's own (test) frames.
+- `party-targeting.gif`: not made yet; the README has a spot for it (the group key, then party 1-5).

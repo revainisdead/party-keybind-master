@@ -60,6 +60,17 @@ Each member shows, at a glance:
 - **Out of range** (past 40 yards): the whole row goes gray and faded, so you know who you can't heal right now. Offline members look the same and say "offline"
 - **Pets** under their group, if you want them (one switch)
 
+## Already use Grid2? Keep it
+
+Party Target Master works with **Grid2**. Your Grid2 frames stay exactly as you set them up, and a gold box (or an arrow, if you like that better) shows which group you're on, right on top of them.
+
+![A gold box around the selected group on Grid2's own frames](https://raw.githubusercontent.com/revainisdead/party-target-master/main/art/screenshots/grid2-marker.png)
+
+- The group keys, the target macros and the pet targets all work the same.
+- Pick **Grid2** in the settings and nothing else shows: no extra frames, and Blizzard's own frames are left alone. Pick **Both** to add the small box with your group.
+- Use a Grid2 layout that keeps each raid group together, like *By Group*.
+- Don't use Grid2? You don't need it. The raid frames are built in.
+
 ## Simple settings
 
 Type **/ptm**.
@@ -74,3 +85,7 @@ Type **/ptm**.
 ## Free
 
 Free and open source (MIT).
+
+## Found a bug?
+
+Report it on [GitHub](https://github.com/revainisdead/party-target-master/issues) or in the comments on CurseForge: what you did, and what happened. The source code is [on GitHub](https://github.com/revainisdead/party-target-master) too.

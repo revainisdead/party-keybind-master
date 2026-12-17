@@ -55,8 +55,11 @@ All files share the addon table `ns`. To keep it from becoming one big bag of na
 
 - `tests/` runs plain-code unit tests in Lua 5.1 (Docker). `tests/harness.lua` loads **every TOC
   file in order** with the game's API mocked, so a broken TOC path or load order fails too.
-- Tests check our logic only (settings meaning, presets, colors, lists, parsing, layout math),
-  never the game's UI.
+- Tests check our logic only (settings meaning, presets, colors, lists, parsing, layout math, who
+  gets targeted), never how the game's UI looks.
+- **`docs/FEATURES.md` lists the main features, each with an id and a test in `tests/test_features.lua`** (the whole
+  addon runs in a pretend game, `tests/world.lua`). A new main feature gets a line there and a test. These stay as they are
+  while features are added: one turning red means behavior changed, so fix the code, or ask before changing the promise.
 - Before a refactor: make sure what you move is covered, then refactor until `make test` is green
   again with the **same assertions** (only names/paths in tests may change with an API move).
 - New plain logic gets a test in the matching `tests/test_<app>.lua`.
@@ -92,4 +95,6 @@ Full rules: `docs/DESIGN.md`. The ones that matter most:
 - Content / look packs, paid packs and pack licensing are internal plans only (`docs/PLAN-*.md`,
   `docs/ideas/`): never in the README, CurseForge text, changelog or in game. In game: "Arrow Designer", "styles".
 - Don't name other addons used for comparison in docs or public text.
-- `docs/` file names use hyphens.
+- `docs/` file names use hyphens (except `DESIGN.md`, `FEATURES.md`).
+- The README is `docs/curseforge-description.md` plus a GitHub-only end: change both (`tests/test_docs.lua` checks).
+  Developer docs go in `docs/github-dev.md`.

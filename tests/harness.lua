@@ -53,6 +53,8 @@ local function World()
   return G
 end
 
+-- Each file is read and compiled once; every load runs it again from the top, in its own fresh globals
+local compiled = {}
 -- Load the addon: a fresh ns and fresh globals each time, every file from the TOC, in order
 -- extra: more globals for this load (e.g. a fake spell-name lookup)
 function H.Load(db, extra)
@@ -77,8 +79,12 @@ function H.Load(db, extra)
   end
   toc:close()
   for _, f in ipairs(files) do
-    local chunk, err = loadfile(ROOT .. "/PartyTargetMaster/" .. f)
-    if not chunk then error("TOC file " .. f .. ": " .. tostring(err), 0) end
+    local chunk, err = compiled[f], nil
+    if not chunk then
+      chunk, err = loadfile(ROOT .. "/PartyTargetMaster/" .. f)
+      if not chunk then error("TOC file " .. f .. ": " .. tostring(err), 0) end
+      compiled[f] = chunk
+    end
     setfenv(chunk, env)
     local ok, e = pcall(chunk, "PartyTargetMaster", ns)
     if not ok then error("loading " .. f .. ": " .. tostring(e), 0) end
