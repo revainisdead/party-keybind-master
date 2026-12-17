@@ -347,3 +347,20 @@ H.test("a hidden threat answer is never compared", function()
   tank = true; H.eq(ns.ThreatColor("raid1"), ns.THREAT.red)
   tank, pct = SECRET, SECRET; H.eq(ns.ThreatColor("raid1"), nil)
 end)
+
+H.group("layout: Designer preview")
+H.test("a clean group of 5: names and class colors, your target's mark, nothing else", function()
+  local w = require("world").Raid({ 5 })
+  w.env.PTM_DB.parts = w.ns.DETAIL_PRESETS[4].parts -- FULL: everything on
+  local p = w.ns.styles.NewPreview(w.env.UIParent, 300)
+  p.Draw()
+  for i, row in ipairs(p.rows) do
+    H.ok(row.name:IsShown() and row.name:GetText() ~= ""); H.eq(row.bar:GetValue(), 100)
+    for _, part in ipairs({ "threat", "dispel", "hpText", "low", "cc", "mana", "roleIcon", "forecast", "castShade", "hotShade" }) do
+      H.eq(row[part]:IsShown(), false, part)
+    end
+    H.eq(row.dispelBox[1]:IsShown(), false); H.eq(row.hots[1]:IsShown(), false)
+    H.eq(row.threatBox[1]:IsShown(), i == 2, "gold box on your target")
+  end
+  H.ok(p.pointer:IsShown()); H.eq(w.errors(), "")
+end)

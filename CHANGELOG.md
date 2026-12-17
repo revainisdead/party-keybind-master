@@ -9,6 +9,7 @@
   the group's mark is set in TARGET ARROW, and its box is always a box.
 - The Arrow Designer's button shows your pointer as it looks now. In Test Raid you can also click the pointer on the
   frames to open the Designer.
+- The Arrow Designer's preview is a clean group of 5 with class colors. Test Raid is there for everything else.
 - Settings window: BLIZZARD FRAMES moved to the left column, the Arrow Designer to the end of the right one.
 - The group keys' help (the "?") says they start on ~ and Shift-~, that Tab and Shift-Tab are a good idea too, and that
   the green light turns them off. The settings show the key as ~ (it was a tiny `).

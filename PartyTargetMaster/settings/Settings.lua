@@ -480,7 +480,7 @@ Choices(Section("pointer", "GRID2 MARKER", 84), {
 local designerSec = Section("designer", "ARROW DESIGNER", 62)
 designerSec.flex = true
 local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
-  "This is how your group and your target are marked now. Click to change it: the pointer's look and color, and the heal forecast. "
+  "This is the pointer you have now. Click to change its look and color, and the heal forecast's. "
   .. "(In TEST RAID you can also click the pointer on the frames.)")
 designerBtn:SetPoint("TOPLEFT", 0, -22)
 designerBtn:SetPoint("BOTTOMRIGHT", 0, 0) -- grows with the section
@@ -490,17 +490,16 @@ designerBtn.label:SetFontObject("GameFontNormal")
 designerBtn.label:SetText("OPEN ARROW DESIGNER")
 designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
--- the tile is a picture of it: the pointer you have now, on a sample group, as big as the tile's room allows
-local designerPic = ns.styles.NewPreview(designerBtn, UI_W - 34)
-designerSec.preview = designerPic
+-- the tile shows the pointer you have now, under its two lines of text
+local designerPic = ns.styles.NewPicture(designerBtn)
 local function DrawDesignerTile()
-  local room = designerSec.outer:GetHeight() - 22 - 38 -- under the heading and the two lines of text
-  designerPic.frame:SetShown(room >= 60)
-  if room < 60 then return end
-  local scale = math.min(1, room / designerPic.Draw())
-  designerPic.frame:SetScale(scale)
+  local room = designerSec.outer:GetHeight() - 22 - 38 - 20 -- under the heading and the text, 10 px around it
+  designerPic.frame:SetShown(room >= 16)
+  if room < 16 then return end
+  designerPic.frame:SetSize(UI_W - 24 - 40, room)
   designerPic.frame:ClearAllPoints()
-  designerPic.frame:SetPoint("BOTTOM", 0, 4 / scale)
+  designerPic.frame:SetPoint("BOTTOM", 0, 10)
+  designerPic.Draw()
 end
 designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w then w:SetShown(not w:IsShown()) end end)
 

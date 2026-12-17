@@ -1,18 +1,16 @@
--- Party Target Master: styles app / preview: a sample group of 5, drawn by the same Row class as the real frames and
--- marked the way your settings mark things: pointer on the party (under / over the group) or on your target's row, and
--- the gold box on the other. Member 2 is your target. Used by the Designer and by its button in the settings.
---   local p = ns.styles.NewPreview(parent, width)   p.frame: place it yourself
---   p.Draw() -> its height                          call it when a setting changed
+-- Party Target Master: styles app / pictures of the pointer:
+--   ns.styles.NewPreview(parent, width)  a clean sample group of 5 (names and class colors only: TEST RAID is for the
+--                                        rest), drawn by the same Row class as the real frames and marked the way your
+--                                        settings mark things. Member 2 is your target. Used by the Designer.
+--       p.frame: place it yourself; p.Draw() -> its height: call it when a setting changed
+--   ns.styles.NewPicture(parent)         just the pointer you have now, pointing the way it does on screen. Used by the
+--                                        Designer's button in the settings.
+--       p.frame: place and size it yourself; p.Draw()
 local _, ns = ...
 
 local POINTER_ROOM = 36 -- room above and below the group for a party pointer
-local FAKE = { -- under 60%: a heal is being cast on it
-  { "Tankbear", "WARRIOR", 85, nil, nil, 60, nil, "TANK" },
-  { "Preview", "DRUID", 50 },
-  { "Frosty", "MAGE", 90 },
-  { "Holymoly", "PRIEST", 70, nil, nil, nil, nil, "HEALER", 60 },
-  { "Sneaky", "ROGUE", 35, nil, "Poison" },
-}
+local FAKE = { { "Tankbear", "WARRIOR", 100 }, { "Leafy", "DRUID", 100 }, { "Frosty", "MAGE", 100 },
+  { "Holymoly", "PRIEST", 100 }, { "Sneaky", "ROGUE", 100 } }
 -- it's a picture: its parts never take the mouse (dragging or clicking there goes to what's behind it)
 local function NoMouse(f)
   if f.EnableMouse then f:EnableMouse(false) end
@@ -62,7 +60,7 @@ function ns.styles.NewPreview(parent, width)
       pcall(function()
         row:Layout()
         row:Draw(nil, FAKE[i], i == 2, i)
-        if i == 2 then row.fakeHot = 18; row:UpdateForecast() end -- and your HoTs: both heal forecast parts show
+        for _, part in ipairs({ row.threat, row.dispel, row.hpText, row.low }) do part:Hide() end -- nothing to report
       end)
     end
     local bc = ns.BOX_COLOR
@@ -73,6 +71,33 @@ function ns.styles.NewPreview(parent, width)
     pointer:SetShown(party)
     NoMouse(area)
     return areaH
+  end
+  return p
+end
+
+function ns.styles.NewPicture(parent)
+  local area = CreateFrame("Frame", nil, parent)
+  local target = CreateFrame("Frame", nil, area) -- what it would point at (not drawn)
+  target:SetPoint("CENTER")
+  local pointer = ns.styles.NewMarker(area)
+  NoMouse(area)
+  local p = { frame = area, pointer = pointer }
+  function p.Draw()
+    local st, party = ns.styles.Current(), ns.Redesign()
+    local cw, ch = ns.CellW(), ns.CellH()
+    target:SetSize(cw, ch)
+    pcall(ns.styles.Shape, pointer, st, math.min(ch, 28), ns.TARGET_COLOR, party and ns.styles.GroupSide() or ns.styles.Side(), target)
+    local w, h = cw + 8, ch + 8
+    if st.place ~= "around" then -- in the middle (an "around" style stays around its target, which is there)
+      pointer:ClearAllPoints()
+      pointer:SetPoint("CENTER", area)
+      w, h = pointer:GetWidth(), pointer:GetHeight()
+    end
+    if w > 0 and h > 0 then -- as big as fits, up to 2.5 times
+      local s = math.min(2.5, area:GetWidth() / w, area:GetHeight() / h)
+      pointer:SetScale(st.place == "around" and 1 or math.max(0.1, s))
+    end
+    pointer:Show()
   end
   return p
 end

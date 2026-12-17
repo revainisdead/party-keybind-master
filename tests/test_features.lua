@@ -464,7 +464,8 @@ feature("SETTINGS-8", "the Arrow Designer's button shows your pointer; in Test R
   local designer, tile = w.names.PTMDesigner, w.button("OPEN ARROW DESIGNER")
   local preview, pointer
   for _, p in ipairs(tile.kids) do for _, k in ipairs(p.kids) do if k.pool then preview, pointer = p, k end end end
-  ok(preview:IsVisible()); ok(pointer.sig:find("^bracket_glow"), "the default")
+  ok(preview:IsVisible()); eq(#preview.kids, 2, "just the pointer, no group"); ok(pointer:IsVisible())
+  ok(pointer.sig:find("^bracket_glow"), "the default")
   w.env.PTM_DB.targetStyle = "chevrons"; w.ns.Changed(); ok(pointer.sig:find("^chevrons"), "follows your pick")
   w.click(tile); ok(designer:IsVisible()); designer:Hide()
   local shape, mark = w.ns.styles.Shape, nil
