@@ -12,10 +12,11 @@ for _, m in ipairs({ "SetAttribute", "Show", "Hide", "SetShown", "SetPoint", "Cl
   "SetHeight", "SetScale", "SetParent", "EnableMouse", "SetFrameLevel", "SetFrameStrata" }) do PROTECTED[m] = true end
 
 -- opt: db (saved settings), raid (groups of people) or party (people); you are the one with me = true.
+-- known: the spells you have learned, { [spell id] = true } (left out: the game has no answer). level: people's own.
 -- A person: { name =, class =, hp =, max =, role =, offline =, far =, pet = "name", auras = {...}, threat =, incoming = }
 function World.New(opt)
   local w = { blocked = {}, printed = {}, frames = {}, names = {}, bindings = {}, macros = {}, combat = false,
-    secure = 0, playerAnswer = "none", members = {}, inRaid = opt.raid ~= nil }
+    secure = 0, known = opt.known, playerAnswer = "none", members = {}, inRaid = opt.raid ~= nil }
 
   -- ===== people =====
   local function Person(p, g)
@@ -327,6 +328,8 @@ function World.New(opt)
     UnitIsUnit = function(a, b) return who(a) ~= nil and who(a) == who(b) end,
     UnitGUID = function(u) return who(u) and "guid-" .. who(u).name end,
     UnitName = function(u) return who(u) and who(u).name end,
+    UnitLevel = function(u) return who(u) and who(u).level or 60 end,
+    C_SpellBook = { IsSpellKnown = function(id) return w.known ~= nil and w.known[id] == true end },
     UnitClass = function(u) local p = who(u); if p then return p.class, p.class end end,
     UnitHealth = function(u) return Health(who(u).hp) end,
     UnitHealthMax = function(u) return who(u).max end,
@@ -407,6 +410,12 @@ function World.New(opt)
     for _, s in ipairs(f.scripts.OnClick or {}) do s(f, button) end
     for _, s in ipairs(f.scripts.PostClick or {}) do s(f, button) end
     w.tick()
+  end
+  function w.levelUp(level, learned) -- learned: spell ids trained at that level
+    w.me.level = level
+    w.event("PLAYER_LEVEL_UP", level)
+    for _, id in ipairs(learned or {}) do w.known = w.known or {}; w.known[id] = true end
+    w.event("SPELLS_CHANGED"); w.tick()
   end
   function w.press(key) -- a key on the keyboard
     local b = w.bindings[key]

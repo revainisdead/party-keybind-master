@@ -20,6 +20,7 @@ frames\Box.lua
 frames\Marker.lua
 frames\Raid.lua
 frames\Main.lua
+styles\Preview.lua
 settings\Settings.lua
 settings\Lab.lua
 debug\Probe.lua

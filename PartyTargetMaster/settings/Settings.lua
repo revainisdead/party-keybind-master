@@ -239,9 +239,8 @@ function ns.settings.WhyOff(key)
   if NEEDS_ROWS[key] and not ShowRows() then
     return "Not in GRID2 mode: it shows nothing of this addon's own but the marker.", "not in GRID2 mode"
   end
-  if key == "pointer" and PointerStyle() == "off" then -- BOX, or RAID while the group gets the pointer
-    if not RaidOn() then return "Not in BOX mode: only your group shows, so there's nothing to mark.", "not in BOX mode" end
-    if ns.Redesign() then return "The group gets the pointer now (TARGET ARROW), so there's no box or arrow to pick.", "" end
+  if key == "pointer" and PointerStyle() == "off" then
+    return "Only for Grid2's frames: pick GRID2 or BOTH above. (This addon's own frames: TARGET ARROW.)", "GRID2 and BOTH only"
   end
 end
 -- FOLDING is switched off (Dec 13 2026: the window is clean enough without it). The code stays: set
@@ -470,10 +469,10 @@ do
   cap:SetText("1 = stacked, 8 = one long row. Too many to fit? They wrap.")
 end
 
-local pointer = Section("pointer", "POINTER STYLE", 84)
-Choices(pointer, {
-  { value = "box", art = "outline", label = "BOX", tip = "Gold box around the selected group." },
-  { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
+-- How the selected group is marked on Grid2's own frames (GRID2 and BOTH modes only; right under WHAT YOU SEE)
+Choices(Section("pointer", "GRID2 MARKER", 84), {
+  { value = "box", art = "outline", label = "BOX", tip = "Gold box around the selected group on your Grid2 frames." },
+  { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group on your Grid2 frames, pointing at it." },
 }, "pointerMark")
 
 -- Designer: opens the Designer window (looks: the target marker style). It also takes up the
@@ -481,15 +480,28 @@ Choices(pointer, {
 local designerSec = Section("designer", "ARROW DESIGNER", 62)
 designerSec.flex = true
 local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
-  "Pick how things look: the target marker and the heal forecast, with a live preview.")
+  "This is how your group and your target are marked now. Click to change it: the pointer's look and color, and the heal forecast. "
+  .. "(In TEST RAID you can also click the pointer on the frames.)")
 designerBtn:SetPoint("TOPLEFT", 0, -22)
 designerBtn:SetPoint("BOTTOMRIGHT", 0, 0) -- grows with the section
 designerBtn.label:ClearAllPoints()
-designerBtn.label:SetPoint("CENTER", 0, 6)
+designerBtn.label:SetPoint("TOP", 0, -6)
 designerBtn.label:SetFontObject("GameFontNormal")
 designerBtn.label:SetText("OPEN ARROW DESIGNER")
 designerBtn.sub = designerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 designerBtn.sub:SetPoint("TOP", designerBtn.label, "BOTTOM", 0, -3)
+-- the tile is a picture of it: the pointer you have now, on a sample group, as big as the tile's room allows
+local designerPic = ns.styles.NewPreview(designerBtn, UI_W - 34)
+designerSec.preview = designerPic
+local function DrawDesignerTile()
+  local room = designerSec.outer:GetHeight() - 22 - 38 -- under the heading and the two lines of text
+  designerPic.frame:SetShown(room >= 60)
+  if room < 60 then return end
+  local scale = math.min(1, room / designerPic.Draw())
+  designerPic.frame:SetScale(scale)
+  designerPic.frame:ClearAllPoints()
+  designerPic.frame:SetPoint("BOTTOM", 0, 4 / scale)
+end
 designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w then w:SetShown(not w:IsShown()) end end)
 
 -- Target arrow, compact: who gets the pointer (the Designer's style) and who the gold box, and the pointer's
@@ -519,7 +531,7 @@ do
     targetSec.look[#targetSec.look + 1] = t
   end
   Look("POINTER", "The group you're on gets the Arrow Designer's pointer, above or below it (Side). RAID mode only. Your target then gets the gold box.", 1, 1)
-  Look("BOX", "The group you're on gets a gold box (or arrow: POINTER STYLE). Your target then gets the pointer.", 1, 2)
+  Look("BOX", "The group you're on gets a gold box. Your target then gets the pointer.", 1, 2)
   Look("BOX", "Your target gets a gold box on its row's edge. The group gets the pointer.", 2, 1)
   Look("POINTER", "Your target gets the Arrow Designer's pointer beside its row. The group gets the gold box.", 2, 2)
   -- Side: where the pointer sits. Member has it: LEFT / RIGHT of the row. Party has it: TOP / BOTTOM of the group.
@@ -564,7 +576,7 @@ local function ClassSet()
 end
 local PRESETS = {
   { label = "ALL", set = function() return Set(DISPEL_ORDER) end, tip = "Dot shows any Curse, Magic, Disease or Poison." },
-  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "Only what your class can remove." },
+  { label = (myClassName or "MY CLASS"):upper(), set = ClassSet, tip = "What your class can remove, as you learn it: each kind turns on by itself with its spell." },
   { label = "NONE", set = function() return {} end, tip = "No dispel dot at all." },
 }
 if not CLASS_DISPELS[myClass] then table.remove(PRESETS, 2) end -- class can't dispel: no class preset
@@ -611,7 +623,13 @@ do
     t.art:SetHeight(18)
     Rect(t.art, 29, 6, 10, 10, DISPEL[k])
     t:SetPoint("TOPLEFT", (i - 1) * (w + gap), -90)
-    t:SetScript("OnClick", function() PTM_DB.dispel[k] = not PTM_DB.dispel[k] or nil; ns.Changed() end)
+    t:SetScript("OnClick", function()
+      local set = {}
+      for kind in pairs(ns.core.Dispels()) do set[kind] = true end
+      set[k] = not set[k] or nil
+      ns.SetDispels(set)
+      ns.Changed()
+    end)
     t.kind = k
     dispelSec.kinds[i] = t
   end
@@ -918,8 +936,8 @@ local widthSl = StepSlider(boxSec, -54, "Width", #WIDTHS, "Narrowest = GRID cell
 -- TEST across the top, then two columns: left = how it works, keys and how it looks;
 -- right = what the rows show
 local COLUMNS = {
-  { "intro", "keys", "show", "box", "raid", "designer", "target" },
-  { "detail", "timing", "dispel", "pointer", "blizz" },
+  { "intro", "keys", "show", "pointer", "box", "raid", "target", "blizz" },
+  { "detail", "timing", "dispel", "designer" },
 }
 -- The window's scale: 1, or smaller when the screen is too short for it
 function ns.settings.FitScale(h, screenH)
@@ -1175,11 +1193,18 @@ UpdateUI = function()
     Paint(t, COLORS.dispel, dOn and SameSet(PTM_DB.dispel, t.preset.set()) or (not dOn and not next(t.preset.set())))
     SetOn(t, dOn, dWhy)
   end
+  local soonest
   for _, t in ipairs(dispelSec.kinds) do
-    Paint(t, DISPEL[t.kind], dOn and PTM_DB.dispel[t.kind] == true)
-    SetOn(t, dOn, dWhy)
+    Paint(t, DISPEL[t.kind], dOn and ns.core.Dispels()[t.kind] == true)
+    local level, spell = ns.core.CureWaits(t.kind) -- your class can, you can't yet
+    SetOn(t, dOn and not level, not dOn and dWhy or level and ("You can't cure " .. t.kind .. " yet (" .. spell .. ", level " .. level
+      .. "). It turns on by itself when you learn it. To see it now: ALL."))
+    if level then soonest = math.min(soonest or level, level) end
   end
-  if not dispelSec.off then dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r") end
+  if not dispelSec.off then
+    dispelSec.hint:SetText(not dOn and "|cff888888Dispel dot is off (PRESETS)|r"
+      or soonest and not next(ns.core.Dispels()) and "|cff888888your first cure: level " .. soonest .. "|r" or "")
+  end
   -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
   local hidN = 0
   if ns.BlizzState then for _ in pairs((ns.BlizzState()) or {}) do hidN = hidN + 1 end end
@@ -1254,6 +1279,7 @@ UpdateUI = function()
   for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
   Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
+  DrawDesignerTile() -- after Layout: it fills the room its section got
 end
 local function ChangedInner()
   if not ShowRows() then S.testing, S.picked, S.pickedG = false, nil, nil end -- GRID2 mode: nothing to test on

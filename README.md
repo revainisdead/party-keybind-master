@@ -57,7 +57,7 @@ Each member shows, at a glance:
 - **Health,** with an optional number (% or amount)
 - **Heal forecast:** heals being cast, then your HoTs still to tick, each in its own color and style
 - **HoT and shield icons,** with timers; big defensives and tank cooldowns (Shield Wall, Barkskin...) first, gold-framed
-- **A dispel box** for the kinds *you* can cure (your class is picked for you)
+- **A dispel box** for the kinds *you* can cure: your class is picked for you, and each kind turns on when you learn its spell
 - **Crowd control:** stuns, fears and sheep, with a timer
 - **Threat** on the mob, from safe to "it's on them"
 - **Healer mana** and a **tank shield**
@@ -82,7 +82,7 @@ Type **/ptm**.
 
 - **Presets:** Clean, Tank, Healer or Full. Or switch on exactly the parts you want.
 - **Test Raid** fills the frames with sample groups, so every change shows right away, even solo.
-- **Arrow Designer:** pick the pointer's look (arrows, bars, brackets, most also with a glow or a soft pulse) and the heal forecast's style, with a live sample group.
+- **Arrow Designer:** pick the pointer's look (arrows, bars, brackets, most also with a glow or a soft pulse) and the heal forecast's style, with a live sample group. Its button shows the pointer you have now, and in Test Raid you can click the pointer itself to get there.
 - **Colors:** click any color in the color key to change it.
 - **Size, width and position:** a slider and a Move button.
 - **Blizzard frames:** hide the game's party and raid frames while these show, keep only its raid frames, or keep them all.

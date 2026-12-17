@@ -134,7 +134,7 @@ end
 -- One dot: the first kind you care about, in order Curse, Magic, Disease, Poison
 local function DotKind(kinds)
   if not kinds then return nil end
-  local care = PTM_DB and PTM_DB.dispel or {}
+  local care = ns.core.Dispels()
   for _, k in ipairs(DISPEL_ORDER) do
     if care[k] and kinds[k] then return k end
   end

@@ -57,7 +57,8 @@ Each part has an on / off switch.
 - **MEMBER-1** Name and health: a bar, and a number (% or amount).
 - **MEMBER-2** Heals being cast, after the health.
 - **MEMBER-3** HoT icons: yours or everyone's, up to the number you pick. Big defensives first. Long buffs never show.
-- **MEMBER-4** A dispel box, for the kinds your class can cure.
+- **MEMBER-4** A dispel box, for the kinds you can cure: it follows your class and what you have learned so far
+  (every class and level: `tests/test_classes.lua`).
 - **MEMBER-5** Crowd control. Other debuffs don't show.
 - **MEMBER-6** Threat on the mob: gray, yellow (50%), orange (75%), red (100%).
 - **MEMBER-7** Healers' mana and the tank shield.
@@ -74,6 +75,8 @@ Each part has an on / off switch.
 - **SETTINGS-5** In combat, whatever would move the frames is locked, and works again after.
 - **SETTINGS-6** Colors are yours to change. Dispel kinds are kept per class.
 - **SETTINGS-7** The game's own frames: hide all, hide only its party frames, or keep them.
+- **SETTINGS-8** The Arrow Designer's button shows your pointer as it is now. In Test Raid, clicking the pointer on the
+  frames opens the Designer; in play it never takes a click.
 
 ## Safe in a fight
 

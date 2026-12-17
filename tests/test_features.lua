@@ -457,6 +457,23 @@ feature("SETTINGS-6", "colors from the color key, per class dispels", function()
   eq(db.dispelByClass.DRUID.Curse, true, "the druid's are kept")
   clean(w); clean(priest)
 end)
+feature("SETTINGS-8", "the Arrow Designer's button shows your pointer; in Test Raid, click the pointer itself to get there", function()
+  local w = World.Raid({ 5, 5 }); w.ns.ui:Show()
+  local designer, tile = w.names.PTMDesigner, w.button("OPEN ARROW DESIGNER")
+  local preview, pointer
+  for _, p in ipairs(tile.kids) do for _, k in ipairs(p.kids) do if k.pool then preview, pointer = p, k end end end
+  ok(preview:IsVisible()); ok(pointer.sig:find("^bracket_glow"), "the default")
+  w.env.PTM_DB.targetStyle = "chevrons"; w.ns.Changed(); ok(pointer.sig:find("^chevrons"), "follows your pick")
+  w.click(tile); ok(designer:IsVisible()); designer:Hide()
+  local shape, mark = w.ns.styles.Shape, nil
+  w.ns.styles.Shape = function(m, ...) if m.parent == w.ns.raid then mark = m end; return shape(m, ...) end
+  w.ns.Show(); w.tick()
+  ok(not mark.mouse, "in play the pointer takes no clicks")
+  w.pick("TEST RAID: OFF"); w.tick(); ok(mark.mouse)
+  w.Fire(mark, "OnMouseUp"); ok(designer:IsVisible(), "opened from the pointer")
+  w.fight(); ok(not mark.mouse, "a fight: clicks go through again")
+  clean(w)
+end)
 feature("SETTINGS-7", "the game's own frames: Hide all, Raid only, Keep", function()
   for mode, want in pairs({ both = { true, true }, party = { true, false }, keep = { false, false } }) do
     local party, raid = H.Mock("PartyFrame"), H.Mock("raid")

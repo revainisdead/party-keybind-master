@@ -109,81 +109,12 @@ desc:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 2, -6)
 desc:SetWidth(W - 32)
 desc:SetJustifyH("LEFT")
 
--- Preview: a sample group of 5, drawn by the same Row class as the real frames, marked the way your
--- settings mark things: pointer on the party (under / over the group) or on your target's row, and the gold
--- box on the other. Member 2 is your target.
+-- Preview: a sample group of 5, marked the way your settings mark things (styles/Preview.lua)
 local PREV_TOP = 112 -- where the preview area starts (from the window top)
-local POINTER_ROOM = 36 -- room above and below the group for a party pointer
-local area = CreateFrame("Frame", nil, win)
-area:SetPoint("TOPLEFT", 14, -PREV_TOP)
-area:SetPoint("RIGHT", -14, 0)
-local abg = area:CreateTexture(nil, "BACKGROUND")
-abg:SetAllPoints()
-abg:SetColorTexture(0, 0, 0, 0.35)
-local group = CreateFrame("Frame", nil, area) -- the 5 rows
-local FAKE = { -- under 60%: a heal is being cast on it
-  { "Tankbear", "WARRIOR", 85, nil, nil, 60, nil, "TANK" },
-  { "Preview", "DRUID", 50 },
-  { "Frosty", "MAGE", 90 },
-  { "Holymoly", "PRIEST", 70, nil, nil, nil, nil, "HEALER", 60 },
-  { "Sneaky", "ROGUE", 35, nil, "Poison" },
-}
-local prevRows = {}
-for i = 1, 5 do
-  local slot = CreateFrame("Frame", nil, group)
-  prevRows[i] = ns.Row.New(slot)
-end
--- the group's marks: the party pointer (Designer style) or the gold box around the group
-local gPointer = ns.styles.NewMarker(area)
-gPointer:SetFrameLevel(area:GetFrameLevel() + 20)
-local gBox = {}
-for k = 1, 4 do
-  gBox[k] = area:CreateTexture(nil, "OVERLAY")
-  gBox[k]:SetSnapToPixelGrid(false); gBox[k]:SetTexelSnappingBias(0)
-end
-gBox[1]:SetPoint("TOPLEFT", group, -2, 2); gBox[1]:SetPoint("TOPRIGHT", group, 2, 2); gBox[1]:SetHeight(2)
-gBox[2]:SetPoint("BOTTOMLEFT", group, -2, -2); gBox[2]:SetPoint("BOTTOMRIGHT", group, 2, -2); gBox[2]:SetHeight(2)
-gBox[3]:SetPoint("TOPLEFT", group, -2, 2); gBox[3]:SetPoint("BOTTOMLEFT", group, -2, -2); gBox[3]:SetWidth(2)
-gBox[4]:SetPoint("TOPRIGHT", group, 2, 2); gBox[4]:SetPoint("BOTTOMRIGHT", group, 2, -2); gBox[4]:SetWidth(2)
--- the preview is a picture: its parts never take the mouse, so dragging there moves the window
-local function NoMouse(f)
-  if f.EnableMouse then f:EnableMouse(false) end
-  for _, c in ipairs({ f:GetChildren() }) do NoMouse(c) end
-end
-NoMouse(area)
+local preview = ns.styles.NewPreview(win, W - 28)
+preview.frame:SetPoint("TOPLEFT", 14, -PREV_TOP)
 local function DrawPreview()
-  local cw, ch = ns.CellW(), ns.CellH()
-  local gh = 5 * (ch + 1) - 1
-  local party = ns.Redesign()
-  local areaH = gh + 2 * POINTER_ROOM
-  area:SetHeight(areaH)
-  win:SetHeight(PREV_TOP + areaH + 104) -- + HEAL FORECAST and the note below it
-  group:SetSize(cw, gh)
-  group:ClearAllPoints()
-  -- room for the row pointer on its side (TARGET ARROW), else centered
-  local aw = W - 28
-  local x = math.floor((aw - cw) / 2)
-  if not party then x = ns.styles.Side() == "right" and 12 or (aw - cw - 12) end
-  group:SetPoint("TOPLEFT", area, "TOPLEFT", x, -POINTER_ROOM)
-  for i, row in ipairs(prevRows) do
-    row.slot:SetSize(cw, ch)
-    row.slot:ClearAllPoints()
-    row.slot:SetPoint("TOPLEFT", group, "TOPLEFT", 0, -(i - 1) * (ch + 1))
-    pcall(function()
-      row:Layout()
-      row:Draw(nil, FAKE[i], i == 2, i)
-      if i == 2 then row.fakeHot = 18; row:UpdateForecast() end -- and your HoTs: both heal forecast parts show
-    end)
-  end
-  local bc = ns.BOX_COLOR
-  for _, t in ipairs(gBox) do t:SetColorTexture(bc[1], bc[2], bc[3], 1); t:SetShown(not party) end
-  if party then
-    pcall(ns.styles.Shape, gPointer, ns.styles.Current(), math.min(ch, 28), ns.TARGET_COLOR, ns.styles.GroupSide(), group)
-    gPointer:Show()
-  else
-    gPointer:Hide()
-  end
-  NoMouse(area)
+  win:SetHeight(PREV_TOP + preview.Draw() + 104) -- + HEAL FORECAST and the note below it
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

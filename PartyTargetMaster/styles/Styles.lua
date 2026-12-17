@@ -174,6 +174,26 @@ function styles.Shape(ring, st, H, color, side, target)
   if ring:IsShown() and ring.pulses then ring.breathe:Play() end
 end
 
+-- TEST RAID: click a pointer on screen to open the Arrow Designer. Only then: in play a pointer never takes a click.
+-- (Not the styles drawn around their target: those cover the row or group you want to click.)
+function styles.TestClick(ring, on)
+  on = on and styles.Current().place ~= "around" or false
+  if (ring.clickable or false) == on then return end
+  ring.clickable = on
+  if on and not ring.hasClick then
+    ring.hasClick = true
+    ring:SetScript("OnMouseUp", function() if styles.window then styles.window:Show() end end)
+    ring:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText("Pointer")
+      GameTooltip:AddLine("Click to change how it looks (Arrow Designer).", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    ring:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  ring:EnableMouse(on)
+end
+
 -- ===== Heal styles: how the heal forecast after the health looks (Designer > HEALS) =====
 -- Two parts, each with its own style and color: YOUR HOTS (healing still to tick: may not save
 -- them if they get hit hard, so by default striped) and HEALS BEING CAST (also striped, in its own color).

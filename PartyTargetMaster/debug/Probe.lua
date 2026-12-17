@@ -540,7 +540,7 @@ do
   local function ProbeDebuffs()
     Out("|cffff9933PTM DEBUG|r |cff88ccffdebuffs|r on the box rows" .. (InCombatLockdown() and ", IN COMBAT" or ""))
     local care = {}
-    for k, on in pairs(PTM_DB and PTM_DB.dispel or {}) do if on then care[#care + 1] = k end end
+    for k, on in pairs(ns.core.Dispels()) do if on then care[#care + 1] = k end end
     table.sort(care)
     Out("  DISPEL ticked: " .. (#care > 0 and table.concat(care, ", ") or "none"))
     local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex

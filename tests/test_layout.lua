@@ -293,7 +293,7 @@ H.test("settings sections: which are grayed out in each WHAT YOU SEE mode", func
     return table.concat(t, " ")
   end
   H.eq(Off({ show = "raid", look = "party" }), "pointer")
-  H.eq(Off({ show = "raid", look = "current" }), "")
+  H.eq(Off({ show = "raid", look = "current" }), "pointer", "GRID2 MARKER is for Grid2 only")
   H.eq(Off({ show = "box", look = "party" }), "raid pointer")
   H.eq(Off({ show = "box", look = "current" }), "raid pointer")
   H.eq(Off({ show = "both" }), "raid")

@@ -12,7 +12,7 @@ read_globals = {
   "CompactRaidFrameManager_UpdateShown", "hooksecurefunc", "RegisterUnitWatch", "SecureHandlerWrapScript",
   "SecureHandlerExecute", "C_CVar", "ReloadUI",
   "C_Seasons", "UnitIsDeadOrGhost", "UnitGUID", "CombatLogGetCurrentEventInfo", "GetSpellBonusHealing", "IsPlayerSpell",
-  "IsSpellKnown", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
+  "IsSpellKnown", "C_SpellBook", "UnitLevel", "GetSpellDescription", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
   "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction", "C_StringUtil", "UnitDetailedThreatSituation", "GetBuildInfo", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CLASSIC",
   "WOW_PROJECT_BURNING_CRUSADE_CLASSIC", "WOW_PROJECT_WRATH_CLASSIC", "WOW_PROJECT_CATACLYSM_CLASSIC",
   "WOW_PROJECT_MISTS_CLASSIC", "C_UnitAuras", "ClearOverrideBindings", "CreateFrame", "GameTooltip", "GetNumGroupMembers",

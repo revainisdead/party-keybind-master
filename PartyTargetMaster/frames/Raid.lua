@@ -4,7 +4,7 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Row = ns.Row
 local cycle, MINI_W, cells, previewCells = ns.cycle, ns.MINI_W, ns.cells, ns.previewCells
 local CellW, CellH = ns.CellW, ns.CellH
-local RaidOn, MarkStyle, RaidPerRow, names = ns.RaidOn, ns.MarkStyle, ns.RaidPerRow, ns.names
+local RaidOn, RaidPerRow, names = ns.RaidOn, ns.RaidPerRow, ns.names
 
 -- ==================== Raid frames (WHAT YOU SEE -> RAID: no Grid2 needed) ====================
 -- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
@@ -156,7 +156,7 @@ do
     end
   end
 
-  -- Gold box / arrow on the selected group (green is your target, so this is gold)
+  -- Gold box around the selected group (green is your target, so this is gold)
   local raidMark = CreateFrame("Frame", nil, raid)
   raidMark:SetFrameLevel(raid:GetFrameLevel() + 20)
   raidMark:Hide()
@@ -169,11 +169,6 @@ do
   rEdges[2]:SetPoint("BOTTOMLEFT"); rEdges[2]:SetPoint("BOTTOMRIGHT"); rEdges[2]:SetHeight(2)
   rEdges[3]:SetPoint("TOPLEFT"); rEdges[3]:SetPoint("BOTTOMLEFT"); rEdges[3]:SetWidth(2)
   rEdges[4]:SetPoint("TOPRIGHT"); rEdges[4]:SetPoint("BOTTOMRIGHT"); rEdges[4]:SetWidth(2)
-  local rArrow = raidMark:CreateTexture(nil, "OVERLAY")
-  rArrow:SetTexture("Interface\\BUTTONS\\UI-MicroStream-Yellow")
-  rArrow:SetSize(14, 14)
-  rArrow:SetRotation(-math.pi / 2)
-  rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
   -- Lab: target party = POINTER: the Designer's pointer under the selected group (and its pets), pointing up;
   -- "around" styles wrap the group. gArea is the group's shape it points at.
   local gArea = CreateFrame("Frame", nil, raid)
@@ -422,8 +417,6 @@ do
     raidMark:ClearAllPoints()
     raidMark:SetPoint("TOPLEFT", raid, "TOPLEFT", l - 2, t + 2)
     raidMark:SetSize(r - l + 4, t - b + 4)
-    local style = MarkStyle()
-    rArrow:ClearAllPoints()
     if ns.Redesign() then -- Lab: target party = POINTER (the Designer's pointer, under the group, pointing up)
       local np = 0 -- the group's shown pets: the pointer goes under them
       if S.testing then
@@ -434,19 +427,15 @@ do
       local _, ph = PetSize()
       local drop = np > 0 and (PET_TOP + np * (ph + 1)) or 0
       for _, e in ipairs(rEdges) do e:Hide() end
-      rArrow:Hide()
       gArea:ClearAllPoints()
       gArea:SetPoint("TOPLEFT", raid, "TOPLEFT", l, t)
       gArea:SetSize(r - l, t - b + drop)
       ns.styles.Shape(gPointer, ns.styles.Current(), math.min(CellH(), 28), ns.TARGET_COLOR, ns.styles.GroupSide(), gArea)
       gPointer:Show()
+      ns.styles.TestClick(gPointer, S.testing)
     else
       local bc = ns.BOX_COLOR -- color key "box"
-      for _, e in ipairs(rEdges) do e:SetColorTexture(bc[1], bc[2], bc[3], 1); e:SetShown(style == "box") end
-      rArrow:SetSize(14, 14)
-      rArrow:SetRotation(-math.pi / 2)
-      rArrow:SetPoint("LEFT", raidMark, "RIGHT", -3, 0)
-      rArrow:SetShown(style == "arrow")
+      for _, e in ipairs(rEdges) do e:SetColorTexture(bc[1], bc[2], bc[3], 1); e:Show() end
       gPointer:Hide()
     end
     raidMark:Show()

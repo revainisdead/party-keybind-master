@@ -514,7 +514,7 @@ end
 function Row:Build()
   local maxn, mode = HotsMax(), HotsMode()
   local hl = BigDefOn()
-  local care = PTM_DB and PTM_DB.dispel or {}
+  local care = ns.core.Dispels()
   -- Building containers is the expensive part of a settings change (new game frames each time):
   -- skip it when nothing they depend on changed (most settings: size spot, pointer, presets of other parts...)
   local sig = { mode, maxn, tostring(hl), tostring(DispelOn()), tostring(CcOn()), CcTimerStyle(), ns.TimerStyle(),
@@ -806,6 +806,7 @@ function Row:Draw(unit, fake, pickSel, seed)
   self.dispel:SetShown(shown and dot and (not GridMode() or DotKind(kinds) ~= nil)) -- GRID: no gray corner square
   -- Lab: target member = BOX puts the gold edge box here instead (the Designer preview always shows the pointer)
   self.ring:SetShown(shown and selected and (self.isPreview or not ns.Redesign()) and true or false)
+  ns.styles.TestClick(self.ring, S.testing)
   if shown then
     local c = CLASS_COLOR[class] or RAID_CLASS_COLORS[class] or { r = 0.7, g = 0.7, b = 0.7 }
     if self.isPet then local pc = ns.PET_COLOR; c = { r = pc[1], g = pc[2], b = pc[3] } end -- pets: green

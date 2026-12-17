@@ -5,6 +5,14 @@
 - The default pointer style is now Bracket (glow), was Arrow. A style you picked yourself in the Arrow Designer stays.
 - The settings window keeps its size and place in every WHAT YOU SEE mode. Settings that do nothing in the mode you
   picked stay where they are, grayed out, and their tooltip says why (they used to disappear). Same for the color key.
+- **Low levels:** the dispel box shows only what you can cure so far. It used to show every kind your class can ever
+  cure, so a level 10 paladin got a box for Magic (Cleanse is level 42). Each kind turns on by itself when you learn its
+  spell; until then it's grayed out in the settings and says which level. Pick ALL to see them anyway.
+- POINTER STYLE is now GRID2 MARKER, right under WHAT YOU SEE: it only marks Grid2's frames (GRID2 and BOTH). In RAID
+  the group's mark is set in TARGET ARROW, and its box is always a box.
+- The Arrow Designer's button shows your pointer as it looks now. In Test Raid you can also click the pointer on the
+  frames to open the Designer.
+- Settings window: BLIZZARD FRAMES moved to the left column, the Arrow Designer to the end of the right one.
 
 ## [1.0.0] - 2026-12-15
 

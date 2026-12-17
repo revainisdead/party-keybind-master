@@ -16,11 +16,11 @@ actually use. That is bad design and **PTM never does it.**
    setting *does*, not what a word means.
 4. **Each section has its own color.** Red = test, gold = how it works, purple = keys, blue = what you
    see, green = presets, silver = options, teal = size, orange = groups per row, pink-violet = arrow designer,
-   green = target arrow, amber = pointer style, pink = dispels, light blue = Blizzard frames. The color helps you tell sections apart at a
+   green = target arrow, amber = Grid2 marker, pink = dispels, light blue = Blizzard frames. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
 5. **Gray out what doesn't apply, never hide it.** Every section and the color key are always there, so
    the window keeps its size and place. In a mode where a section does nothing (PRESETS, OPTIONS, SIZE,
-   DESIGNER, DISPELS... in GRID2; GROUPS PER ROW outside RAID; POINTER STYLE in BOX), the whole section is
+   DESIGNER, DISPELS... in GRID2; GROUPS PER ROW outside RAID; GRID2 MARKER without Grid2 on screen), the whole section is
    **grayed out and unclickable**, nothing lit, with a short note in its heading. The same goes for a
    single setting (e.g. "CC timer" while Crowd control is off). The tooltip always says why. Which
    section applies when: `ns.settings.WhyOff`. In combat, everything that moves or resizes the frames
@@ -44,7 +44,7 @@ actually use. That is bad design and **PTM never does it.**
 
 | Old setting | Now |
 |---|---|
-| Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Pointer style |
+| Mini box on/off, Grid2 marker off/box/arrow | **What you see**: Box / Pointer / Both + Grid2 marker |
 | Extra icons on/off, HoT icons off/mine/all, max HoTs 1–5 | **PRESETS**: Clean / Tank / Healer / Full switches; whose HoTs and Max HoTs (1–5, default 3) in **OPTIONS** |
 | Curse/Magic/Disease toggles, dispel priority | **Dispels you care about**: presets (All / My class / None) + Curse, Magic, Disease, Poison toggles. Priority removed; dot order is Curse → Magic → Disease → Poison |
 | TEST mode button | Kept, big and first: red **TEST RAID** button with a picture of sample groups, MOVE beside it |
