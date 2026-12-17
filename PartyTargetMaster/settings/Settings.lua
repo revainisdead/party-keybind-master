@@ -4,7 +4,7 @@ local S = ns.S -- shared state (TEST mode, picks, container status, ...)
 local Report, GAME, GAME_BUILD, GAME_TESTED, GameLabel, WIDTHS = ns.Report, ns.GAME, ns.GAME_BUILD, ns.GAME_TESTED, ns.GameLabel, ns.WIDTHS
 local Extra, box, bg, DISPEL, DISPEL_ORDER, CLASS_DISPELS = ns.Extra, ns.box, ns.bg, ns.DISPEL, ns.DISPEL_ORDER, ns.CLASS_DISPELS
 local THREAT, TimerStyle, ShowBox, RaidOn = ns.THREAT, ns.TimerStyle, ns.ShowBox, ns.RaidOn
-local Part, DispelOn, CcOn, HotsMode, AnyDetail, MatchingPreset = ns.Part, ns.DispelOn, ns.CcOn, ns.HotsMode, ns.AnyDetail, ns.MatchingPreset
+local Part, DispelOn, CcOn, HotsMode, MatchingPreset = ns.Part, ns.DispelOn, ns.CcOn, ns.HotsMode, ns.MatchingPreset
 local DETAIL_PRESETS = ns.DETAIL_PRESETS
 local ShowRows, PointerStyle, ApplyLayout, raid, Refresh = ns.ShowRows, ns.PointerStyle, ns.ApplyLayout, ns.raid, ns.Refresh
 local CcTimerStyle = ns.CcTimerStyle
@@ -230,15 +230,27 @@ local function SetOn(t, on, why)
 end
 local NOT_IN_COMBAT = "Not in combat: the game locks the frames until it ends."
 
--- Sections stack top to bottom (in ORDER, like settings together); ones that don't apply right now
--- are hidden.
+-- Sections stack top to bottom (in COLUMNS, like settings together). Every section is always there, so the
+-- window keeps its size and place; one that does nothing in this WHAT YOU SEE mode grays out as a whole.
+-- ns.settings.WhyOff(key): why that section is off now, and a short note for its heading (nil: it applies).
+local NEEDS_ROWS = { detail = true, timing = true, dispel = true, box = true, designer = true, target = true, blizz = true }
+function ns.settings.WhyOff(key)
+  if key == "raid" and not RaidOn() then return "Only in RAID mode: that's where all the groups show.", "RAID mode only" end
+  if NEEDS_ROWS[key] and not ShowRows() then
+    return "Not in GRID2 mode: it shows nothing of this addon's own but the marker.", "not in GRID2 mode"
+  end
+  if key == "pointer" and PointerStyle() == "off" then -- BOX, or RAID while the group gets the pointer
+    if not RaidOn() then return "Not in BOX mode: only your group shows, so there's nothing to mark.", "not in BOX mode" end
+    if ns.Redesign() then return "The group gets the pointer now (TARGET ARROW), so there's no box or arrow to pick.", "" end
+  end
+end
 -- FOLDING is switched off (Dec 13 2026: the window is clean enough without it). The code stays: set
 -- FOLDABLE = true to bring back "click a heading to fold a section away" (+/- arrow, TEST never folds).
 local FOLDABLE = false
 local function Folded(key) return FOLDABLE and PTM_DB.collapsed and PTM_DB.collapsed[key] or false end
 local UpdateUI -- defined below
 local sections = {}
-local function Section(key, heading, height, visible)
+local function Section(key, heading, height)
   local o = CreateFrame("Frame", nil, ui) -- outer: heading + body
   o:SetSize(UI_W - 24, height)
   local c = COLORS[key]
@@ -266,7 +278,7 @@ local function Section(key, heading, height, visible)
   line:SetColorTexture(c[1], c[2], c[3], 0.4)
   local s = CreateFrame("Frame", nil, o) -- body: everything below the heading (callers build into this)
   s:SetAllPoints(o)
-  s.color, s.visible, s.key, s.outer, s.openH, s.arrow = c, visible, key, o, height, arrow
+  s.color, s.key, s.outer, s.openH, s.arrow = c, key, o, height, arrow
   s.title = h
   s.hint = hb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   s.hint:SetPoint("RIGHT", 0, 0)
@@ -322,7 +334,7 @@ end
 
 -- Test: big and first. Fills the box with a fake raid so you can try keys and settings solo.
 -- Stays on until you click it off or enter combat.
-local testSec = Section("test", "TEST", 84, function() return true end)
+local testSec = Section("test", "TEST", 84)
 testSec.outer:SetWidth(UI_W * 2 - 36) -- TEST spans the whole window, above both columns
 local MOVE_W = 150 -- MOVE sits right of TEST: the two most used buttons, side by side
 local testBtn = Tile(testSec, UI_W * 2 - 36 - MOVE_W - 8, 60, "", nil,
@@ -343,7 +355,7 @@ testBtn:SetScript("OnClick", function()
   UpdateUI()
 end)
 
-local show = Section("show", "WHAT YOU SEE", 84, function() return true end)
+local show = Section("show", "WHAT YOU SEE", 84)
 Choices(show, {
   { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets the pointer or a gold box (TARGET ARROW)." },
   { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
@@ -353,7 +365,7 @@ Choices(show, {
 
 -- Detail: presets on top set the switches below, where you can see them (like the dispels).
 -- Flip a switch yourself and no preset lights up any more: the heading says "custom".
-local detail = Section("detail", "PRESETS", 230, ShowRows)
+local detail = Section("detail", "PRESETS", 230)
 detail.presets = {}
 do
   local gap, n = 6, #DETAIL_PRESETS
@@ -425,7 +437,7 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   return tiles
 end
 detail.switches = BuildSwitches(detail, SWITCHES, -70)
-local timing = Section("timing", "OPTIONS", 102, ShowRows)
+local timing = Section("timing", "OPTIONS", 102)
 timing.switches = BuildSwitches(timing, TIMER_SWITCHES, -22)
 local function SwitchState(key) -- lit?, label
   if key == "hotsFrom" then return HotsMode() ~= "off", "HoTs from: " .. (Part("hotsFrom") == "all" and "all" or "mine") end
@@ -438,7 +450,7 @@ end
 
 -- Raid frames: how many groups side by side before the next row (RAID mode only).
 -- One row of number tiles works like a slider: 1 = stacked, 8 = one long row. Group 1 top-right.
-local raidSec = Section("raid", "GROUPS PER ROW", 72, RaidOn)
+local raidSec = Section("raid", "GROUPS PER ROW", 72)
 do
   local gap = 4
   local w = math.floor((UI_W - 24 - gap * 7) / 8)
@@ -458,7 +470,7 @@ do
   cap:SetText("1 = stacked, 8 = one long row. Too many to fit? They wrap.")
 end
 
-local pointer = Section("pointer", "POINTER STYLE", 84, function() return PointerStyle() ~= "off" or RaidOn() end)
+local pointer = Section("pointer", "POINTER STYLE", 84)
 Choices(pointer, {
   { value = "box", art = "outline", label = "BOX", tip = "Gold box around the selected group." },
   { value = "arrow", label = "ARROW", tip = "Small gold arrow just right of the selected group, pointing at it." },
@@ -466,7 +478,7 @@ Choices(pointer, {
 
 -- Designer: opens the Designer window (looks: the target marker style). It also takes up the
 -- slack at the bottom of its column (flex), so both columns end level with no gap.
-local designerSec = Section("designer", "ARROW DESIGNER", 62, function() return ShowRows() end)
+local designerSec = Section("designer", "ARROW DESIGNER", 62)
 designerSec.flex = true
 local designerBtn = Tile(designerSec, UI_W - 24, 38, "", nil,
   "Pick how things look: the target marker and the heal forecast, with a live preview.")
@@ -483,7 +495,7 @@ designerBtn:SetScript("OnClick", function() local w = ns.styles.window; if w the
 -- Target arrow, compact: who gets the pointer (the Designer's style) and who the gold box, and the pointer's
 -- side on a row. Party and Member are opposite rows: each column is one choice (pointer and box never on both).
 --   column 1: party POINTER, member BOX (default)   column 2: party BOX, member POINTER (PTM_DB.look = "current")
-local targetSec = Section("target", "TARGET ARROW", 98, function() return ShowRows() or RaidOn() end)
+local targetSec = Section("target", "TARGET ARROW", 98)
 do
   local LW, gap = 58, 6
   local tw = math.floor((UI_W - 24 - LW - gap) / 2)
@@ -531,7 +543,7 @@ do
 end
 
 -- Blizzard frames: the game's own party / raid frames, hidden while ours are on screen
-local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84, function() return ShowRows() or RaidOn() end)
+local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84)
 Choices(blizzSec, {
   { value = "both", art = "blizzBoth", label = "HIDE ALL", tip = "Hide the game's party frames and raid frames (and its raid manager tab) while this addon's frames show." },
   { value = "party", art = "blizzParty", label = "RAID ONLY", tip = "Keep only the game's raid frames: its party frames are hidden." },
@@ -540,8 +552,8 @@ Choices(blizzSec, {
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
 -- Click a kind to flip it on its own; the preset that matches (if any) lights up.
--- Always there while rows show: with the Dispel dot off (e.g. TANK preset) it shows NONE, grayed out.
-local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136, ShowRows)
+-- With the Dispel dot off (e.g. TANK preset) it shows NONE, grayed out.
+local dispelSec = Section("dispel", "DISPELS YOU CARE ABOUT", 136)
 local myClassName, myClass = UnitClass("player")
 local function Set(list) local t = {}; for _, k in ipairs(list) do t[k] = true end; return t end
 local function ClassSet()
@@ -606,7 +618,7 @@ do
 end
 
 -- Keys: look like keycaps, click one then press the new key
-local keys = Section("keys", "SWITCH GROUP KEYS", 62, function() return true end)
+local keys = Section("keys", "SWITCH GROUP KEYS", 62)
 do -- "?" after the heading: ideas for binding the group keys and the target macros
   local lines = {
     { head = "1. Switch groups (the two keys below)" },
@@ -800,7 +812,7 @@ Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can be the first line
   .. "unit buttons too: click, @mouseover macros and Clique work on them.|r", nil, 10)
 
 -- How it works: the addon's big idea, first thing in the window. Folds away once you know it.
-local intro = Section("intro", "HOW IT WORKS", 112, function() return true end)
+local intro = Section("intro", "HOW IT WORKS", 112)
 do
   local big = intro:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   big:SetPoint("TOPLEFT", 0, -22)
@@ -820,7 +832,7 @@ do
 end
 
 -- Box: size and position, both change the box live
-local boxSec = Section("box", "SIZE", 82, ShowRows)
+local boxSec = Section("box", "SIZE", 82)
 -- Step sliders: "Size  [-] o--o--O--o--o [+]  100%". Click a stop, drag along the line, or use - / +.
 local function StepSlider(parent, y, name, n, tip)
   local sl = { n = n }
@@ -928,7 +940,7 @@ local function Layout()
     local h, grow, last = 0, nil, nil
     for _, key in ipairs(order) do
       local s = byKey[key]
-      if s and s.visible() then
+      if s then
         local folded = Folded(key)
         h = h + (folded and 18 or s.openH) + 8
         if not folded then last = s; if s.flex then grow = s end end
@@ -944,7 +956,7 @@ local function Layout()
     local y = top
     for _, key in ipairs(order) do
       local s = byKey[key]
-      if s and s.visible() then
+      if s then
         local folded = Folded(key)
         local h = folded and 18 or s.openH
         if s == cols[c].grow then h = h + (tallest - cols[c].h) end
@@ -955,8 +967,6 @@ local function Layout()
         s.outer:SetPoint("TOPLEFT", ui, "TOPLEFT", 12 + (c - 1) * (UI_W - 12), y)
         s.outer:Show()
         y = y - h - 8
-      elseif s then
-        s.outer:Hide()
       end
     end
   end
@@ -965,7 +975,7 @@ local function Layout()
   ui:SetScale(ns.settings.FitScale(h, UIParent:GetHeight())) -- a small screen / big UI scale: shrink to fit
 end
 
--- Color key, attached to the right; only shown when the box has colors to explain
+-- Color key, attached to the right. Always there; in GRID2 mode only the gold box's color is used, the rest grays out
 local legend = CreateFrame("Frame", nil, ui)
 legend:SetSize(250, 318)
 legend:SetPoint("TOPLEFT", ui, "TOPRIGHT", 2, 0)
@@ -1055,20 +1065,25 @@ function ns.PickColor(slot, label, anchor) -- no slot: just close it
   palette:Show()
 end
 legend:HookScript("OnHide", function() if palette:GetParent() == UIParent and not (ns.styles.window and ns.styles.window:IsShown()) then palette:Hide() end end)
-local keySwatches = {}
+local keySwatches, keyLines = {}, {} -- keyLines: every line's parts, to gray them out
+local keyHint
 local ly = -40
 do
   local hint = legend:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("TOP", 0, -24)
   hint:SetText("click a color to change it")
+  keyHint = hint
 end
 for _, e in ipairs(KEY) do
+  local line = { slot = e.slot }
+  keyLines[#keyLines + 1] = line
   local fs = legend:CreateFontString(nil, "OVERLAY", e.head and "GameFontNormalSmall" or "GameFontHighlightSmall")
   if e.head then
     ly = ly - 4
     fs:SetPoint("TOPLEFT", 10, ly)
     fs:SetTextColor(1, 0.82, 0)
     fs:SetText(e.head)
+    line[1] = fs
   else
     local sw = legend:CreateTexture(nil, "ARTWORK")
     sw:SetSize(12, 12)
@@ -1076,6 +1091,7 @@ for _, e in ipairs(KEY) do
     sw:SetColorTexture(unpack(e.c or SLOTS[e.slot]))
     fs:SetPoint("LEFT", sw, "RIGHT", 6, 0)
     fs:SetText(e.t)
+    line[1], line[2] = fs, sw
     if e.slot then
       keySwatches[#keySwatches + 1] = { tex = sw, slot = e.slot }
       local b = CreateFrame("Button", nil, legend) -- the whole line is the click target
@@ -1086,6 +1102,7 @@ for _, e in ipairs(KEY) do
       hl:SetAllPoints()
       hl:SetColorTexture(1, 1, 1, 0.08)
       b:SetScript("OnClick", function() ns.PickColor(e.slot, (e.t:gsub(":.*", "")), b) end)
+      line.button = b
     end
   end
   ly = ly - 16
@@ -1110,22 +1127,22 @@ UpdateUI = function()
   designerBtn.sub:SetText("Target marker: " .. ((ns.styles.Current() or {}).name or "Arrow"))
   if not PTM_DB then return end
   for _, s in ipairs(sections) do
-    if s.tiles then
-      for _, t in ipairs(s.tiles) do Paint(t, s.color, PTM_DB[s.setting] == t.value) end
+    s.off, s.offNote = ns.settings.WhyOff(s.key)
+    s.title:SetAlpha(s.off and 0.45 or 1)
+    for _, text in ipairs({ s:GetRegions() }) do text:SetAlpha(s.off and 0.45 or 1) end -- captions, row labels
+    s.hint:SetText(s.off and "|cff888888" .. s.offNote .. "|r" or "") -- (a section that applies: set below)
+    for _, t in ipairs(s.tiles or {}) do
+      Paint(t, s.color, not s.off and PTM_DB[s.setting] == t.value)
+      SetOn(t, not s.off, s.off)
     end
   end
-  -- POINTER STYLE marks the selected group in RAID only while the group gets the box (TARGET ARROW Party BOX);
-  -- with the pointer on the party it does nothing there: shown, grayed and unclickable (GRID2 modes still use it)
-  do
-    local used = PointerStyle() ~= "off" or not ns.Redesign()
-    for _, t in ipairs(pointer.tiles) do
-      Paint(t, pointer.color, used and PTM_DB.pointerMark == t.value)
-      SetOn(t, used, "The group gets the pointer now (TARGET ARROW), so there's no box or arrow to pick.")
-    end
-  end
+  SetOn(designerBtn, not designerSec.off, designerSec.off)
   do -- TARGET ARROW: the lit column, and Side grayed while the member gets the box
     local col = ns.Redesign() and 1 or 2
-    for _, t in ipairs(targetSec.look) do Paint(t, COLORS.target, t.col == col) end
+    for _, t in ipairs(targetSec.look) do
+      Paint(t, COLORS.target, not targetSec.off and t.col == col)
+      SetOn(t, not targetSec.off, targetSec.off)
+    end
     -- Side follows who has the pointer: LEFT / RIGHT on the member, TOP / BOTTOM on the party
     local party = col == 1
     local lit = party and (ns.styles.GroupSide() == "above" and 1 or 2) or (ns.styles.Side() == "left" and 1 or 2)
@@ -1135,11 +1152,11 @@ UpdateUI = function()
     for i, t in ipairs(targetSec.side) do
       t.label:SetText(words[i])
       t.tipText = tips[i]
-      local shows = not party or RaidOn() -- the pointer on the party is drawn by the raid frames only
+      local shows = not targetSec.off and (not party or RaidOn()) -- the pointer on the party is drawn by the raid frames only
       Paint(t, COLORS.target, shows and i == lit)
-      SetOn(t, shows, "The pointer on your party shows in RAID mode only.")
+      SetOn(t, shows, targetSec.off or "The pointer on your party shows in RAID mode only.")
     end
-    targetSec.hint:SetText(party and not RaidOn() and "|cff888888party pointer: RAID only|r" or "")
+    if not targetSec.off then targetSec.hint:SetText(party and not RaidOn() and "|cff888888party pointer: RAID only|r" or "") end
   end
   local needGrid = (PTM_DB.show == "pointer" or PTM_DB.show == "both") and not Grid2Frame -- only GRID2 modes use Grid2
   local kOn = ns.core.KeysOn()
@@ -1152,16 +1169,17 @@ UpdateUI = function()
     SetOn(cap, kOn and not fight, fight and NOT_IN_COMBAT or "The group keys are off (the switch on the left).")
   end
   -- Dispel dot off in PRESETS (TANK, CLEAN): the section stays, showing NONE, grayed and unclickable
-  local dOn = DispelOn()
+  local dOn = DispelOn() and not dispelSec.off
+  local dWhy = dispelSec.off or "Dispel dot is off in PRESETS."
   for _, t in ipairs(dispelSec.presets) do
     Paint(t, COLORS.dispel, dOn and SameSet(PTM_DB.dispel, t.preset.set()) or (not dOn and not next(t.preset.set())))
-    SetOn(t, dOn, "Dispel dot is off in PRESETS.")
+    SetOn(t, dOn, dWhy)
   end
   for _, t in ipairs(dispelSec.kinds) do
     Paint(t, DISPEL[t.kind], dOn and PTM_DB.dispel[t.kind] == true)
-    SetOn(t, dOn, "Dispel dot is off in PRESETS.")
+    SetOn(t, dOn, dWhy)
   end
-  dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r")
+  if not dispelSec.off then dispelSec.hint:SetText(dOn and "" or "|cff888888Dispel dot is off (PRESETS)|r") end
   -- KEEP after hiding: the game's frames come back only after a /reload (hidden ones stay hidden)
   local hidN = 0
   if ns.BlizzState then for _ in pairs((ns.BlizzState()) or {}) do hidN = hidN + 1 end end
@@ -1170,34 +1188,32 @@ UpdateUI = function()
   if ns.BlizzState then raidHid = select(2, ns.BlizzState()) and true or false end
   local bMode = ns.BlizzHide()
   local back = (bMode == "keep" and hidN > 0) or (bMode == "party" and raidHid)
-  blizzSec.hint:SetText(back and "|cffffaa33/reload to bring them back|r" or "")
-  -- GRID2 mode has no BLIZZARD FRAMES section: what was hidden earlier is said here
-  local lost = not ShowRows() and (hidN > 0 or raidHid)
-  show.hint:SetText(hintFight or (needGrid and "|cffff5555Grid2 not found|r")
-    or (lost and "|cffffaa33/reload for Blizzard's frames|r") or "")
+  back = back or (blizzSec.off and (hidN > 0 or raidHid)) -- GRID2 mode hides nothing, but earlier hiding lasts
+  if back then blizzSec.hint:SetText("|cffffaa33/reload to bring them back|r") end
+  show.hint:SetText(hintFight or (needGrid and "|cffff5555Grid2 not found|r") or "")
   -- in combat everything that moves or resizes the frames grays out; TEST and MOVE also in GRID2 mode (nothing of ours)
   for _, t in ipairs(show.tiles) do SetOn(t, not fight, NOT_IN_COMBAT) end
-  for _, t in ipairs(raidSec.tiles) do SetOn(t, not fight, NOT_IN_COMBAT) end
+  for _, t in ipairs(raidSec.tiles) do SetOn(t, not raidSec.off and not fight, raidSec.off or NOT_IN_COMBAT) end
   local fits = ns.frames.PerRow()
-  raidSec.hint:SetText(hintFight or (fits < ns.RaidPerRow() and "|cffffaa33" .. fits .. " fit at this size|r") or "")
-  sizeSl.SetOn(not fight, NOT_IN_COMBAT)
-  widthSl.SetOn(not fight, NOT_IN_COMBAT)
-  boxSec.hint:SetText(hintFight or "")
+  if not raidSec.off then raidSec.hint:SetText(hintFight or (fits < ns.RaidPerRow() and "|cffffaa33" .. fits .. " fit at this size|r") or "") end
+  sizeSl.SetOn(not boxSec.off and not fight, boxSec.off or NOT_IN_COMBAT)
+  widthSl.SetOn(not boxSec.off and not fight, boxSec.off or NOT_IN_COMBAT)
+  if not boxSec.off then boxSec.hint:SetText(hintFight or "") end
   local noRows = "GRID2 mode shows nothing of this addon's own but the marker."
   Paint(testBtn, COLORS.test, S.testing)
   SetOn(testBtn, not fight and ShowRows(), fight and NOT_IN_COMBAT or noRows)
   local match = MatchingPreset()
   for _, t in ipairs(detail.presets) do
-    Paint(t, COLORS.detail, match == t.preset)
-    SetOn(t, not fight, NOT_IN_COMBAT)
+    Paint(t, COLORS.detail, not detail.off and match == t.preset)
+    SetOn(t, not detail.off and not fight, detail.off or NOT_IN_COMBAT)
   end
-  detail.hint:SetText(hintFight or (match and "" or "|cffbbbbbbcustom|r"))
+  if not detail.off then detail.hint:SetText(hintFight or (match and "" or "|cffbbbbbbcustom|r")) end
   for _, t in ipairs(detail.switches) do
     local on, label = SwitchState(t.sw.key)
     local applies = t.sw.key ~= "bigDef" or HotsMode() ~= "off" -- big defensives sit in the HoT icons
-    on = on and applies
+    on = on and applies and not detail.off
     Paint(t, COLORS.detail, on)
-    SetOn(t, applies and not fight, fight and NOT_IN_COMBAT or "HoTs are off.")
+    SetOn(t, applies and not fight and not detail.off, detail.off or fight and NOT_IN_COMBAT or "HoTs are off.")
     t.mark:SetAlpha(on and 1 or 0.3)
     if label then t.label:SetText(label) end
   end
@@ -1205,8 +1221,10 @@ UpdateUI = function()
   -- Always shown; grayed out and unclickable while its feature (HoTs / crowd control) is off in PRESETS.
   for _, t in ipairs(timing.switches) do
     local applies, label = SwitchState(t.sw.key)
+    applies = applies and not timing.off
     Paint(t, COLORS.timing, applies)
-    SetOn(t, applies, "Its part is off in PRESETS.")
+    SetOn(t, applies, timing.off or "Its part is off in PRESETS.")
+    t.mark:SetAlpha(applies and 1 or 0.3)
     t.label:SetText(label)
   end
   testBtn.label:SetText(S.testing and "TEST RAID: ON" or "TEST RAID: OFF")
@@ -1226,7 +1244,13 @@ UpdateUI = function()
   Paint(moveBtn, COLORS.box, S.unlocked)
   SetOn(moveBtn, canMove, fight and NOT_IN_COMBAT or noRows)
   moveBtn.label:SetText(S.unlocked and "DONE MOVING" or "MOVE")
-  legend:SetShown(ShowRows() and AnyDetail())
+  local rows = ShowRows()
+  keyHint:SetText(rows and "click a color to change it" or "GRID2 mode uses only the gold box")
+  for _, line in ipairs(keyLines) do
+    local on = rows or line.slot == "box" -- the Grid2 marker has the gold box's color
+    for _, part in ipairs(line) do part:SetAlpha(on and 1 or 0.35) end
+    if line.button then line.button:SetEnabled(on); line.button:EnableMouse(on) end
+  end
   for _, k in ipairs(keySwatches) do local c = SLOTS[k.slot]; k.tex:SetColorTexture(c[1], c[2], c[3], 1) end
   Paint(defaultsBtn, { 0.8, 0.8, 0.8 }, next(PTM_DB.colors) ~= nil)
   Layout()
@@ -1237,7 +1261,9 @@ local function ChangedInner()
   ApplyLayout(); ns.Timed("rebuild icons", ns.Rebuild); Refresh(); UpdateUI(); ns.Show()
   if ns.HideBlizzard then ns.HideBlizzard() end
   local w = ns.styles.window -- the Arrow Designer's toggle and preview follow changes made here
-  if w and w:IsShown() and w.Update then w.Update() end
+  if w and w:IsShown() then
+    if not ShowRows() then w:Hide() elseif w.Update then w.Update() end -- GRID2 mode: its button is grayed out
+  end
 end
 function ns.Changed() ns.Timed("settings change", ChangedInner) end
 

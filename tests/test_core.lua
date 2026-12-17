@@ -144,10 +144,6 @@ H.test("no saved parts: the HEALER preset's switches", function()
   local ns = H.Load({}) -- (H.Load(nil) leaves PTM_DB to the mocks)
   for k, v in pairs(presetParts(ns, "healer")) do H.eq(ns.Part(k), v, k) end
 end)
-H.test("any detail: false only when every switch is off (whose HoTs doesn't count)", function()
-  H.eq(H.Load({ parts = { hotsFrom = "all" } }).AnyDetail(), false)
-  H.eq(H.Load({ parts = { lowHp = true } }).AnyDetail(), true)
-end)
 
 H.group("core: pointer style")
 H.test("a pointer only in GRID2 / BOTH, in the picked mark style", function()

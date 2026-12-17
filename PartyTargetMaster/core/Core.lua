@@ -226,10 +226,6 @@ end
 local function HpTextMode() if not Part("hpText") then return "off" end return Choice("hpStyle", "pct", "num") end
 local function HotsMode() if not Part("hots") then return "off" end return Part("hotsFrom") == "all" and "all" or "mine" end
 local function HotsMax() return math.max(1, math.min(MAX_ICON, Num("maxHots"))) end
-local function AnyDetail() -- anything besides name and health (the color key shows then)
-  for _, k in ipairs(DETAIL_PARTS) do if k ~= "hotsFrom" and Part(k) then return true end end
-  return false
-end
 local function MatchingPreset() -- the preset whose parts are exactly the current ones, or nil (custom)
   for _, p in ipairs(DETAIL_PRESETS) do
     local same = true
@@ -353,7 +349,7 @@ ns.LowHpOn, ns.DANGER_COLOR, ns.HpTextMode = LowHpOn, DANGER_COLOR, HpTextMode
 ns.PetsOn, ns.PetUnit, ns.PET_COLOR = PetsOn, PetUnit, PET_COLOR
 ns.TARGET_COLOR, ns.FORECAST_COLOR, ns.COLOR_SLOTS, ns.ApplyColors, ns.BOX_COLOR = TARGET_COLOR, FORECAST_COLOR, COLOR_SLOTS, ApplyColors, BOX_COLOR
 ns.DETAIL_PARTS, ns.DETAIL_PRESETS, ns.Part, ns.ThreatOn, ns.ManaOn, ns.RolesOn = DETAIL_PARTS, DETAIL_PRESETS, Part, ThreatOn, ManaOn, RolesOn
-ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.AnyDetail, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, AnyDetail, MatchingPreset
+ns.CcOn, ns.DispelOn, ns.BigDefOn, ns.MatchingPreset = CcOn, DispelOn, BigDefOn, MatchingPreset
 ns.HotsMax, ns.ForecastOn, ns.TimerStyle, ns.ShowBox, ns.ShowMode = HotsMax, ForecastOn, TimerStyle, ShowBox, ShowMode
 ns.CcTimerStyle, ns.CC_NUM_W = CcTimerStyle, CC_NUM_W
 ns.RaidOn, ns.ShowRows, ns.MarkStyle, ns.RaidPerRow, ns.Redesign = RaidOn, ShowRows, MarkStyle, RaidPerRow, Redesign

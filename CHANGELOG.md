@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - The default pointer style is now Bracket (glow), was Arrow. A style you picked yourself in the Arrow Designer stays.
+- The settings window keeps its size and place in every WHAT YOU SEE mode. Settings that do nothing in the mode you
+  picked stay where they are, grayed out, and their tooltip says why (they used to disappear). Same for the color key.
 
 ## [1.0.0] - 2026-12-15
 

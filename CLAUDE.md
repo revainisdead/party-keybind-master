@@ -77,8 +77,8 @@ Full rules: `docs/DESIGN.md`. The ones that matter most:
    a condition: when something doesn't apply, it stays in place, **grayed out and unclickable**,
    showing its off state (e.g. DISPELS YOU CARE ABOUT shows NONE, grayed, while the Dispel dot is off).
    Presets never add or remove UI.
-   - Exception: whole sections tied to the WHAT YOU SEE mode (frame sections hide in GRID2 mode,
-     GROUPS PER ROW only in RAID) and the color key (only when the frames show colors).
+   - Whole sections too: one that does nothing in the WHAT YOU SEE mode (e.g. most in GRID2) grays out in place
+     (`ns.settings.WhyOff`), as does the color key. The settings window never changes size or moves by itself.
 2. **Few modes, every choice visible at once.** Picture tiles, each change shows on screen immediately.
    No "every setting in the universe".
 3. **Presets drive switches, visibly**; flip one yourself and the preset header says "custom".

@@ -18,14 +18,13 @@ actually use. That is bad design and **PTM never does it.**
    see, green = presets, silver = options, teal = size, orange = groups per row, pink-violet = arrow designer,
    green = target arrow, amber = pointer style, pink = dispels, light blue = Blizzard frames. The color helps you tell sections apart at a
    glance; it is not a legend you need to learn (the color key panel is a separate thing).
-5. **Hide what doesn't apply.** PRESETS, OPTIONS, SIZE, DESIGNER, DISPELS and the like disappear in
-   GRID2 mode (nothing of ours to style); POINTER STYLE shows in GRID2 / BOTH / RAID; GROUPS PER ROW only in
-   RAID; the color key only appears when the frames have colors.
-   That's for whole sections. A single setting inside a shown section is **grayed out and
-   unclickable** when it doesn't apply (e.g. "CC timer" while Crowd control is off), never removed;
-   its tooltip says why. In combat that goes for everything that moves or resizes the frames.
-   Presets never add or remove sections: a section tied to a switch (DISPELS YOU CARE ABOUT and the
-   Dispel dot) stays where it is and grays out, showing NONE, while the switch is off.
+5. **Gray out what doesn't apply, never hide it.** Every section and the color key are always there, so
+   the window keeps its size and place. In a mode where a section does nothing (PRESETS, OPTIONS, SIZE,
+   DESIGNER, DISPELS... in GRID2; GROUPS PER ROW outside RAID; POINTER STYLE in BOX), the whole section is
+   **grayed out and unclickable**, nothing lit, with a short note in its heading. The same goes for a
+   single setting (e.g. "CC timer" while Crowd control is off). The tooltip always says why. Which
+   section applies when: `ns.settings.WhyOff`. In combat, everything that moves or resizes the frames
+   grays out too. DISPELS YOU CARE ABOUT shows NONE while the Dispel dot is off.
 6. **Presets drive the individual switches, visibly.** When a few related on/off choices are
    worth keeping (dispel kinds), put presets on top and the individual switches right below.
    Clicking a preset flips the switches where you can see it; flipping a switch lights whichever

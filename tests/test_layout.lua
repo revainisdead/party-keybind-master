@@ -280,6 +280,25 @@ H.test("a broken saved size never hides the frames", function()
   H.eq(H.Load({ scale = "x" }).core.Scale(), 1.5); H.eq(H.Load({ scale = 0 }).core.Scale(), 0.5)
   H.eq(H.Load({ scale = 2 }).core.Scale(), 2)
 end)
+H.test("settings sections: which are grayed out in each WHAT YOU SEE mode", function()
+  local KEYS = { "detail", "timing", "dispel", "box", "designer", "target", "blizz", "raid", "pointer",
+    "test", "show", "keys", "intro" }
+  local function Off(db)
+    local ns = H.Load(db)
+    local t = {}
+    for _, k in ipairs(KEYS) do
+      local why, note = ns.settings.WhyOff(k)
+      if why then H.eq(type(note), "string", k .. " note"); t[#t + 1] = k end
+    end
+    return table.concat(t, " ")
+  end
+  H.eq(Off({ show = "raid", look = "party" }), "pointer")
+  H.eq(Off({ show = "raid", look = "current" }), "")
+  H.eq(Off({ show = "box", look = "party" }), "raid pointer")
+  H.eq(Off({ show = "box", look = "current" }), "raid pointer")
+  H.eq(Off({ show = "both" }), "raid")
+  H.eq(Off({ show = "pointer" }), "detail timing dispel box designer target blizz raid")
+end)
 H.test("target macros: account slots first, then the character's, or no room", function()
   local Slots = H.Load(nil).settings.MacroSlots
   H.eq(table.concat(Slots(5, 10, 10), ","), "account,account,account,account,account")
