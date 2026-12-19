@@ -103,4 +103,4 @@ Free and open source (MIT).
 
 ## Found a bug?
 
-Report it on [GitHub](https://github.com/revainisdead/party-target-master/issues) or in the comments on CurseForge: what you did, and what happened. The source code is [on GitHub](https://github.com/revainisdead/party-target-master) too.
+Report it on [GitHub](https://github.com/revainisdead/party-target-master/issues) or in the comments on CurseForge. The source code is [on GitHub](https://github.com/revainisdead/party-target-master) too.
