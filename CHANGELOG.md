@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.2] - 2026-12-18
 
 - Fixed: in a raid, after a group key (e.g. Tab) the box could jump back to the other group a moment later, so the
   target keys 1-5 picked people in the wrong group. Happened when the game counted the whole raid as your party

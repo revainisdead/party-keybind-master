@@ -149,3 +149,54 @@ H.test("the target conditional and the party check disagree: the group stays", f
   w.said = nil
   w.macro(2, 3); H.eq(w.group(), 2, "right answers again: follows")
 end)
+H.group("target follow: trusting the game's party answers (checked live, member by member)")
+H.test("small groups (3 and 2): right answers, it follows both ways", function()
+  local w = World({ 3, 2 })
+  w.own(1, 1, true)
+  w.macro(2, 2); H.eq(w.group(), 2, "to group 2")
+  w.macro(1, 3); H.eq(w.group(), 1, "back to group 1")
+end)
+H.test("one wrong member is enough to stay put; yourself is the one exception, and only once", function()
+  local w = World({ 5, 5 })
+  w.own(1, 2, false) -- you are member 2 of group 1; the game doesn't count you
+  w.cycle:SetAttribute("selfAim", "none")
+  w.said = function(u)
+    if u == w.unit(1, 2) then return "none" end -- you: answers like selfAim, allowed
+    return w.party[u] and "mine" or "other"
+  end
+  w.macro(2, 3); H.eq(w.group(), 2, "your own odd answer is fine")
+  local said = w.said
+  w.said = function(u) if u == w.unit(2, 4) then return "none" end return said(u) end -- a second odd answer
+  w.macro(1, 4); H.eq(w.group(), 2, "two odd answers: stays")
+  w.said = function(u) if u == w.unit(2, 4) then return "mine" end return said(u) end -- someone else odd
+  w.macro(1, 4); H.eq(w.group(), 2, "another member counted wrong: stays")
+end)
+H.test("an odd answer that isn't what you'd answer is not taken for you", function()
+  local w = World({ 5, 5 })
+  w.own(1, 1, true)
+  w.cycle:SetAttribute("selfAim", "mine")
+  w.said = function(u) if u == w.unit(2, 1) then return "none" end return w.party[u] and "mine" or "other" end
+  w.macro(2, 3); H.eq(w.group(), 1)
+end)
+H.test("bad answers in a live check: it keeps asking, and follows once they're right, with no new target", function()
+  local w = World({ 5, 5 })
+  w.own(1, 1, true)
+  w.cycle:SetAttribute("selfAim", "none")
+  w.target = w.unit(2, 3)
+  w.said = function() return "mine" end
+  H.eq(w.control:RunAttribute("aim", "other"), true, "asked again"); H.eq(w.group(), 1, "stays")
+  w.said = nil
+  H.eq(w.control:RunAttribute("aim", "other"), true, "asked again"); H.eq(w.group(), 2, "now follows")
+end)
+H.test("only your group in the raid: nothing to follow to", function()
+  local w = World({ 4 })
+  w.own(1, 1, true)
+  w.control:RunAttribute("aim", "other"); H.eq(w.group(), 1)
+end)
+H.test("nobody counted as your party: stays (every key still works)", function()
+  local w = World({ 5, 5 })
+  w.party = {}
+  w.cycle:SetAttribute("group", 2)
+  w.control:RunAttribute("aim", "mine"); H.eq(w.group(), 2)
+  w.switch(nil, true); H.eq(w.group(), 1, "the group key still moves")
+end)
