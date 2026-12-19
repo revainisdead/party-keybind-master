@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The group keys' on/off switch shows a green check when on and a dim gray X when off (was a green light).
 - Target macros window: a second row of squares for the pet macros (PTM6-10). Each square is on (drag it to your
   bar) or off (click to make just that macro); right-click deletes a macro the addon made. CREATE ALL 5 MACROS still
   makes only the member macros 1-5. New icons: party 1 has its own, 2-5 share one, pets show Mend Pet.

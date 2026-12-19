@@ -8,7 +8,7 @@ ns.S = S
 -- change it here only; tests/test_core.lua pins this table. Two kinds of default have their own tables:
 -- the PRESETS switches (DETAIL_PRESETS, picked by `preset` below) and the colors (COLOR_SLOTS).
 local DEFAULTS = {
-  -- keys (cycle groups up / down), and whether they're on (the green light in SWITCH GROUP KEYS)
+  -- keys (cycle groups up / down), and whether they're on (the green check in SWITCH GROUP KEYS)
   up = "`", down = "SHIFT-`", keysOn = true,
   -- WHAT YOU SEE: raid / box / pointer (GRID2) / both
   show = "raid",

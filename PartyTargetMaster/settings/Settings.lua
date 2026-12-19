@@ -635,7 +635,7 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
     { head = "1. Switch groups (the two keys below)" },
     "They start on ~ and Shift-~ (the key left of 1), so your normal targeting keys stay as they are.",
     "Tab and Shift-Tab are a good idea too: easy to reach. They then switch groups instead of targeting enemies.",
-    "The green light left of the keys turns them off: whatever you had on those keys works again.",
+    "The green check left of the keys turns them off: whatever you had on those keys works again.",
     " ",
     { head = "2. Target the group's members (target macros)" },
     "Bind each macro to a key. It always targets that member of the group you're on:",
@@ -657,8 +657,10 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
   keys.help = q
 end
 -- (shared state: ns.S)
--- On/off: a thin switch left of the keycaps with a green light. Off = the group keys do nothing (unbound).
-local KEYS_SW = 14
+-- On/off: a switch left of the keycaps with an "enabled" icon: a green check when on, a dim gray X when off
+-- (the game's own ready-check icons). Off = the group keys do nothing (unbound).
+local KEYS_SW = 22
+local ICON_ON, ICON_OFF = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\RaidFrame\\ReadyCheck-NotReady"
 local keysSw = CreateFrame("Button", nil, keys)
 keysSw:SetSize(KEYS_SW, 26)
 keysSw:SetPoint("TOPLEFT", 0, -36)
@@ -673,15 +675,15 @@ do
   keysSw.edge:SetColorTexture(0.35, 0.35, 0.35, 1)
   swBg:SetDrawLayer("ARTWORK", -1)
   keysSw.light = keysSw:CreateTexture(nil, "ARTWORK")
-  keysSw.light:SetPoint("TOPLEFT", 3, -3)
-  keysSw.light:SetPoint("BOTTOMRIGHT", -3, 3)
+  keysSw.light:SetSize(16, 16)
+  keysSw.light:SetPoint("CENTER")
   local hl = keysSw:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.12)
   keysSw:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Group keys: " .. (ns.core.KeysOn() and "|cff33ff33ON|r" or "|cffff5555OFF|r"))
-    GameTooltip:AddLine("Green light: the two keys switch groups. Off: they do nothing for PTM (whatever you had on " ..
+    GameTooltip:AddLine("Green check: the two keys switch groups. Off: they do nothing for PTM (whatever you had on " ..
       "those keys works again). Click to flip. Can't be changed in combat.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
@@ -1231,7 +1233,9 @@ UpdateUI = function()
   local needGrid = (PTM_DB.show == "pointer" or PTM_DB.show == "both") and not Grid2Frame -- only GRID2 modes use Grid2
   local kOn = ns.core.KeysOn()
   SetOn(keysSw, not fight) -- the switch changes key bindings: out of combat only
-  keysSw.light:SetColorTexture(kOn and 0.2 or 0.12, kOn and 1 or 0.12, kOn and 0.2 or 0.12, 1)
+  keysSw.light:SetTexture(kOn and ICON_ON or ICON_OFF)
+  keysSw.light:SetDesaturated(not kOn)
+  keysSw.light:SetAlpha(kOn and 1 or 0.45)
   keysSw.edge:SetColorTexture(kOn and 0.2 or 0.35, kOn and 0.7 or 0.35, kOn and 0.2 or 0.35, 1)
   for which, cap in pairs(keycaps) do -- keys off: the keycaps stay, grayed and unclickable
     Paint(cap, COLORS.keys, kOn and S.waiting == which)

@@ -17,7 +17,7 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **SWITCH-2** Your target moves to the same party number of the new group: party 2 stays party 2.
 - **SWITCH-3** A group too small for your number: its last member. Your number is back in the next group that has it.
 - **SWITCH-4** With an enemy targeted, or nobody, the group switches and your target stays.
-- **SWITCH-5** You pick the keys. Switched off (the light in the settings), your own binds on them work again.
+- **SWITCH-5** You pick the keys. Switched off (the check in the settings), your own binds on them work again.
 - **SWITCH-6** Solo or in a party there is one group: you and your party.
 
 ## Target members

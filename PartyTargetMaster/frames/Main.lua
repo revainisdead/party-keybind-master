@@ -337,7 +337,7 @@ local function RefreshInner()
   cycle:SetAttribute("group", cur)
   -- the group keys first: nothing after this may leave you stuck on one group
   ClearOverrideBindings(cycle)
-  if ns.core.KeysOn() then -- the green light in SWITCH GROUP KEYS; off: no group keys at all
+  if ns.core.KeysOn() then -- the green check in SWITCH GROUP KEYS; off: no group keys at all
     SetOverrideBindingClick(cycle, true, PTM_DB.up, "PTMSwitch", "LeftButton") -- switch, keeping the party number targeted
     SetOverrideBindingClick(cycle, true, PTM_DB.down, "PTMSwitch", "RightButton")
   end

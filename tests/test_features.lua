@@ -60,7 +60,7 @@ feature("SWITCH-4", "an enemy or no target: the group switches, your target stay
     clean(w)
   end)
 end)
-feature("SWITCH-5", "your own keys, and the on / off light", function()
+feature("SWITCH-5", "your own keys, and the on / off switch", function()
   local w = World.Raid({ 5, 5 }, { db = { up = "TAB", down = "SHIFT-TAB" } })
   ok(w.press("TAB")); eq(w.group(), 2)
   ok(w.press("SHIFT-TAB")); eq(w.group(), 1)

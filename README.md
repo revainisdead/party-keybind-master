@@ -41,7 +41,7 @@ Use your 1-5 keys if they're free, or Alt-1 to Alt-5 if your spells sit there. P
 
 Pets have their own five targets, in the same order they show under their group. Pets are off at first: one switch in the settings turns them on.
 
-The group keys have an on/off light in the settings: switch it off and your own binds on those keys work again.
+The group keys have an on/off switch in the settings (a green check when on): switch it off and your own binds on those keys work again.
 
 ## See what a healer needs
 
