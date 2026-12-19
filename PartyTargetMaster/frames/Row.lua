@@ -853,6 +853,13 @@ function Row:Draw(unit, fake, pickSel, seed)
     -- dispel box: just inside the gold box while that's on the edge (lines are 2px), else out on the edge
     local inset = tbox and 2 or 0
     if self.dispelInset ~= inset then self.dispelInset = inset; PlaceBox(self.dispelBox, inset) end
+    -- healers' mana: up and in by the same 2px, so the gold box's bottom line (drawn over it) doesn't hide it
+    if self.manaInset ~= inset then
+      self.manaInset = inset
+      self.mana:ClearAllPoints()
+      self.mana:SetPoint("BOTTOMLEFT", inset, inset)
+      self.mana:SetPoint("BOTTOMRIGHT", -inset, inset)
+    end
     for b in pairs(self.boxButtons or {}) do
       if b.box and b.inset ~= inset then pcall(PlaceDotBox, b, inset) end
     end

@@ -447,6 +447,15 @@ feature("MEMBER-7", "priority role: tank shield and healer cross; healers' mana"
   eq(Look({ role = "TANK" }, { roles = false }).roleIcon:IsShown(), false, "off")
   eq(Look({ role = "HEALER" }, { roles = false }).roleIcon:IsShown(), false, "off")
   eq(Look({ role = "HEALER" }, { mana = false }).mana:IsShown(), false, "off")
+  local w = World.Raid({ 5, 5 }, { db = {} }) -- your target's gold box: the mana moves up inside it, still seen
+  w.person("A2").role, w.person("A2").mana = "HEALER", 50
+  w.ns.Changed(); w.tick()
+  local function Bottom(r) local p = r.mana.points[1]; return p[1] .. " " .. p[2] .. " " .. p[3] end
+  eq(Bottom(w.cell("A2")), "BOTTOMLEFT 0 0", "on the bottom edge")
+  w.click("PTM2"); w.tick()
+  ok(w.cell("A2").threatBox[1]:IsShown(), "the gold box"); ok(w.cell("A2").mana:IsShown())
+  eq(Bottom(w.cell("A2")), "BOTTOMLEFT 2 2", "up and in, above the box's line")
+  clean(w)
 end)
 feature("MEMBER-8", "low-health glow under 25%: not for the dead or offline", function()
   -- the game draws it: the glow's bar is full when 25% of their max health is at least what they have left

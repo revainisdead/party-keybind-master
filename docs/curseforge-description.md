@@ -4,6 +4,8 @@
 
 - **Target the actual group**, not just a party member: one key steps through the raid's groups.
 - **The same 5 keys reach the whole raid.** Keys 1-5 always target members 1-5 of the group you're on.
+- **HoT Projected Healing:** see the healing your HoTs still have to tick, right after the health. Few addons show this.
+- **Incoming Direct Heals:** heals being cast on someone show too, in their own pattern and color.
 - **See tank and healer roles** right on the raid frames: the tank shield, the healer cross, the healers' mana.
 - **Mix and match:** customize your target arrow, how you target, and the colors.
 - **Fix Hunter Hawk Frames:** moved your pet frame in Edit Mode and your hawk timers vanished? A game bug: they're back, under your player frame.
