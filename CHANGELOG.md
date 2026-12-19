@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.4] - 2026-12-19
 
 - The description starts with what makes the addon different.
 - Priority role (was Tank shield): healers now get the healer cross before their name too, next to the tank shield. On by default; the switch sits next to Pets.
