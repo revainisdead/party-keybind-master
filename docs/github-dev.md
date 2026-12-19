@@ -22,7 +22,7 @@ make check    # Lua 5.1 syntax + luacheck only
 ```
 
 Toolchain lives in `docker/Dockerfile`; lint rules and the known WoW API names are in `.luacheckrc`.
-Override with `make dev WOW_FLAVOR=_retail_` (or `WOW_ROOT=...`) if needed.
+Retail (testing): `make dev-retail`. Another install folder: `WOW_ROOT=... make dev`.
 
 ## Tests
 `make test` runs everything in `tests/` (plain Lua 5.1, no game needed).

@@ -8,6 +8,8 @@ group's members; our own party box / raid frames show what a healer needs. Addon
 
 - `make dev`: lint (luacheck, Docker) + unit tests, then deploy into the local WoW (`_forever_`). `/reload` in game.
 - `make test`: unit tests only. `make check`: lint only.
+- `make dev-retail`: same, into Retail (testing only; adds Retail's interface number to the deployed TOC, never the repo's).
+  `make dev-forever` = `make dev`. Prefer make targets over `VAR=... make` commands.
 - Run shell pipelines with `set -o pipefail`. Use absolute paths (the working dir moves).
 - A new or moved file in the TOC needs a full game restart, not just `/reload`.
 

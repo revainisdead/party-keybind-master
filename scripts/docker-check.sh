@@ -130,7 +130,7 @@ done
 addons="$WOW_ROOT/$WOW_FLAVOR/Interface/AddOns"
 if [[ -d "$addons" ]]; then ok "WoW AddOns folder found ($WOW_FLAVOR)"
 elif [[ -d "$WOW_ROOT/$WOW_FLAVOR" ]]; then warn "$WOW_FLAVOR exists but has no Interface/AddOns yet (deploy will create it)"
-else fail "WoW install not found: $WOW_ROOT/$WOW_FLAVOR"; hint "set WOW_ROOT / WOW_FLAVOR, e.g. make dev WOW_FLAVOR=_retail_"; fi
+else fail "WoW install not found: $WOW_ROOT/$WOW_FLAVOR"; hint "set WOW_ROOT / WOW_FLAVOR, or use make dev-retail"; fi
 
 # ---------------------------------------------------------------------------
 echo

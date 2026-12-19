@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy the addon into the local WoW install (WSL). Run after edits, then /reload in game.
-#   WOW_FLAVOR=_retail_ scripts/deploy-local.sh   # override flavor (default _forever_)
+#   make deploy-forever / make deploy-retail run this (WOW_FLAVOR picks the install, default _forever_)
 set -euo pipefail
 WOW_ROOT="${WOW_ROOT:-/mnt/c/Program Files (x86)/World of Warcraft}"
 WOW_FLAVOR="${WOW_FLAVOR:-_forever_}"

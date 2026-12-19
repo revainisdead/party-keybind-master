@@ -46,7 +46,7 @@ Every `WOW_PROJECT_*` constant and `Enum.SeasonID` value is nil-guarded, since n
 ## Steps
 
 1. ✅ Detect the client and show the badge (green = tested, amber = untested).
-2. **Retail test pass** (`make dev WOW_FLAVOR=_retail_`; tick "Load out of date AddOns"):
+2. **Retail test pass** (`make dev-retail`, which adds Retail's interface number to the deployed copy's TOC only):
    box, group cycling, PTM1-5, macros, containers, the HoT list (retail spell IDs are already in `HOT_IDS`).
 3. **Classic Era / SoD / Anniversary test pass** (`WOW_FLAVOR=_classic_era_`, or `_anniversary_`):
    confirm the manual scan path works in combat, `UnitBuff` fallback, `GetSpellInfo` names,
