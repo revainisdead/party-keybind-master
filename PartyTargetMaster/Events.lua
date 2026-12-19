@@ -7,14 +7,6 @@ local StopWaiting = ns.StopWaiting
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
--- Logging out (or /reload): this character's settings are what a new character starts with
-do
-  local bye = CreateFrame("Frame")
-  bye:RegisterEvent("PLAYER_LOGOUT")
-  bye:SetScript("OnEvent", function()
-    if type(PTM_DB) == "table" and type(PTM_CharDB) == "table" then ns.core.CharSave(PTM_DB, PTM_CharDB) end
-  end)
-end
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")

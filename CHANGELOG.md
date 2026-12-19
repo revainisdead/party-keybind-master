@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The Lab is open to everyone: experimental settings to try, in their own window (the Lab button at the top of the settings window). Found a bug? Report it on GitHub or CurseForge.
+- Per-character settings: a character's first login keeps your settings from before, not the last character's (a new key on your hunter showed up on your druid).
 - In the Lab: Me in spot 1, Reverse target order (key 1 targets the group's bottom member), Show macro keybinds (the key each target macro is on), Fix hunter hawk frame (on/off and where), and Move pet happiness icon.
 
 ## [1.0.4] - 2026-12-19

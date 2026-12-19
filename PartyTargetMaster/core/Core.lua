@@ -67,8 +67,10 @@ ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num, Flag = Flag }
 -- ===== Per character: settings each character keeps for itself =====
 -- The group keys and their switch, PRESETS (the switches in PTM_DB.parts) and OPTIONS. They're saved in PTM_CharDB
 -- (one per character); everything else stays account-wide in PTM_DB. The code keeps reading and writing
--- PTM_DB.<key>: CharSetup routes these keys to the character's table. A character's first login takes the
--- settings of the last character played (PTM_DB.newChar, saved at logout), so the update changes nothing you see.
+-- PTM_DB.<key>: CharSetup routes these keys to the character's table. A character without its own yet starts with
+-- your settings from before per-character settings came (PTM_DB.newChar, taken once, never overwritten): every
+-- character keeps what it had, and a change on one never reaches the others. (It used to be the last character
+-- played, saved at logout: a change on your hunter then showed up on your druid's first login.)
 local CHAR_KEYS = { up = true, down = true, keysOn = true, parts = true, hpStyle = true, maxHots = true,
   timerStyle = true, ccTimer = true }
 ns.core.CHAR_KEYS = CHAR_KEYS
@@ -95,12 +97,6 @@ function ns.core.CharSetup(db, char)
     __index = function(_, k) if CHAR_KEYS[k] then return char[k] end end,
     __newindex = function(t, k, v) if CHAR_KEYS[k] then char[k] = v else rawset(t, k, v) end end,
   })
-end
--- At logout: this character's settings become what the next new character starts with
-function ns.core.CharSave(db, char)
-  local seed = {}
-  for k in pairs(CHAR_KEYS) do seed[k] = Copy(char[k]) end
-  rawset(db, "newChar", seed)
 end
 -- SWITCH GROUP KEYS on (the keys switch groups) or off (they do nothing for PTM: your own binds work again)
 function ns.core.KeysOn() return Flag("keysOn") end

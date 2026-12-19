@@ -250,7 +250,7 @@ H.test("CharSetup: per-character keys go to the character's table; the rest stay
   db.keysOn = false; H.eq(char.keysOn, false); H.eq(rawget(db, "keysOn"), nil)
   db.scale = 3; H.eq(rawget(db, "scale"), 3, "account-wide"); H.eq(char.scale, nil)
   ns.core.CharSetup(db, {}); H.eq(db.up, "F", "a second call changes nothing")
-  ns.core.CharSave(db, char); H.eq(rawget(db, "newChar").keysOn, false, "at logout: what a new character gets")
+  H.eq(rawget(db, "newChar").keysOn, nil, "a change on one character never becomes another's start")
   for k in pairs(ns.core.CHAR_KEYS) do H.ok(ns.core.DEFAULTS[k] ~= nil or k == "parts", k .. " is a setting") end
 end)
 

@@ -537,22 +537,23 @@ feature("SETTINGS-6", "colors from the color key, per class dispels", function()
   eq(db.dispelByClass.DRUID.Curse, true, "the druid's are kept")
   clean(w); clean(priest)
 end)
-feature("SETTINGS-9", "keys, PRESETS and OPTIONS per character; a new one starts with the last one's", function()
+feature("SETTINGS-9", "keys, PRESETS and OPTIONS per character; each keeps what it had before", function()
   local function SavedFile(db) local t = {} for k, v in pairs(db) do t[k] = v end return t end -- what a reload reads back
-  local main = World.Raid({ 5, 5 }, { db = { keysOn = false, maxHots = 5, scale = 2 } })
-  eq(main.ns.core.KeysOn(), false, "your settings from before carry over"); eq(main.ns.HotsMax(), 5)
-  local mine = main.env.PTM_CharDB
-  eq(mine.keysOn, false, "saved with this character")
-  main.env.PTM_DB.keysOn, main.env.PTM_DB.maxHots = true, 2
-  main.event("PLAYER_LOGOUT")
-  local alt = World.Raid({ 5, 5 }, { db = SavedFile(main.env.PTM_DB) }) -- a new character
-  eq(alt.ns.core.KeysOn(), true, "starts with the last character's"); eq(alt.ns.HotsMax(), 2)
-  alt.env.PTM_DB.keysOn, alt.env.PTM_DB.scale = false, 1
-  alt.event("PLAYER_LOGOUT")
-  local back = World.Raid({ 5, 5 }, { db = SavedFile(alt.env.PTM_DB), charDb = mine })
-  eq(back.ns.core.KeysOn(), true, "the first character keeps its own")
+  local hunter = World.Raid({ 5, 5 }, { db = { up = "TAB", keysOn = false, maxHots = 5, scale = 2 } })
+  eq(hunter.ns.core.KeysOn(), false, "your settings from before carry over"); eq(hunter.ns.HotsMax(), 5)
+  local mine = hunter.env.PTM_CharDB
+  eq(mine.up, "TAB", "saved with this character")
+  hunter.env.PTM_DB.up, hunter.env.PTM_DB.keysOn, hunter.env.PTM_DB.maxHots = "`", true, 2
+  hunter.event("PLAYER_LOGOUT")
+  local druid = World.Raid({ 5, 5 }, { db = SavedFile(hunter.env.PTM_DB) }) -- first login since the update
+  eq(druid.env.PTM_DB.up, "TAB", "keeps what it had: the hunter's new key stays on the hunter")
+  eq(druid.ns.core.KeysOn(), false); eq(druid.ns.HotsMax(), 5)
+  druid.env.PTM_DB.keysOn, druid.env.PTM_DB.scale = true, 1
+  druid.event("PLAYER_LOGOUT")
+  local back = World.Raid({ 5, 5 }, { db = SavedFile(druid.env.PTM_DB), charDb = mine })
+  eq(back.env.PTM_DB.up, "`", "the hunter keeps its own"); eq(back.ns.HotsMax(), 2)
   eq(back.ns.core.Scale(), 1, "SIZE is the same on every character")
-  clean(main); clean(alt); clean(back)
+  clean(hunter); clean(druid); clean(back)
 end)
 feature("SETTINGS-8", "the Arrow Designer's button shows your pointer; in Test Raid, click the pointer itself to get there", function()
   local w = World.Raid({ 5, 5 }); w.ns.ui:Show()

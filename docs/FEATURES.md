@@ -83,8 +83,8 @@ Each part has an on / off switch.
 - **SETTINGS-7** The game's own frames: hide all, hide only its party frames, or keep them.
 - **SETTINGS-8** The Arrow Designer's button shows your pointer as it is now. In Test Raid, clicking the pointer on the
   frames opens the Designer; in play it never takes a click.
-- **SETTINGS-9** The group keys (and their switch), PRESETS and OPTIONS are kept per character. A new character starts with
-  the last one's; the rest (look, size, colors, spot) is the same on every character.
+- **SETTINGS-9** The group keys (and their switch), PRESETS and OPTIONS are kept per character. A character without its
+  own starts with your settings from before; the rest (look, size, colors, spot) is the same on every character.
 
 ## Fixes for the game's own frames
 
