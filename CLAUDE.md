@@ -32,7 +32,7 @@ the app that owns that job. No grand scheme, just clear homes, so the addon can 
 | `styles/` | how the target marker and the heal forecast look: registries, style files, glow twins, the Designer window |
 | `auras/` | spell lists, buff/debuff reading, dispel kinds, the game's aura containers, HoT amounts |
 | `frames/` | what's on screen: secure buttons, rows, box, raid frames, pointer marker, main draw loop |
-| `settings/` | the settings window (`/ptm`), and the Lab window (experimental settings, open to everyone in releases too; `plans/redesign.md`) |
+| `settings/` | the settings window (`/ptm`), and the Lab window (experimental settings, open to everyone in releases too; `docs/plans/redesign.md`) |
 | `debug/` | the Debug menu, probes and the `/ptm` slash command (incl. `reset`) |
 | `Events.lua` (root) | startup wiring: saved-variable defaults, events, minimap button, hiding the game's frames |
 
@@ -94,11 +94,11 @@ Full rules: `docs/DESIGN.md`. The ones that matter most:
 ## Public text rules
 
 - Free addon, MIT. Donations: PayPal, on the CurseForge page only, **never in game**.
-- Content / look packs, paid packs and pack licensing are internal plans only (`plans/*.md`,
+- Content / look packs, paid packs and pack licensing are internal plans only (`docs/plans/*.md`,
   `docs/ideas/`): never in the README, CurseForge text, changelog or in game. In game: "Arrow Designer", "styles".
 - Don't name other addons used for comparison in docs or public text.
-- `docs/` and `plans/` file names use hyphens (except `DESIGN.md`, `FEATURES.md`). Plans (internal, never in the release
-  zip: `.pkgmeta`) live in `plans/`, named for what they plan, without a "PLAN" prefix.
+- `docs/` file names use hyphens (except `DESIGN.md`, `FEATURES.md`). Plans (internal, never in the release
+  zip: `.pkgmeta` leaves out `docs/`) live in `docs/plans/`, named for what they plan, without a "PLAN" prefix.
 - **Top Features List**: the bullet list under "Top features" at the top of `docs/curseforge-description.md` (and the
   README). New headline features go at its end.
 - The README is `docs/curseforge-description.md` plus a GitHub-only end: change both (`tests/test_docs.lua` checks).

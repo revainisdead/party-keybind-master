@@ -118,7 +118,7 @@ do
     if UnitHealthPercent then Try("UnitHealthPercent", function() return UnitHealthPercent(unit) end) end
   end
 
-  -- /ptm probe heals [unit]: what a "HoT forecast" could use on this client (plans/hot-forecast.md).
+  -- /ptm probe heals [unit]: what a "HoT forecast" could use on this client (docs/plans/hot-forecast.md).
   -- Run it IN COMBAT, a few seconds after putting a HoT on the unit.
   local healLog = { casts = 0 }
   local healWatch = CreateFrame("Frame")

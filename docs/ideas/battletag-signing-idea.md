@@ -2,7 +2,7 @@
 
 **Status: idea only (Dec 13 2026).** Not used: the user doesn't want packs tied to a BattleTag for now.
 The chosen way is the "Licensed to" email stamp in
-[../../plans/server-code-cross-check.md](../../plans/server-code-cross-check.md). This is the step up, if packs
+[../plans/server-code-cross-check.md](../plans/server-code-cross-check.md). This is the step up, if packs
 get shared a lot in practice. Adding it later is a server change; packs already sold keep working.
 
 ## Packs bound to the buyer's BattleTag

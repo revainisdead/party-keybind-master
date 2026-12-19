@@ -16,7 +16,7 @@ BUILD="dev $(git rev-parse --short HEAD 2>/dev/null || echo nogit)$(git diff --q
 find "$DEST" -name "*.lua" -exec sed -i "s/@dev-build@/$BUILD/" {} +
 # Another client: if the TOC doesn't list its interface number yet (a new patch, or a client still being tried),
 # add it to the DEPLOYED TOC only, so the game loads it instead of calling it "Incompatible". The repo's TOC lists
-# a client only once it's official (plans/multi-client.md).
+# a client only once it's official (docs/plans/multi-client.md).
 # The number comes from the client's version in .build.info (12.1.7 -> 120107), or set WOW_INTERFACE yourself.
 if [ "$WOW_FLAVOR" != "_forever_" ]; then
   if [ -z "${WOW_INTERFACE:-}" ] && [ "$WOW_FLAVOR" = "_retail_" ]; then
