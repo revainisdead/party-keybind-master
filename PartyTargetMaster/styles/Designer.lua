@@ -114,7 +114,7 @@ local PREV_TOP = 112 -- where the preview area starts (from the window top)
 local preview = ns.styles.NewPreview(win, W - 28)
 preview.frame:SetPoint("TOPLEFT", 14, -PREV_TOP)
 local function DrawPreview()
-  win:SetHeight(PREV_TOP + preview.Draw() + 156) -- + HEAL FORECAST, MACRO ICONS and the note below them
+  win:SetHeight(PREV_TOP + preview.Draw() + 214) -- + HEAL FORECAST, MACRO ICONS and the note below them
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -123,7 +123,7 @@ note:SetText("Other colors: click them in the COLOR KEY.")
 
 -- HEAL FORECAST: a style for each part of the healing after the health (ns.styles.heals)
 local healHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-healHead:SetPoint("BOTTOMLEFT", 14, 136)
+healHead:SetPoint("BOTTOMLEFT", 14, 194)
 healHead:SetText("HEAL FORECAST")
 local healTiles = {}
 local function HealLine(part, label, y)
@@ -167,8 +167,8 @@ local function HealLine(part, label, y)
     healTiles[#healTiles + 1] = b
   end
 end
-HealLine("hot", "Your HoTs", 108)
-HealLine("cast", "Heals being cast", 84)
+HealLine("hot", "Your HoTs", 166)
+HealLine("cast", "Heals being cast", 142)
 local function UpdateHeals()
   for _, b in ipairs(healTiles) do
     local c = b.part == "hot" and ns.COLOR_SLOTS.hotForecast or ns.FORECAST_COLOR
@@ -180,7 +180,7 @@ end
 -- MACRO ICONS: an icon set for the target macros (ns.styles.iconSets). Each tile shows its three icons:
 -- party 1, party 2-5, pets. Picking one re-icons the macros the addon made (yours keep their own icons).
 local iconHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-iconHead:SetPoint("BOTTOMLEFT", 14, 76)
+iconHead:SetPoint("BOTTOMLEFT", 14, 114)
 iconHead:SetText("MACRO ICONS")
 local iconSub = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 iconSub:SetPoint("LEFT", iconHead, "RIGHT", 8, 0)
@@ -193,7 +193,7 @@ do
   for i, set in ipairs(ns.styles.iconSets) do
     local b = CreateFrame("Button", nil, win)
     b:SetSize(w, 36)
-    b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * (w + gap), 34)
+    b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * (w + gap), 72)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     b.bg:SetColorTexture(0.12, 0.12, 0.12, 1)
@@ -236,6 +236,43 @@ do
   end
 end
 win.iconTiles = iconTiles
+-- Your target macros 1-5 with the picked set's icons, like on an action bar. Same as the squares in the target
+-- macros window: drag one to your bar, right-click deletes it (dimmed = off), click an off one to make it.
+local macroRow = {}
+do
+  local size, gap = 26, 6
+  local label = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  label:SetPoint("BOTTOMLEFT", 14, 41)
+  label:SetText("Your macros:")
+  for i = 1, 5 do
+    local b = CreateFrame("Button", nil, win)
+    b:SetSize(size, size)
+    b:SetPoint("BOTTOMLEFT", 96 + (i - 1) * (size + gap), 34)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.num = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    b.num:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.num:SetText(i)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.15)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    b:SetScript("OnDragStart", function() ns.settings.MacroClick(i, "LeftButton", true) end)
+    b:SetScript("OnClick", function(_, button) ns.settings.MacroClick(i, button) end)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText("PTM " .. i .. ": targets member " .. i .. " of the selected group")
+      GameTooltip:AddLine("On: drag it onto your action bar. Right-click: delete the macro.\nOff (dimmed): click to make it.",
+        1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    macroRow[i] = b
+  end
+end
+win.macroRow = macroRow
 
 local buttons = {}
 local function Update()
@@ -260,6 +297,12 @@ local function Update()
   UpdateHeals()
   local set = ns.styles.Icons()
   for _, b in ipairs(iconTiles) do b.edge:SetShown(b.key == set.key) end
+  for i, b in ipairs(macroRow) do
+    local on = ns.settings.HaveMacro(i)
+    b.icon:SetTexture(ns.styles.IconTexture(ns.styles.MacroIcon(i)))
+    b.icon:SetDesaturated(not on)
+    b:SetAlpha(on and 1 or 0.4)
+  end
   DrawPreview()
 end
 win.Update = Update

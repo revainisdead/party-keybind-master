@@ -829,8 +829,9 @@ local s2 = Para(makeBtn, "|cffffd1002.|r Drag each one onto your action bar:", "
 -- deletes a macro we made, and the square turns off. 1-5 members, 6-10 pets (the Nth pet shown under the group).
 local macroTiles = {}
 local ORDINAL = { "first", "second", "third", "fourth", "fifth" }
-local function MacroClick(i, button)
+local function MacroClick(i, button, drag) -- drag: only pick up a macro that exists
   if InCombatLockdown() then return print("PTM: leave combat first.") end
+  if drag then if HaveMacro(i) then PickupMacro(FindMacro(i)) end return end
   if button == "RightButton" then
     local own = OwnMacro(i)
     if own then DeleteMacro(own)
@@ -844,7 +845,10 @@ local function MacroClick(i, button)
     MakeMacro(i, slots[1])
   end
   UpdateUI()
+  if ns.styles.window:IsShown() then ns.styles.window.Update() end
 end
+ns.settings.MacroClick = MacroClick -- the Designer's MACRO ICONS row does the same
+ns.settings.HaveMacro = HaveMacro
 local function MacroRow(anchor, first)
   local gap = 6
   local w = (SETUP_W - gap * 4) / 5

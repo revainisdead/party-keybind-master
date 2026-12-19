@@ -185,6 +185,12 @@ feature("TARGET-8", "the Designer's MACRO ICONS re-icons the macros the addon ma
     .. "PTM 4=Spell_Holy_Renew, PTM 5=Spell_Holy_Renew")
   w.click(w.ns.settings.macroTiles[6])
   eq(w.macros[#w.macros].icon, "Ability_Hunter_MendPet", "a new macro gets the set's icon")
+  local row = w.ns.styles.window.macroRow
+  w.click(row[1]); eq(w.cursor, "PTM 1", "the Designer's row: picked up for your bar")
+  w.click(row[2], "RightButton")
+  for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 2", true, "the Designer's row: right-click deletes") end
+  w.click(row[2]); eq(w.macros[#w.macros].name .. "=" .. tostring(w.macros[#w.macros].icon), "PTM 2=Spell_Holy_Renew",
+    "an off one: click makes it, with the set's icon")
   w.fight(); w.click(w.ns.styles.window.iconTiles[1]); eq(w.env.PTM_DB.iconSet, "holy", "not in combat")
   clean(w)
 end)

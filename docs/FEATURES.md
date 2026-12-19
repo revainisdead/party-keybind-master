@@ -31,7 +31,7 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **TARGET-7** One square per macro, members 1-5 and pets 6-10: drag one to your bar; right-click deletes it (the square
   turns off); an off square makes just that macro. Your own macros with the `/click` line are never deleted.
 - **TARGET-8** The Arrow Designer's MACRO ICONS picks the icons (party 1, party 2-5, pets): the macros the addon made
-  change at once, new ones get them too; your own macros keep their icons.
+  change at once, new ones get them too; your own macros keep their icons. Its row of macros 1-5 works like the squares.
 
 ## The group follows your target
 

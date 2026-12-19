@@ -7,7 +7,8 @@
   bar) or off (click to make just that macro); right-click deletes a macro the addon made. CREATE ALL 5 MACROS still
   makes only the member macros 1-5. New icons: party 1 has its own, 2-5 share one, pets show Mend Pet.
 - Arrow Designer: new MACRO ICONS section. Pick an icon set (Party, Nature, Holy, Tides, Cleanse) and the target
-  macros the addon made change their icons at once; your own macros keep theirs.
+  macros the addon made change their icons at once; your own macros keep theirs. Under the sets, your macros 1-5
+  with their icons: drag one to your bar, right-click deletes it, click a dimmed one to make it.
 - CREATE ALL 5 MACROS puts them in the General macros, shared by all your characters (it used to put them on the
   character tab once you had 36 general macros). The character tab only when General is full.
 - Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"
