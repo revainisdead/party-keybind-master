@@ -741,12 +741,19 @@ local function CreateTargetMacros()
   local need = 0
   for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
   if need == 0 then return end
+  -- The limits only exist once the game's macro window has loaded (Blizzard_MacroUI): until then, today's
+  -- 120 General (all characters) / 30 character. Old fallbacks of 36 sent everything to the character tab.
   local account, character = GetNumMacros()
-  local slots = ns.settings.MacroSlots(need, (MAX_ACCOUNT_MACROS or 36) - account, (MAX_CHARACTER_MACROS or 18) - character)
+  local slots = ns.settings.MacroSlots(need, (tonumber(MAX_ACCOUNT_MACROS) or 120) - account,
+    (tonumber(MAX_CHARACTER_MACROS) or 30) - character)
   if not slots then return print("PTM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
   for i = 1, 5 do
     if not HaveMacro(i) then
-      local ok, e = pcall(CreateMacro, MacroName(i), MACRO_ICON, "/click PTM" .. i, table.remove(slots, 1) == "character" and 1 or nil)
+      local name, body = MacroName(i), "/click PTM" .. i
+      local ok, e = false, nil
+      if table.remove(slots, 1) == "account" then ok, e = pcall(CreateMacro, name, MACRO_ICON, body, nil) end
+      -- the character tab: planned, or General refused it after all (a client with a smaller limit)
+      if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, MACRO_ICON, body, 1) end
       if not ok then Report(e) end
     end
   end

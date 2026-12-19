@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- CREATE ALL 5 MACROS puts them in the General macros, shared by all your characters (it used to put them on the
+  character tab once you had 36 general macros). The character tab only when General is full.
 - Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"
   until it has had a full raid test, so please report anything odd.
 - Fixed: a group key (e.g. Tab) now also moves your target to the same party number in the other group when your

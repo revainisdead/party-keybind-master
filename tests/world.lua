@@ -361,9 +361,20 @@ function World.New(opt)
         end
       end
     end },
-    MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30,
-    GetNumMacros = function() return #w.macros, 0 end,
-    CreateMacro = function(name, icon, body) table.insert(w.macros, { name = name, icon = icon, body = body }) end,
+    -- macros: General (all characters) holds 120, a character 30 (w.macroRoom changes that); a full tab refuses.
+    -- MAX_ACCOUNT_MACROS / MAX_CHARACTER_MACROS are left out: the game has them only once its macro window loaded.
+    GetNumMacros = function()
+      local a, c = 0, 0
+      for _, m in ipairs(w.macros) do if m.perChar then c = c + 1 else a = a + 1 end end
+      return a, c
+    end,
+    CreateMacro = function(name, icon, body, perChar)
+      local room = w.macroRoom or { account = 120, character = 30 }
+      local a, c = 0, 0
+      for _, m in ipairs(w.macros) do if m.perChar then c = c + 1 else a = a + 1 end end
+      if (perChar and c >= room.character) or (not perChar and a >= room.account) then error("too many macros") end
+      table.insert(w.macros, { name = name, icon = icon, body = body, perChar = perChar and true or nil })
+    end,
     GetMacroIndexByName = function(name) for i, m in ipairs(w.macros) do if m.name == name then return i end end return 0 end,
     GetMacroInfo = function(i) local m = w.macros[i]; if m then return m.name, m.icon, m.body end end,
   }

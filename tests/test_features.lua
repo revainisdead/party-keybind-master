@@ -131,6 +131,24 @@ feature("TARGET-4", "one click makes the five macros; the ones you already have 
   eq(table.concat(made, ", "), "my heal=/click PTM2, PTM 1=/click PTM1, PTM 3=/click PTM3, PTM 4=/click PTM4, PTM 5=/click PTM5")
   clean(w)
 end)
+feature("TARGET-6", "the macros go to General (all your characters); the character tab only when General is full", function()
+  local function Make(general, room)
+    local w = World.Raid({ 5, 5 })
+    for k = 1, general do w.macros[k] = { name = "mine " .. k, body = "/say hi" } end
+    w.macroRoom = room
+    w.ns.ui:Show()
+    w.pick("CREATE ALL 5 MACROS")
+    local where = {}
+    for _, m in ipairs(w.macros) do if m.name:find("^PTM") then where[#where + 1] = m.perChar and "char" or "general" end end
+    clean(w)
+    return table.concat(where, ",")
+  end
+  eq(Make(0), "general,general,general,general,general")
+  eq(Make(40), "general,general,general,general,general", "more than the old limit of 36: still General")
+  eq(Make(118), "general,general,char,char,char", "General fills up first")
+  eq(Make(120), "char,char,char,char,char", "General full")
+  eq(Make(30, { account = 32, character = 30 }), "general,general,char,char,char", "a client with a smaller General tab")
+end)
 local function PetRaid(show)
   local db = { show = show }
   local w = World.Raid({ 5, 5 }, { db = db })
