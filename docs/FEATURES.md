@@ -29,7 +29,7 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **TARGET-5** `PTM6` to `PTM10` target the group's pets in the order they show, also when one dies mid-fight.
 - **TARGET-6** The macros go to the General tab (all your characters); the character tab only when General is full.
 - **TARGET-7** One square per macro, members 1-5 and pets 6-10: drag one to your bar; right-click deletes it (the square
-  turns off); an off square makes just that macro. Your own macros with the `/click` line are never deleted.
+  turns off); an off square makes just that macro. Your own macros with the `/click` line, and ours once you edit them, are never deleted.
 - **TARGET-8** The Arrow Designer's MACRO ICONS picks the icons (party 1, party 2-5, pets): the macros the addon made
   change at once, new ones get them too; your own macros keep their icons. Its row of macros 1-5 works like the squares.
 

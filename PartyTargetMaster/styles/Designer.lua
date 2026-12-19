@@ -294,12 +294,16 @@ local function Update()
   if not used then desc:SetText("The pointer on your party shows in RAID mode only. Pick MEMBER above to use it here.") end
   UpdateHeals()
   local set = ns.styles.Icons()
-  for _, b in ipairs(iconTiles) do b.edge:SetShown(b.key == set.key) end
+  local fight = InCombatLockdown() -- macros can't change in combat: the sets and the row gray out
+  for _, b in ipairs(iconTiles) do
+    b.edge:SetShown(b.key == set.key)
+    b:SetEnabled(not fight); b:SetAlpha(fight and 0.45 or 1)
+  end
   for i, b in ipairs(macroRow) do
     local on = ns.settings.HaveMacro(i)
     b.icon:SetTexture(ns.styles.IconTexture(ns.styles.MacroIcon(i)))
     b.icon:SetDesaturated(not on)
-    b:SetAlpha(on and 1 or 0.4)
+    b:SetEnabled(not fight); b:SetAlpha((on and 1 or 0.4) * (fight and 0.6 or 1))
   end
   DrawPreview()
 end
@@ -334,6 +338,12 @@ local function Build()
 end
 pick:SetScript("OnClick", function() list:SetShown(not list:IsShown()) end)
 win:SetScript("OnShow", function() Build(); Update() end)
+do -- combat starts / ends: the macro parts gray out / come back
+  local watch = CreateFrame("Frame")
+  watch:RegisterEvent("PLAYER_REGEN_DISABLED")
+  watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+  watch:SetScript("OnEvent", function() if win:IsShown() then Update() end end)
+end
 win:SetScript("OnHide", function() list:Hide(); ns.PickColor() end) -- the color picker never outlives its window
 
 -- Opened from the DESIGNER section in the settings window; the tile there lights while this is open

@@ -718,7 +718,6 @@ function ns.settings.KeyName(key) return (tostring(key):gsub("`", "~")) end
 -- Macro icons: from the icon set picked in the Designer (ns.styles.iconSets)
 local function MacroIcon(i) return ns.styles.MacroIcon(i) end
 local function IconTexture(i) return ns.styles.IconTexture(MacroIcon(i)) end
-ns.settings.MacroIcon = MacroIcon
 local function MacroName(i) return "PTM " .. i end -- 1-5 members, 6-10 pets
 -- A macro for member i: ours ("PTM i"), or any macro of yours whose text has /click PTMi (your own
 -- names and extra lines count, e.g. "/click PTM1" then "/cast Rejuvenation"). Returns its index or nil.
@@ -732,8 +731,15 @@ local function FindMacro(i)
   end
 end
 local function HaveMacro(i) return FindMacro(i) ~= nil end
--- Only the macros we made ("PTM i") may be deleted here, never one of yours that has the /click line
-local function OwnMacro(i) local idx = GetMacroIndexByName(MacroName(i)) or 0; return idx > 0 and idx or nil end
+-- Only the macros we made may be deleted or re-iconed here: named "PTM i" and still just "/click PTMi". One you
+-- edited (e.g. /click PTM1 then /cast Rejuvenation) or your own macro with that name is yours now.
+local function OwnMacro(i)
+  local idx = GetMacroIndexByName(MacroName(i)) or 0
+  if idx <= 0 then return nil end
+  local _, _, body = GetMacroInfo(idx)
+  local text = type(body) == "string" and (body:lower():gsub("^%s+", ""):gsub("%s+$", "")) or nil
+  if text == "/click ptm" .. i then return idx end
+end
 -- Where to make `need` macros: account slots first, then this character's. Returns one entry per macro
 -- ("account" / "character"), or nil when there isn't room for all of them.
 function ns.settings.MacroSlots(need, account, character)
@@ -754,10 +760,10 @@ end
 -- a smaller limit) puts it on the character tab
 local function MakeMacro(i, where)
   local name, body, icon = MacroName(i), "/click PTM" .. i, MacroIcon(i)
-  local ok, e = false, nil
-  if where == "account" then ok, e = pcall(CreateMacro, name, icon, body, nil) end
-  if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, icon, body, 1) end
-  if not ok then Report(e) end
+  local ok = false
+  if where == "account" then ok = pcall(CreateMacro, name, icon, body, nil) end
+  if not (ok and HaveMacro(i)) then ok = pcall(CreateMacro, name, icon, body, 1) end
+  if not (ok and HaveMacro(i)) then print("PTM: no room for " .. name .. ". Delete a macro in /macro and try again.") end
 end
 -- A new icon set: our own macros ("PTM i") take its icons; yours keep theirs. Out of combat only.
 function ns.settings.RefreshMacroIcons()
@@ -786,7 +792,7 @@ end
 
 -- Target macros setup: a popup that explains the /click PTM1-5 macros and makes them in one click
 local setup = CreateFrame("Frame", "PTMSetup", UIParent, "BasicFrameTemplateWithInset")
-setup:SetSize(UI_W + 40, 400)
+setup:SetSize(UI_W + 40, 420)
 setup:SetPoint("CENTER")
 setup:SetFrameStrata("DIALOG")
 setup:SetToplevel(true)
@@ -881,6 +887,15 @@ local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional, turn on Pets in P
   "GameFontNormal", 12)
 MacroRow(sPets, 6)
 ns.settings.macroTiles = macroTiles
+-- Macros made or deleted in the game's /macro window: the squares (and the Designer's row) follow
+do
+  local watch = CreateFrame("Frame")
+  watch:RegisterEvent("UPDATE_MACROS")
+  watch:SetScript("OnEvent", function()
+    if setup:IsShown() then UpdateUI() end
+    if ns.styles.window:IsShown() then ns.styles.window.Update() end
+  end)
+end
 local s3 = Para(macroTiles[6], "|cffffd1003.|r Bind keys to them (Esc > Options > Keybindings), e.g. 1-5 or F1-F5.",
   "GameFontNormal", 12)
 Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can start any macro, e.g. |cffffd100/click PTM1|r "
@@ -1316,7 +1331,9 @@ UpdateUI = function()
   for i, t in ipairs(macroTiles) do -- on: the macro exists; off: dimmed, click to make it
     local on = HaveMacro(i)
     t.icon:SetTexture(IconTexture(i)) -- the Designer's icon set may have changed
-    t:SetAlpha(on and 1 or 0.4); t.icon:SetDesaturated(not on); Paint(t, COLORS.intro, true); t.art:SetAlpha(1)
+    Paint(t, COLORS.intro, true); t.art:SetAlpha(1)
+    SetOn(t, not fight, NOT_IN_COMBAT) -- macros can't change in combat: grayed, unclickable
+    t:SetAlpha((on and 1 or 0.4) * (fight and 0.6 or 1)); t.icon:SetDesaturated(not on)
   end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")

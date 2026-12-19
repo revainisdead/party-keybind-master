@@ -167,6 +167,13 @@ feature("TARGET-7", "a square per macro (pets too): drag, right-click deletes ou
   w.click(tiles[2], "RightButton")
   for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 2", true, "members too") end
   w.click(tiles[7], "RightButton"); eq(w.macros[1].name, "my pet heal", "your own macro stays")
+  for _, m in ipairs(w.macros) do if m.name == "PTM 1" then m.body = "/click PTM1\n/cast Rejuvenation" end end
+  w.click(tiles[1], "RightButton")
+  local kept = false
+  for _, m in ipairs(w.macros) do kept = kept or m.name == "PTM 1" end
+  eq(kept, true, "our PTM 1 that you edited is yours now: it stays")
+  w.fight(); eq(tiles[3]:IsEnabled(), false, "in combat: grayed, unclickable"); w.peace()
+  eq(tiles[3]:IsEnabled(), true, "after the fight")
   w.click(tiles[7]); eq(w.cursor, "my pet heal", "and it's the one the square picks up")
   clean(w)
 end)
