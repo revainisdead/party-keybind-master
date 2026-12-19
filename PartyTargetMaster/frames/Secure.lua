@@ -7,8 +7,8 @@ local cycle = CreateFrame("Button", "PTMNext", UIParent, "SecureHandlerClickTemp
 cycle:RegisterForClicks("AnyDown")
 
 local buttons = {}
--- PTM1-5 target the group's members; PTM6-10 the pets shown under them, in that order (see PACK)
-for i = 1, 10 do
+-- PTM1-5 target the group's members; PTM6 the first pet shown under them (see PACK). Other pets: click their rows
+for i = 1, 6 do
   local b = CreateFrame("Button", "PTM" .. i, UIParent, "SecureActionButtonTemplate")
   b:RegisterForClicks("AnyUp", "AnyDown")
   b:SetAttribute("type", "target")
@@ -25,7 +25,7 @@ for i = 1, 10 do
       control:RunAttribute("rescan")
       control:RunAttribute("picked", self:GetAttribute("idx"))
     ]])
-  else -- pets: one may have been summoned or died since
+  else -- the pet: one may have been summoned or died since
     SecureHandlerWrapScript(b, "OnClick", cycle, [[ control:RunAttribute("rescan"); control:RunAttribute("pack") ]])
   end
   buttons[i] = b
@@ -286,8 +286,8 @@ SecureHandlerWrapScript(switch, "OnClick", cycle, [[
   end
 ]])
 
--- PACK: stack the shown pet rows under member 5, in member order, no gaps, and point PTM6-10 at
--- them in that order. Secure, so it runs in combat: on every group switch and whenever a pet row
+-- PACK: stack the shown pet rows under member 5, in member order, no gaps, and point PTM6 at the
+-- first of them. Secure, so it runs in combat: on every group switch and whenever a pet row
 -- shows or hides (a pet summoned or dying mid-fight; see Box.lua).
 cycle:SetAttribute("pack", [[
   local h = self:GetAttribute("rowH") or 20
@@ -302,10 +302,10 @@ cycle:SetAttribute("pack", [[
       k = k + 1
       p:ClearAllPoints()
       p:SetPoint("TOP", anchor, "BOTTOM", 0, -4 - (k - 1) * h) -- a gap: pets sit apart from the group
-      self:GetFrameRef("b" .. (5 + k)):SetAttribute("unit", p:GetAttribute("unit"))
+      if k == 1 then self:GetFrameRef("b6"):SetAttribute("unit", p:GetAttribute("unit")) end
     end
   end
-  for j = k + 1, 5 do self:GetFrameRef("b" .. (5 + j)):SetAttribute("unit", nil) end
+  if k == 0 then self:GetFrameRef("b6"):SetAttribute("unit", nil) end
   self:SetAttribute("npets", k)
 ]])
 

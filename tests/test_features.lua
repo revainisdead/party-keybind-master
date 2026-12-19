@@ -157,13 +157,12 @@ local function PetRaid(show)
   w.ns.Changed(); w.tick()
   return w
 end
-feature("TARGET-5", "PTM6-10 target the group's pets, in the order they show", function()
+feature("TARGET-5", "PTM6 targets the first pet shown under the group", function()
   for _, show in ipairs({ "raid", "box" }) do
     local w = PetRaid(show)
     w.fight()
     w.click("PTM6"); eq(w.now(), "Wolf", show)
-    w.click("PTM7"); eq(w.now(), "Imp", show)
-    w.click("PTM8"); eq(w.now(), "Imp", show .. ": no third pet")
+    eq(w.names.PTM7, nil, "no PTM7: other pets are clicked")
     w.press(NEXT); w.click("PTM6"); eq(w.now(), "Cat", show)
     w.press(PREV); w.setPet("A2", nil); w.click("PTM6"); eq(w.now(), "Imp", show .. ": a pet died mid-fight")
     clean(w)

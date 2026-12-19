@@ -26,7 +26,7 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **TARGET-2** An empty spot's key does nothing: your target and party number stay.
 - **TARGET-3** Box rows and raid cells are real unit buttons: click, `@mouseover` macros and click-casting work.
 - **TARGET-4** One click makes the five macros. Macros of yours that already have the `/click` line count.
-- **TARGET-5** `PTM6` to `PTM10` target the group's pets in the order they show, also when one dies mid-fight.
+- **TARGET-5** `PTM6` targets the first pet shown under the group, also when one dies mid-fight. Other pets: click them.
 - **TARGET-6** The macros go to the General tab (all your characters); the character tab only when General is full.
 
 ## The group follows your target

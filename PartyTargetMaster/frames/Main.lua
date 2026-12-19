@@ -242,7 +242,7 @@ end
 local acc, dirty = 0, true
 watch:SetScript("OnEvent", function(_, ev, unit)
   if ev == "PLAYER_TARGET_CHANGED" then ns.frames.FollowTarget(); soon = true; return end
-  -- a pet came or went: re-stack PTM6-10 (in combat the box's pet rows do it, but only while the box shows)
+  -- a pet came or went: re-stack the pet rows and PTM6 (in combat the box's pet rows do it, but only while the box shows)
   if ev == "UNIT_PET" and not InCombatLockdown() then Pack() end
   if S.testing then dirty = true; return end
   if PER_UNIT[ev] and type(unit) == "string" then
@@ -269,7 +269,7 @@ local function RefreshInner()
   local units = {}
   for g = 1, 8 do units[g] = {} end
   -- pets in RAID mode show under their group in raid order (the pet headers don't put you first), so
-  -- PTM6-10 count them in that order there: rawOrder = each group's members in raid order
+  -- PTM6 (the first pet shown) counts them in that order there: rawOrder = each group's members in raid order
   local rawOrder = {}
   if S.testing then
     -- no real units: keys only move the on-screen highlight

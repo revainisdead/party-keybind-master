@@ -396,7 +396,7 @@ local SWITCHES = {
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone. Needs HoTs on." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow just above and below the bar of anyone under 25% health." },
-  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
+  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 targets the first pet shown; click the others." },
 }
 -- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
 -- grayed out while the part it belongs to is off.
@@ -648,8 +648,8 @@ do -- "?" after the heading: ideas for binding the group keys and the target mac
   lines[#lines + 1] = "Use these, not the game's \"target party member\" keys: those only know your own party."
   lines[#lines + 1] = " "
   lines[#lines + 1] = { head = "Pets (turn on Pets in PRESETS first)" }
-  lines[#lines + 1] = { "e.g. Shift-1 .. Shift-5", "/click PTM6 .. PTM10     pet 1 .. 5" }
-  lines[#lines + 1] = "Pets are counted top to bottom as they show under the group: PTM6 is the first pet shown."
+  lines[#lines + 1] = { "e.g. 6", "/click PTM6     first pet" }
+  lines[#lines + 1] = "PTM6 targets the first pet shown under the group. For the others, click their rows."
   lines[#lines + 1] = " "
   lines[#lines + 1] = { head = "3. Or no keys at all" }
   lines[#lines + 1] = "Click a row, or use @mouseover macros or Clique on the rows."
