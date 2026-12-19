@@ -28,6 +28,8 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **TARGET-4** One click makes the five macros. Macros of yours that already have the `/click` line count.
 - **TARGET-5** `PTM6` to `PTM10` target the group's pets in the order they show, also when one dies mid-fight.
 - **TARGET-6** The macros go to the General tab (all your characters); the character tab only when General is full.
+- **TARGET-7** One square per macro, members 1-5 and pets 6-10: drag one to your bar; right-click deletes it (the square
+  turns off); an off square makes just that macro. Your own macros with the `/click` line are never deleted.
 
 ## The group follows your target
 

@@ -375,6 +375,8 @@ function World.New(opt)
       if (perChar and c >= room.character) or (not perChar and a >= room.account) then error("too many macros") end
       table.insert(w.macros, { name = name, icon = icon, body = body, perChar = perChar and true or nil })
     end,
+    DeleteMacro = function(i) table.remove(w.macros, i) end,
+    PickupMacro = function(i) w.cursor = w.macros[i] and w.macros[i].name end, -- on the cursor, to drop on a bar
     GetMacroIndexByName = function(name) for i, m in ipairs(w.macros) do if m.name == name then return i end end return 0 end,
     GetMacroInfo = function(i) local m = w.macros[i]; if m then return m.name, m.icon, m.body end end,
   }

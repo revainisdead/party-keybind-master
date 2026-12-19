@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Target macros window: a second row of squares for the pet macros (PTM6-10). Each square is on (drag it to your
+  bar) or off (click to make just that macro); right-click deletes a macro the addon made. CREATE ALL 5 MACROS still
+  makes only the member macros 1-5.
 - CREATE ALL 5 MACROS puts them in the General macros, shared by all your characters (it used to put them on the
   character tab once you had 36 general macros). The character tab only when General is full.
 - Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"

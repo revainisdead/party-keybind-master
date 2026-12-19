@@ -149,6 +149,26 @@ feature("TARGET-6", "the macros go to General (all your characters); the charact
   eq(Make(120), "char,char,char,char,char", "General full")
   eq(Make(30, { account = 32, character = 30 }), "general,general,char,char,char", "a client with a smaller General tab")
 end)
+feature("TARGET-7", "a square per macro (pets too): drag, right-click deletes ours, an off square makes just that one", function()
+  local w = World.Raid({ 5, 5 })
+  w.macros[1] = { name = "my pet heal", body = "/click PTM7\n/cast Mend Pet" }
+  w.ns.ui:Show()
+  local tiles = w.ns.settings.macroTiles
+  w.pick("CREATE ALL 5 MACROS")
+  local names = {}
+  for _, m in ipairs(w.macros) do names[#names + 1] = m.name end
+  eq(table.concat(names, ","), "my pet heal,PTM 1,PTM 2,PTM 3,PTM 4,PTM 5", "the big button: members only")
+  w.click(tiles[6]); eq(w.macros[#w.macros].name .. "=" .. w.macros[#w.macros].body, "PTM 6=/click PTM6", "off: click makes it")
+  eq(w.macros[#w.macros].perChar, nil, "in General")
+  w.click(tiles[6]); eq(w.cursor, "PTM 6", "on: picked up for your bar")
+  w.click(tiles[6], "RightButton")
+  for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 6", true, "right-click deleted it") end
+  w.click(tiles[2], "RightButton")
+  for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 2", true, "members too") end
+  w.click(tiles[7], "RightButton"); eq(w.macros[1].name, "my pet heal", "your own macro stays")
+  w.click(tiles[7]); eq(w.cursor, "my pet heal", "and it's the one the square picks up")
+  clean(w)
+end)
 local function PetRaid(show)
   local db = { show = show }
   local w = World.Raid({ 5, 5 }, { db = db })

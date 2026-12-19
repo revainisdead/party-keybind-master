@@ -713,8 +713,8 @@ end
 function ns.settings.KeyName(key) return (tostring(key):gsub("`", "~")) end
 
 -- Target macros: one click creates "/click PTM1".."PTM5" macros, then drag them from here to your bar
-local MACRO_ICON = "Spell_Nature_Rejuvenation"
-local function MacroName(i) return "PTM " .. i end
+local MACRO_ICON, PET_ICON = "Spell_Nature_Rejuvenation", "Ability_Hunter_MendPet"
+local function MacroName(i) return "PTM " .. i end -- 1-5 members, 6-10 pets
 -- A macro for member i: ours ("PTM i"), or any macro of yours whose text has /click PTMi (your own
 -- names and extra lines count, e.g. "/click PTM1" then "/cast Rejuvenation"). Returns its index or nil.
 local function FindMacro(i)
@@ -727,6 +727,8 @@ local function FindMacro(i)
   end
 end
 local function HaveMacro(i) return FindMacro(i) ~= nil end
+-- Only the macros we made ("PTM i") may be deleted here, never one of yours that has the /click line
+local function OwnMacro(i) local idx = GetMacroIndexByName(MacroName(i)) or 0; return idx > 0 and idx or nil end
 -- Where to make `need` macros: account slots first, then this character's. Returns one entry per macro
 -- ("account" / "character"), or nil when there isn't room for all of them.
 function ns.settings.MacroSlots(need, account, character)
@@ -736,33 +738,38 @@ function ns.settings.MacroSlots(need, account, character)
   for i = 1, need do t[i] = i <= account and "account" or "character" end
   return t
 end
+-- Room left in General (all characters) and on this character's tab. The limits only exist once the game's macro
+-- window has loaded (Blizzard_MacroUI): until then, today's 120 / 30. Old fallbacks of 36 sent everything to the
+-- character tab.
+local function MacroRoom()
+  local account, character = GetNumMacros()
+  return (tonumber(MAX_ACCOUNT_MACROS) or 120) - account, (tonumber(MAX_CHARACTER_MACROS) or 30) - character
+end
+-- Make macro i where planned ("account" = General, or "character"); General refusing it after all (a client with
+-- a smaller limit) puts it on the character tab
+local function MakeMacro(i, where)
+  local name, body, icon = MacroName(i), "/click PTM" .. i, i <= 5 and MACRO_ICON or PET_ICON
+  local ok, e = false, nil
+  if where == "account" then ok, e = pcall(CreateMacro, name, icon, body, nil) end
+  if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, icon, body, 1) end
+  if not ok then Report(e) end
+end
 local function CreateTargetMacros()
   if InCombatLockdown() then return print("PTM: leave combat first.") end
   local need = 0
   for i = 1, 5 do if not HaveMacro(i) then need = need + 1 end end
   if need == 0 then return end
-  -- The limits only exist once the game's macro window has loaded (Blizzard_MacroUI): until then, today's
-  -- 120 General (all characters) / 30 character. Old fallbacks of 36 sent everything to the character tab.
-  local account, character = GetNumMacros()
-  local slots = ns.settings.MacroSlots(need, (tonumber(MAX_ACCOUNT_MACROS) or 120) - account,
-    (tonumber(MAX_CHARACTER_MACROS) or 30) - character)
+  local slots = ns.settings.MacroSlots(need, MacroRoom())
   if not slots then return print("PTM: no room for " .. need .. " more macros. Delete a few in /macro and try again.") end
   for i = 1, 5 do
-    if not HaveMacro(i) then
-      local name, body = MacroName(i), "/click PTM" .. i
-      local ok, e = false, nil
-      if table.remove(slots, 1) == "account" then ok, e = pcall(CreateMacro, name, MACRO_ICON, body, nil) end
-      -- the character tab: planned, or General refused it after all (a client with a smaller limit)
-      if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, MACRO_ICON, body, 1) end
-      if not ok then Report(e) end
-    end
+    if not HaveMacro(i) then MakeMacro(i, table.remove(slots, 1)) end
   end
   print("PTM: target macros ready. Drag them from the settings window onto your bar.")
 end
 
 -- Target macros setup: a popup that explains the /click PTM1-5 macros and makes them in one click
 local setup = CreateFrame("Frame", "PTMSetup", UIParent, "BasicFrameTemplateWithInset")
-setup:SetSize(UI_W + 40, 330)
+setup:SetSize(UI_W + 40, 400)
 setup:SetPoint("CENTER")
 setup:SetFrameStrata("DIALOG")
 setup:SetToplevel(true)
@@ -777,7 +784,7 @@ tinsert(UISpecialFrames, "PTMSetup")
 do
   local t = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   t:SetPoint("TOP", 0, -6)
-  t:SetText("Target macros 1-5")
+  t:SetText("Target macros")
 end
 local SETUP_W = UI_W + 40 - 28
 local function Para(anchor, text, font, gap)
@@ -801,34 +808,59 @@ local madeText = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 madeText:SetPoint("LEFT", makeBtn, "LEFT", 8, 0)
 madeText:SetText("|cff55ff55All 5 macros are ready.|r")
 local s2 = Para(makeBtn, "|cffffd1002.|r Drag each one onto your action bar:", "GameFontNormal", 12)
+-- One square per macro: on (the macro exists: drag it to your bar) or off (dimmed: click to make it). Right-click
+-- deletes a macro we made, and the square turns off. 1-5 members, 6-10 pets (the Nth pet shown under the group).
 local macroTiles = {}
-do
+local ORDINAL = { "first", "second", "third", "fourth", "fifth" }
+local function MacroClick(i, button)
+  if InCombatLockdown() then return print("PTM: leave combat first.") end
+  if button == "RightButton" then
+    local own = OwnMacro(i)
+    if own then DeleteMacro(own)
+    elseif HaveMacro(i) then
+      print("PTM: '" .. tostring(GetMacroInfo(FindMacro(i))) .. "' is your own macro: change or delete it in /macro.")
+    end
+  elseif HaveMacro(i) then PickupMacro(FindMacro(i))
+  else
+    local slots = ns.settings.MacroSlots(1, MacroRoom())
+    if not slots then return print("PTM: no room for another macro. Delete one in /macro and try again.") end
+    MakeMacro(i, slots[1])
+  end
+  UpdateUI()
+end
+local function MacroRow(anchor, first)
   local gap = 6
   local w = (SETUP_W - gap * 4) / 5
-  for i = 1, 5 do
-    local t = Tile(setup, w, 36, "", nil, "Drag onto your action bar. Targets member " .. i .. " of the selected group.")
-    t:SetPoint("TOPLEFT", s2, "BOTTOMLEFT", (i - 1) * (w + gap), -6)
-    local ic = t:CreateTexture(nil, "ARTWORK")
-    ic:SetSize(26, 26)
-    ic:SetPoint("CENTER")
-    ic:SetTexture("Interface\\Icons\\" .. MACRO_ICON)
-    ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  for k = 1, 5 do
+    local i = first + k - 1
+    local what = i <= 5 and ("member " .. i .. " of the selected group") or ("the " .. ORDINAL[i - 5] .. " pet shown under the group")
+    local t = Tile(setup, w, 36, "", nil, "/click PTM" .. i .. ": targets " .. what .. ".\n\nOn: drag it onto your action bar. "
+      .. "Right-click: delete the macro (the square turns off).\nOff: click to make it (General macros, for all your characters).")
+    t:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", (k - 1) * (w + gap), -6)
+    t.icon = t:CreateTexture(nil, "ARTWORK")
+    t.icon:SetSize(26, 26)
+    t.icon:SetPoint("CENTER")
+    t.icon:SetTexture("Interface\\Icons\\" .. (i <= 5 and MACRO_ICON or PET_ICON))
+    t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t.label:SetFontObject("GameFontNormalLarge")
     t.label:SetText(i)
     t.label:SetTextColor(1, 1, 1)
     t.label:SetShadowOffset(1, -1)
+    t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     t:RegisterForDrag("LeftButton")
-    local function Pick()
-      if InCombatLockdown() then return print("PTM: leave combat first.") end
-      local idx = FindMacro(i)
-      if idx then PickupMacro(idx) end
-    end
-    t:SetScript("OnDragStart", Pick)
-    t:SetScript("OnClick", Pick)
+    t:SetScript("OnDragStart", function()
+      if not InCombatLockdown() and HaveMacro(i) then PickupMacro(FindMacro(i)) end
+    end)
+    t:SetScript("OnClick", function(_, button) MacroClick(i, button) end)
     macroTiles[i] = t
   end
 end
-local s3 = Para(macroTiles[1], "|cffffd1003.|r Bind keys to those bar buttons (Esc > Options > Keybindings), "
+MacroRow(s2, 1)
+local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional; turn on Pets in PRESETS): click a square to make its macro.",
+  "GameFontNormal", 12)
+MacroRow(sPets, 6)
+ns.settings.macroTiles = macroTiles
+local s3 = Para(macroTiles[6], "|cffffd1003.|r Bind keys to those bar buttons (Esc > Options > Keybindings), "
   .. "for example 1-5 or F1-F5.", "GameFontNormal", 12)
 Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can be the first line of any macro, e.g. "
   .. "|cffffd100/click PTM1|r |cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows themselves are real "
@@ -1258,7 +1290,10 @@ UpdateUI = function()
   makeBtn.label:SetShown(not have)
   makeBtn:EnableMouse(not have)
   madeText:SetShown(have)
-  for _, t in ipairs(macroTiles) do t:SetAlpha(have and 1 or 0.35); t:EnableMouse(have); Paint(t, COLORS.intro, true); t.art:SetAlpha(1) end
+  for i, t in ipairs(macroTiles) do -- on: the macro exists; off: dimmed, click to make it
+    local on = HaveMacro(i)
+    t:SetAlpha(on and 1 or 0.4); t.icon:SetDesaturated(not on); Paint(t, COLORS.intro, true); t.art:SetAlpha(1)
+  end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")
   sizeSl.Paint(ns.SizeIndex(), COLORS.box, math.floor(ns.core.Scale() * 100 + 0.5) .. "%")
