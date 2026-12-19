@@ -2,7 +2,6 @@
 
 ## [Unreleased]
 
-- Pets: only `/click PTM6` now, for the first pet shown under the group (PTM7-10 are gone; click the other pets).
 - CREATE ALL 5 MACROS puts them in the General macros, shared by all your characters (it used to put them on the
   character tab once you had 36 general macros). The character tab only when General is full.
 - Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"
