@@ -7,6 +7,7 @@
 - Healers' mana stays visible on your target: it moves up inside the gold box instead of hiding under it.
 - The description's Top features list HoT Projected Healing and Incoming Direct Heals.
 - The description mentions per-character settings and the target macros' icons.
+- Your HoTs now show solid by default, in their lighter color, so they look different from heals being cast (still striped). Pick any style in the Arrow Designer.
 - In the Lab: Me in spot 1, Reverse target order (key 1 targets the group's bottom member), Show macro keybinds (the key each target macro is on), Fix hunter hawk frame (on/off and where), and Move pet happiness icon.
 
 ## [1.0.4] - 2026-12-19

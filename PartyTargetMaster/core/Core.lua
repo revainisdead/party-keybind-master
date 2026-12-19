@@ -31,7 +31,7 @@ local DEFAULTS = {
   -- GRID2 / BOTH: how Grid2's frames are marked: box / arrow
   pointerMark = "box",
   -- Designer: the pointer style; heal forecast styles for your HoTs and for heals being cast
-  targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes",
+  targetStyle = "bracket_glow", hotStyle = "solid", castStyle = "stripes",
   -- Designer > MACRO ICONS: the icon set of the target macros (ns.styles.iconSets)
   iconSet = "party",
   -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
