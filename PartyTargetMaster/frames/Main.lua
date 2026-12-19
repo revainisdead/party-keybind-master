@@ -302,6 +302,8 @@ local function RefreshInner()
   cycle:SetAttribute("petsOn", petsOn)
   -- mid-fight roster changes: the secure SCAN keeps the group lists right (raid order only; see Secure.lua)
   cycle:SetAttribute("scanOn", not S.testing and not ns.core.MeFirst())
+  -- Lab: reverse target order (PTM1 = the group's bottom member; see FLIP in Secure.lua)
+  cycle:SetAttribute("reverse", ns.core.Reverse() or nil)
   -- how AIM sees yourself as a target ("none" = it can tell you from the others; see Secure.lua)
   cycle:SetAttribute("selfAim", IsInRaid() and SecureCmdOptionParse("[@player,party] mine; [@player,raid] other; none") or nil)
   for g = 1, 8 do
@@ -330,8 +332,8 @@ local function RefreshInner()
   if not next(names[cur]) then
     for g = 8, 1, -1 do if next(names[g]) then cur = g end end
   end
-  for i = 1, 5 do
-    buttons[i]:SetAttribute("unit", units[cur][i])
+  for i = 1, 5 do -- target key i: member i, or reversed (Lab); the rows keep the group's order
+    buttons[i]:SetAttribute("unit", units[cur][ns.frames.Flip(#units[cur], i, ns.core.Reverse())])
     rows[i].slot:SetAttribute("unit", units[cur][i])
   end
   cycle:SetAttribute("group", cur)

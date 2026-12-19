@@ -1,7 +1,7 @@
 -- Party Target Master: core app / TestData: the sample raid for TEST RAID (groups, pets, who casts each HoT)
 -- Fake raid for TEST mode:
 -- { name, CLASS, health %, {hot icons}, dispel kind(s), threat %, crowd control icon, role, mana %, out of range }
--- (everything after health optional; role "TANK" shows the shield, "HEALER" the mana strip)
+-- (everything after health optional; role "TANK" shows the shield, "HEALER" the cross and the mana strip)
 -- hot icon: a path, or { path, true } for a priority buff (gold frame, shown first)
 -- dispel kind: "Curse", "Magic", "Disease", "Poison", or a list like {"Curse","Magic"}. {} = empty group.
 -- Two-word names ("Firstname Lastname", the WoW Forever scheme) test the name cut.

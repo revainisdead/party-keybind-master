@@ -15,7 +15,7 @@ for _, m in ipairs({ "SetAttribute", "Show", "Hide", "SetShown", "SetPoint", "Cl
 -- known: the spells you have learned, { [spell id] = true } (left out: none). level: people's own.
 -- A person: { name =, class =, hp =, max =, role =, offline =, far =, pet = "name", auras = {...}, threat =, incoming = }
 function World.New(opt)
-  local w = { blocked = {}, printed = {}, frames = {}, names = {}, bindings = {}, macros = {}, combat = false,
+  local w = { blocked = {}, printed = {}, frames = {}, names = {}, bindings = {}, macros = {}, bar = {}, binds = {}, combat = false,
     secure = 0, known = opt.known, playerAnswer = "none", members = {}, inRaid = opt.raid ~= nil }
 
   -- ===== people =====
@@ -383,12 +383,16 @@ function World.New(opt)
     PickupMacro = function(i) w.cursor = w.macros[i] and w.macros[i].name end, -- on the cursor, to drop on a bar
     GetMacroIndexByName = function(name) for i, m in ipairs(w.macros) do if m.name == name then return i end end return 0 end,
     GetMacroInfo = function(i) local m = w.macros[i]; if m then return m.name, m.icon, m.body end end,
+    -- action bars: w.bar[slot] = macro index; key bindings: w.binds[command] = key
+    GetActionInfo = function(slot) if w.bar[slot] then return "macro", w.bar[slot] end end,
+    GetBindingKey = function(cmd) return w.binds[cmd] end,
   }
   for k, v in pairs(opt.globals or {}) do extra[k] = v end
   if extra.C_Spell == nil then -- spell names: the aura lists match buffs by name
     extra.C_Spell = { GetSpellName = function(id) return (opt.spells or {})[id] or "spell " .. id end, IsSpellInRange = function() end }
   end
   w.CreateFrame = extra.CreateFrame
+  extra.PTM_CharDB = opt.charDb -- this character's own saved settings (nil: a first login)
   w.ns, w.env = H.Load(opt.db, extra)
   for k, v in pairs(w.names) do rawset(w.env, k, v) end
 

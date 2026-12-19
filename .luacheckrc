@@ -3,7 +3,7 @@ max_line_length = false
 ignore = { "542" } -- empty if branch: used on purpose for readable "do nothing in this case"
 
 -- Our own globals
-globals = { "PTM_DB", "PTM_TestGroups", "SLASH_PTM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" } -- the only real globals; everything else lives in the addon table (ns)
+globals = { "PTM_DB", "PTM_CharDB", "PTM_TestGroups", "SLASH_PTM1", "SlashCmdList", "UISpecialFrames", "ClickCastFrames" } -- the only real globals; everything else lives in the addon table (ns)
 
 -- WoW API we read. Add names here as the addon uses them; a typo'd API name then shows up as a warning.
 read_globals = {
@@ -22,5 +22,5 @@ read_globals = {
   "UnitDebuff", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsUnit", "UnitName",
   "UnitThreatSituation", "GetMacroIndexByName", "GetNumMacros", "CreateMacro", "DeleteMacro", "PickupMacro", "EditMacro",
   "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitHealthPercent", "UnitHealthMissing", "CurveConstants", "C_CurveUtil", "C_AddOns", "GetAddOnMetadata", "IsMouseButtonDown", "GetTime", "STANDARD_TEXT_FONT", "ChatFontNormal", "UnitCanAttack", "wipe", "C_Secrets", "Enum", "CreateColor", "AnchorUtil", "C_Spell", "GetSpellInfo", "GameTooltip_SetDefaultAnchor", "issecretvalue", "tinsert", "UnitInRange", "IsInGroup", "UnitIsConnected", "GetBindingAction", "GetBindingName", "IsSpellInRange", "debugprofilestop",
-  "RegisterAttributeDriver", "SecureCmdOptionParse", "EventRegistry", "EditModeManagerFrame", "EnumerateFrames", "GetMouseFoci",
+  "RegisterAttributeDriver", "SecureCmdOptionParse", "EventRegistry", "EditModeManagerFrame", "EnumerateFrames", "GetMouseFoci", "GetActionInfo", "GetBindingKey", "TotemFrame", "PlayerFrame", "PetFrame", "PetFrameHappiness",
 }

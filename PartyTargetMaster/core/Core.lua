@@ -38,6 +38,15 @@ local DEFAULTS = {
   minimapAngle = 115,
   -- Lab (dev builds only): you in spot 1 of your own group. Off: groups keep the raid's / party's own order
   meFirst = false,
+  -- Lab (dev builds only): reverse target order: PTM1 targets the group's bottom member, PTM5 the top
+  reverseOrder = false,
+  -- Lab (dev builds only): show the key each target macro is on, under its icon
+  macroKeys = false,
+  -- hunter frames (frames/GameFixes.lua). Hawk timers back on screen: on for every hunter, release builds too (the
+  -- game hides them after the pet frame is moved in Edit Mode); TotemFrame under the player frame, offset from its
+  -- bottom-left. Lab (dev builds only): the pet happiness icon above the pet frame (offset from its top-left)
+  hawkFix = true, hawkX = 20, hawkY = -10,
+  moveHappiness = false, happyX = 0, happyY = 4,
 }
 -- A saved choice if it's one of the allowed values, else its default
 local function Choice(key, ...)
@@ -54,6 +63,45 @@ local function Flag(key)
   return v == true
 end
 ns.core = { DEFAULTS = DEFAULTS, Choice = Choice, Num = Num, Flag = Flag }
+
+-- ===== Per character: settings each character keeps for itself =====
+-- The group keys and their switch, PRESETS (the switches in PTM_DB.parts) and OPTIONS. They're saved in PTM_CharDB
+-- (one per character); everything else stays account-wide in PTM_DB. The code keeps reading and writing
+-- PTM_DB.<key>: CharSetup routes these keys to the character's table. A character's first login takes the
+-- settings of the last character played (PTM_DB.newChar, saved at logout), so the update changes nothing you see.
+local CHAR_KEYS = { up = true, down = true, keysOn = true, parts = true, hpStyle = true, maxHots = true,
+  timerStyle = true, ccTimer = true }
+ns.core.CHAR_KEYS = CHAR_KEYS
+local function Copy(v)
+  if type(v) ~= "table" then return v end
+  local t = {}
+  for k, x in pairs(v) do t[k] = Copy(x) end
+  return t
+end
+-- Route db's per-character keys to char (once; later calls do nothing). Returns db.
+function ns.core.CharSetup(db, char)
+  if getmetatable(db) then return db end
+  local seed = rawget(db, "newChar")
+  if type(seed) ~= "table" then -- the first login since the update: the account's settings so far
+    seed = {}
+    for k in pairs(CHAR_KEYS) do seed[k] = Copy(rawget(db, k)) end
+    rawset(db, "newChar", seed)
+  end
+  for k in pairs(CHAR_KEYS) do
+    if char[k] == nil then char[k] = Copy(seed[k]) end
+    rawset(db, k, nil)
+  end
+  return setmetatable(db, {
+    __index = function(_, k) if CHAR_KEYS[k] then return char[k] end end,
+    __newindex = function(t, k, v) if CHAR_KEYS[k] then char[k] = v else rawset(t, k, v) end end,
+  })
+end
+-- At logout: this character's settings become what the next new character starts with
+function ns.core.CharSave(db, char)
+  local seed = {}
+  for k in pairs(CHAR_KEYS) do seed[k] = Copy(char[k]) end
+  rawset(db, "newChar", seed)
+end
 -- SWITCH GROUP KEYS on (the keys switch groups) or off (they do nothing for PTM: your own binds work again)
 function ns.core.KeysOn() return Flag("keysOn") end
 -- The frames' scale (SIZE); a broken saved value can't make them vanish
@@ -64,6 +112,15 @@ function ns.core.IsDev() return not BUILD:find("^@") end
 -- Lab: "Me in spot 1". Only in dev builds (the Lab is hidden in releases), so a release always keeps the
 -- raid's own order, whatever was saved while trying it.
 function ns.core.MeFirst() return ns.core.IsDev() and Flag("meFirst") end
+-- Lab: "Reverse target order" (dev builds only, like Me in spot 1)
+function ns.core.Reverse() return ns.core.IsDev() and Flag("reverseOrder") end
+-- Lab: "Show macro keybinds" (dev builds only): the key each target macro is on, under its icon
+function ns.core.MacroKeys() return ns.core.IsDev() and Flag("macroKeys") end
+-- Fix hunter hawk frames: hunters only, on by default, in every build (its switch is in the Lab for now)
+function ns.core.IsHunter() return select(2, UnitClass("player")) == "HUNTER" end
+function ns.core.HawkFix() return ns.core.IsHunter() and Flag("hawkFix") end
+-- Lab: "Move pet happiness icon" (dev builds only; frames/GameFixes.lua)
+function ns.core.MoveHappiness() return ns.core.IsDev() and Flag("moveHappiness") end
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr

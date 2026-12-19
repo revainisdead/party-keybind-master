@@ -15,7 +15,11 @@ for i = 1, 10 do
   b:SetAttribute("useOnKeyDown", false) -- lets a "/click PTM1" macro work
   SecureHandlerSetFrameRef(cycle, "b" .. i, b)
   b:HookScript("PostClick", function()
-    if S.testing then S.picked, S.pickedG = i, cycle:GetAttribute("group") or 1; ns.Show() end
+    if S.testing then
+      local g = cycle:GetAttribute("group") or 1
+      S.picked, S.pickedG = ns.frames.Flip(#(ns.names[g] or {}), i, cycle:GetAttribute("reverse")), g -- the member key i targets
+      ns.Show()
+    end
   end)
   if i <= 5 then -- remember which party number you targeted (the group key keeps it; see SWITCH)
     b:SetAttribute("idx", i)
@@ -30,10 +34,21 @@ for i = 1, 10 do
   end
   buttons[i] = b
 end
+-- FLIP: key k <-> member of group g. Normally the same number; with the Lab's reverse order (attribute
+-- "reverse") key 1 is the bottom member of the group, key 2 the one above, and so on. Works both ways.
+cycle:SetAttribute("flip", [[
+  local g, i = ...
+  if not self:GetAttribute("reverse") then return i end
+  local n = 0
+  for k = 1, 5 do if self:GetAttribute("g" .. g .. "u" .. k) then n = k end end
+  return n + 1 - i
+]])
+-- PICKED: target key i was used: remember the key (the party number the group keys keep)
 cycle:SetAttribute("picked", [[
   local i = ...
   self:SetAttribute("want", nil)
-  if not self:GetAttribute("g" .. (self:GetAttribute("group") or 1) .. "u" .. i) then return end -- an empty spot
+  local g = self:GetAttribute("group") or 1
+  if not self:GetAttribute("g" .. g .. "u" .. control:RunAttribute("flip", g, i)) then return end -- an empty spot
   self:SetAttribute("lastIdx", i)
   self:SetAttribute("lastG", self:GetAttribute("group") or 1)
   self:SetAttribute("standIn", nil)
@@ -68,7 +83,7 @@ cycle:SetAttribute("switch", [[
   -- its last member is the stand-in (party 5 picked, a 4-person group: party 4, then a full group: party 5 again)
   self:SetAttribute("lastG", g)
   for i = k, 1, -1 do
-    local u = self:GetAttribute("g" .. g .. "u" .. i)
+    local u = self:GetAttribute("g" .. g .. "u" .. control:RunAttribute("flip", g, i))
     if u then
       if i < k then self:SetAttribute("standIn", i) end
       return u
@@ -80,7 +95,8 @@ cycle:SetAttribute("go", [[
   local g = ...
   for i = 1, 5 do
     local u = self:GetAttribute("g" .. g .. "u" .. i)
-    self:GetFrameRef("b" .. i):SetAttribute("unit", u)
+    -- target key i: member i, or the reverse-order member (FLIP); the box rows keep the group's own order
+    self:GetFrameRef("b" .. i):SetAttribute("unit", self:GetAttribute("g" .. g .. "u" .. control:RunAttribute("flip", g, i)))
     self:GetFrameRef("r" .. i):SetAttribute("unit", u) -- box rows follow, for mouseover
     local p = self:GetFrameRef("p" .. i) -- pet rows: their unit watch shows/hides them
     if p then p:SetAttribute("unit", self:GetAttribute("petsOn") and self:GetAttribute("g" .. g .. "p" .. i) or nil) end
@@ -98,7 +114,7 @@ cycle:SetAttribute("follow", [[
     for i = 1, 5 do
       if self:GetAttribute("g" .. g .. "u" .. i) == u then
         if g ~= (self:GetAttribute("group") or 1) then control:RunAttribute("go", g) end
-        self:SetAttribute("lastIdx", i)
+        self:SetAttribute("lastIdx", control:RunAttribute("flip", g, i)) -- the key that targets them
         self:SetAttribute("lastG", g)
         self:SetAttribute("standIn", nil)
         self:SetAttribute("want", nil)
@@ -210,7 +226,7 @@ cycle:SetAttribute("aim", [[
   end
   if not mine then return live end
   -- me: the game may not count you as in your own party. You just picked yourself: that's no other group
-  if not live and where == "other" and me and cur == mine and self:GetAttribute("lastG") == mine and self:GetAttribute("lastIdx") == me then return end
+  if not live and where == "other" and me and cur == mine and self:GetAttribute("lastG") == mine and self:GetAttribute("lastIdx") == control:RunAttribute("flip", mine, me) then return end
   local g = mine
   if where == "other" then g = others == 1 and other or nil end
   if not g or g == cur then return live end
@@ -309,6 +325,14 @@ cycle:SetAttribute("pack", [[
   self:SetAttribute("npets", k)
 ]])
 
+-- Key i <-> member in a group of n: the same number, or reversed (Lab: key 1 = the bottom member). Plain logic.
+function ns.frames.Flip(n, i, reverse) if reverse then return n + 1 - i end return i end
+-- Members in group g, as the secure lists hold them
+local function Count(g)
+  local n = 0
+  for k = 1, 5 do if cycle:GetAttribute("g" .. g .. "u" .. k) then n = k end end
+  return n
+end
 -- Where a unit sits in the groups: group g, party number i (or nil). unitAt(g, i) gives the unit there,
 -- same(u) says whether u is the one we look for. Plain logic (unit tested).
 ns.frames = ns.frames or {}
@@ -333,6 +357,7 @@ function ns.frames.FollowTarget()
     if ok and UnitExists("target") then cycle:SetAttribute("lastG", nil) end -- someone outside the group
     return
   end
+  i = ns.frames.Flip(Count(g), i, cycle:GetAttribute("reverse")) -- the key that targets them (as FLIP sees it)
   -- the group key just put you on a stand-in (group too small for your party number): keep the number
   if g == cycle:GetAttribute("lastG") and i == cycle:GetAttribute("standIn") then return end
   cycle:SetAttribute("standIn", nil)

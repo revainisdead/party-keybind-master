@@ -31,7 +31,7 @@ local CC_H = 7 -- crowd control strip: lower half of the bar; the name moves up 
 local CC_SQ = 13 -- GRID: crowd control is a square icon in the bottom-right corner
 local NAME_UP = 4 -- how far the name moves up while crowd-controlled
 local MANA_H = 2 -- healers' mana: a thin strip over the bottom of the health bar
-local ROLE_W = 11 -- room the tank shield takes before the name
+local ROLE_W = 11 -- room the role icon (tank shield, healer cross) takes before the name
 
 -- A member's role: what they picked (tank / healer / damage), else the raid's Main Tank mark.
 -- nil when unknown or hidden. The default UI doesn't show it on raid frames; we do.
@@ -131,14 +131,10 @@ function Row.New(slot)
   manaBg:SetColorTexture(0, 0, 0, 0.85)
   mana:Hide()
   row.mana = mana
-  -- tanks: the role shield (Blizzard's tank icon) before the name
+  -- Priority role: tanks and healers get the game's role icon (shield / cross) before the name (Row:SetRole)
   local roleIcon = top:CreateTexture(nil, "OVERLAY", nil, 2)
   roleIcon:SetSize(10, 10)
   roleIcon:SetPoint("LEFT", bar, "LEFT", 1, 0)
-  if not (roleIcon.SetAtlas and roleIcon:SetAtlas("roleicon-tiny-tank")) then
-    roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
-    roleIcon:SetTexCoord(0, 19 / 64, 22 / 64, 41 / 64)
-  end
   roleIcon:Hide()
   row.roleIcon = roleIcon
   local name = top:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -365,7 +361,7 @@ end
 -- Names are cut to fit the name area, no "...": "Firstname Lastname" -> "Firstn"
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 function Row:FitName(name)
-  local fs, maxw = self.name, (self.nameMax or NAME_W) - (self.isTank and ROLE_W or 0)
+  local fs, maxw = self.name, (self.nameMax or NAME_W) - (self.hasRole and ROLE_W or 0)
   if issecretvalue and issecretvalue(name) then self.fitName = nil; fs:SetWidth(maxw); fs:SetText(name); return end -- hidden: let the game truncate
   if self.fitName == name and self.fitW == maxw then return end -- same name, same room: already cut
   self.fitName, self.fitW = name, maxw
@@ -615,17 +611,37 @@ function Row:UpdateCCSpot()
   self:PlaceName()
 end
 
--- Name spot: after the tank shield (tanks), and up in the top half while crowd-controlled
+-- The role icon's picture: the game's tiny role atlas, else the old role sheet (clients without that atlas)
+local ROLE_ART = {
+  TANK = { "roleicon-tiny-tank", 0, 19 / 64, 22 / 64, 41 / 64 },
+  HEALER = { "roleicon-tiny-healer", 20 / 64, 39 / 64, 1 / 64, 20 / 64 },
+}
+function Row:SetRole(role)
+  local art = ROLE_ART[role]
+  if art and role ~= self.roleArt then
+    self.roleArt = role
+    local t = self.roleIcon
+    if not (t.SetAtlas and t:SetAtlas(art[1])) then
+      t:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+      t:SetTexCoord(art[2], art[3], art[4], art[5])
+    end
+  end
+  local on = art ~= nil
+  if on ~= self.hasRole then self.hasRole = on; self:PlaceName() end
+  self.roleIcon:SetShown(on)
+end
+
+-- Name spot: after the role icon (tanks, healers), and up in the top half while crowd-controlled
 function Row:PlaceName()
   if GridMode() then -- GRID: name along the top of the cell (the CC strip has its own row)
-    local x = 2 + (self.isTank and ROLE_W or 0)
+    local x = 2 + (self.hasRole and ROLE_W or 0)
     self.name:ClearAllPoints()
     self.name:SetPoint("TOPLEFT", self.bar, "TOPLEFT", x, -2)
     self.roleIcon:ClearAllPoints()
     self.roleIcon:SetPoint("TOPLEFT", self.bar, "TOPLEFT", 1, -1)
     return
   end
-  local x, y = 3 + (self.isTank and ROLE_W or 0), self.ccShown and NAME_UP or 0
+  local x, y = 3 + (self.hasRole and ROLE_W or 0), self.ccShown and NAME_UP or 0
   self.name:ClearAllPoints()
   self.name:SetPoint("LEFT", self.bar, "LEFT", x, y)
   self.roleIcon:ClearAllPoints()
@@ -795,9 +811,7 @@ function Row:Draw(unit, fake, pickSel, seed)
     role = Role(unit)
   end
   local shown = type(name) ~= "nil" -- type(): safe even for a value the game hides
-  local tank = shown and RolesOn() and role == "TANK" or false
-  if tank ~= self.isTank then self.isTank = tank; self:PlaceName() end
-  self.roleIcon:SetShown(tank)
+  self:SetRole(shown and RolesOn() and (role == "TANK" or role == "HEALER") and role or nil) -- Priority role
   self.manaOn = shown and ManaOn() and role == "HEALER" or false
   self.fakeMana = fake and fakeMana or nil
   self.bar:SetShown(shown)

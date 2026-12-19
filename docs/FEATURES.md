@@ -67,7 +67,7 @@ Each part has an on / off switch.
   information, and nothing changes when you learn it (every class: `tests/test_classes.lua`).
 - **MEMBER-5** Crowd control. Other debuffs don't show.
 - **MEMBER-6** Threat on the mob: gray, yellow (50%), orange (75%), red (100%).
-- **MEMBER-7** Healers' mana and the tank shield.
+- **MEMBER-7** Priority role: the tank shield and the healer cross before the name (on by default). Healers' mana.
 - **MEMBER-8** A low-health glow under 25%. Not for the dead or offline.
 - **MEMBER-9** Out of range: gray and faded. Offline: the same, and it says "offline".
 - **MEMBER-10** Pets under their group, also when summoned mid-fight.
@@ -83,6 +83,13 @@ Each part has an on / off switch.
 - **SETTINGS-7** The game's own frames: hide all, hide only its party frames, or keep them.
 - **SETTINGS-8** The Arrow Designer's button shows your pointer as it is now. In Test Raid, clicking the pointer on the
   frames opens the Designer; in play it never takes a click.
+- **SETTINGS-9** The group keys (and their switch), PRESETS and OPTIONS are kept per character. A new character starts with
+  the last one's; the rest (look, size, colors, spot) is the same on every character.
+
+## Fixes for the game's own frames
+
+- **FIX-1** Hunters: the hawk timers the game hides after you move the pet frame in Edit Mode show again, under your
+  player frame. On by default; off puts the frame back. Never moved in combat if the game protects it.
 
 ## Safe in a fight
 

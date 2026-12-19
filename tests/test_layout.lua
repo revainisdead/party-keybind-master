@@ -307,6 +307,20 @@ H.test("target macros: account slots first, then the character's, or no room", f
   H.eq(Slots(5, 2, 2), nil)
 end)
 
+H.group("layout: macro keybinds (Lab)")
+H.test("action bar slots answer to their buttons' keys; keys print short", function()
+  local ns = H.Load({})
+  local B, K = ns.settings.SlotBinding, ns.settings.ShortKey
+  H.eq(B(1), "ACTIONBUTTON1"); H.eq(B(12), "ACTIONBUTTON12")
+  H.eq(B(13), nil, "main bar page 2: no key of its own"); H.eq(B(24), nil)
+  H.eq(B(25), "MULTIACTIONBAR3BUTTON1"); H.eq(B(48), "MULTIACTIONBAR4BUTTON12")
+  H.eq(B(49), "MULTIACTIONBAR2BUTTON1"); H.eq(B(61), "MULTIACTIONBAR1BUTTON1"); H.eq(B(72), "MULTIACTIONBAR1BUTTON12")
+  H.eq(B(73), "ACTIONBUTTON1", "form bars swap into the main bar"); H.eq(B(98), "ACTIONBUTTON2"); H.eq(B(120), "ACTIONBUTTON12")
+  H.eq(B(121), nil); H.eq(B(145), "MULTIACTIONBAR5BUTTON1"); H.eq(B(180), "MULTIACTIONBAR7BUTTON12")
+  H.eq(K("SHIFT-1"), "S-1"); H.eq(K("CTRL-ALT-F"), "C-A-F"); H.eq(K("BUTTON4"), "M4"); H.eq(K("NUMPAD2"), "N2")
+  H.eq(K("MOUSEWHEELUP"), "WU"); H.eq(K("`"), "~"); H.eq(K("f1"), "F1")
+end)
+
 H.group("layout: macro icon sets")
 H.test("built-in sets: unique keys, three icons each; macro 1 / 2-5 / pets get theirs", function()
   local ns = H.Load({})

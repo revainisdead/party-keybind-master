@@ -104,9 +104,9 @@ local function MiniBox(f, x, w) -- our small group window
   Rect(f, x, 0, w, 32, { 0, 0, 0 }, 0.85)
   for i = 1, 5 do Rect(f, x + 2, 2 + (i - 1) * 6, (w - 4) * (1 - (i % 3) * 0.2), 4, CLASSY[i]) end
 end
-local function RaidGrid(f, x, cols, style) -- someone's raid frames, group 2 highlighted
+local function RaidGrid(f, x, cols, style, alpha) -- someone's raid frames, group 2 highlighted
   for r = 1, 3 do
-    for c = 1, cols do Rect(f, x + (c - 1) * 9, 3 + (r - 1) * 9, 8, 8, CLASSY[(c + r) % 5 + 1], 0.6) end
+    for c = 1, cols do Rect(f, x + (c - 1) * 9, 3 + (r - 1) * 9, 8, 8, CLASSY[(c + r) % 5 + 1], alpha or 0.6) end
   end
   if style == "arrow" then
     local a = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -162,7 +162,7 @@ local ART = {
   blizzBoth  = function(f) BlizzArt(f, true, true) end,
   sideLeft  = function(f) TargetArt(f, false) end, -- TARGET ARROW
   sideRight = function(f) TargetArt(f, true) end,
-  raid    = function(f) Rect(f, 2, 0, 60, 32, { 0, 0, 0 }, 0.85); RaidGrid(f, 8, 5, "box") end,
+  raid    = function(f) RaidGrid(f, 7, 6, "box", 1) end, -- our own frames: full color, no dark backing (it muddied them)
   vertical = function(f) -- group stacks under each other
     for gi = 1, 2 do for r = 1, 5 do Rect(f, 22, 1 + (gi - 1) * 17 + (r - 1) * 3, 22, 2, CLASSY[(gi + r) % 5 + 1], 0.9) end end
     Outline(f, 20, 0, 26, 16, { 1, 0.82, 0 })
@@ -388,7 +388,6 @@ end
 local SWITCHES = {
   { key = "threat", label = "Threat strip", c = THREAT.orange, tip = "Thin strip on the left: their threat on the mob (yellow, orange, red)." },
   { key = "mana", label = "Healer mana", c = { 0.25, 0.55, 1 }, tip = "Thin blue mana strip on the bottom of healers' health bars." },
-  { key = "roles", label = "Tank shield", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
   { key = "cc", label = "Crowd control", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
   { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
   { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "After the health: heals being cast, then your HoTs still to tick. Reaching the end means they're safe." },
@@ -396,7 +395,9 @@ local SWITCHES = {
   { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns from anyone (BoP, Ice Block, Shield Wall...) take the first icon, gold-framed. Needs HoTs on." },
   { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the bar's right end. % or number: OPTIONS below." },
   { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
-  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, in green. /click PTM6 to PTM10 target them, top to bottom." },
+  -- the last line: Priority role (on in most presets) left, Pets (off) right; the spot right of Low health glow stays empty
+  { key = "roles", label = "Priority role", c = { 0.75, 0.75, 0.8 }, slot = 11, tip = "Tanks and healers get their role icon before the name: the shield and the cross." },
+  { key = "pets", label = "Pets", slot = 12, c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, in green. /click PTM6 to PTM10 target them, top to bottom." },
 }
 -- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
 -- grayed out while the part it belongs to is off.
@@ -413,7 +414,8 @@ local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local w = math.floor((UI_W - 24 - gap) / 2)
   for i, sw in ipairs(list) do
     local t = Tile(sec, w, 22, sw.label, nil, sw.tip)
-    t:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + gap), y0 - math.floor((i - 1) / 2) * 26)
+    local at = sw.slot or i -- slot: a fixed spot (left = odd), else in list order
+    t:SetPoint("TOPLEFT", ((at - 1) % 2) * (w + gap), y0 - math.floor((at - 1) / 2) * 26)
     local mark = t:CreateTexture(nil, "ARTWORK")
     mark:SetSize(6, 10)
     mark:SetPoint("LEFT", 6, 0)
@@ -731,6 +733,56 @@ local function FindMacro(i)
   end
 end
 local function HaveMacro(i) return FindMacro(i) ~= nil end
+-- The key binding name of the action bar button that shows `slot` (nil: none, e.g. the main bar's pages 2-6).
+-- Form / stance bars (73-120) swap into the main bar, so they answer to its keys. Retail's extra bars: 145-180.
+local BARS = { [25] = "MULTIACTIONBAR3BUTTON", [37] = "MULTIACTIONBAR4BUTTON", [49] = "MULTIACTIONBAR2BUTTON",
+  [61] = "MULTIACTIONBAR1BUTTON", [145] = "MULTIACTIONBAR5BUTTON", [157] = "MULTIACTIONBAR6BUTTON", [169] = "MULTIACTIONBAR7BUTTON" }
+function ns.settings.SlotBinding(slot)
+  if slot >= 1 and slot <= 12 then return "ACTIONBUTTON" .. slot end
+  if slot >= 73 and slot <= 120 then return "ACTIONBUTTON" .. ((slot - 73) % 12 + 1) end
+  local first = slot - (slot - 1) % 12
+  if BARS[first] then return BARS[first] .. (slot - first + 1) end
+end
+-- A key the way action bars print it: SHIFT-1 is S-1, mouse BUTTON4 is M4, NUMPAD2 is N2
+function ns.settings.ShortKey(key)
+  local k = ns.settings.KeyName(key):upper():gsub("SHIFT%-", "S-"):gsub("CTRL%-", "C-"):gsub("ALT%-", "A-")
+    :gsub("META%-", "M-"):gsub("NUMPAD", "N"):gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD"):gsub("BUTTON", "M")
+  return k
+end
+-- What fires macro i: its key (short), false (on an action bar, but that button has no key) or nil (not on a bar).
+-- Any of your macros with /click PTMi counts, and so does a key bound straight to the button (Key Bindings).
+-- Default action bars only: other bar addons' own buttons aren't looked up. Reads only, so it works in combat.
+function ns.settings.MacroKey(i)
+  local direct = GetBindingKey("CLICK PTM" .. i .. ":LeftButton")
+  if direct then return ns.settings.ShortKey(direct) end
+  local mine, want = {}, "/click%s+ptm" .. i .. "%f[^%w]"
+  for idx = 1, 150 do
+    local ok, name, _, body = pcall(GetMacroInfo, idx)
+    if ok and name and (name == MacroName(i) or (type(body) == "string" and body:lower():find(want))) then mine[idx] = true end
+  end
+  local onBar
+  for slot = 1, 180 do
+    local ok, kind, id = pcall(GetActionInfo, slot)
+    if ok and kind == "macro" and mine[id] then
+      onBar = false
+      local bind = ns.settings.SlotBinding(slot)
+      local key = bind and GetBindingKey(bind)
+      if key then return ns.settings.ShortKey(key) end
+    end
+  end
+  return onBar
+end
+-- The label under a macro's icon: its key, "no key" (on a bar, no key) or "-" (not on a bar); "" with the Lab setting off
+function ns.settings.MacroKeyText(i)
+  if not ns.core.MacroKeys() then return "" end
+  local key = ns.settings.MacroKey(i)
+  return key and ("|cffffffff" .. key .. "|r") or key == false and "|cff999999no key|r" or "|cff999999-|r"
+end
+function ns.settings.MacroKeyTip(i)
+  local key = ns.settings.MacroKey(i)
+  return key and ("Key: " .. key) or key == false and "On your action bar, but that button has no key."
+    or "Not on your action bars."
+end
 -- Only the macros we made may be deleted or re-iconed here: named "PTM i" and still just "/click PTMi". One you
 -- edited (e.g. /click PTM1 then /cast Rejuvenation) or your own macro with that name is yours now.
 local function OwnMacro(i)
@@ -766,7 +818,7 @@ local function MakeMacro(i, where)
   if ok and HaveMacro(i) then return end
   local account, character = MacroRoom()
   if account <= 0 and character <= 0 then print("PTM: no room for " .. name .. ". Delete a macro in /macro and try again.")
-  else Report("making " .. name .. ": " .. tostring(e or "the game made no macro")) end
+  else Report("making " .. name .. " (full macro tabs? see /macro): " .. tostring(e or "the game made no macro")) end
 end
 -- A new icon set: our own macros ("PTM i") take its icons; yours keep theirs. Out of combat only.
 function ns.settings.RefreshMacroIcons()
@@ -876,6 +928,8 @@ local function MacroRow(anchor, first)
     t.label:SetText(i)
     t.label:SetTextColor(1, 1, 1)
     t.label:SetShadowOffset(1, -1)
+    t.key = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- Lab: the key it's on
+    t.key:SetPoint("BOTTOM", 0, 2)
     t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     t:RegisterForDrag("LeftButton")
     t:SetScript("OnDragStart", function()
@@ -891,10 +945,13 @@ local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional, turn on Pets in P
 MacroRow(sPets, 6)
 ns.settings.macroTiles = macroTiles
 ns.settings.setup = setup -- combat start / end refreshes it too (Events.lua), even with the settings window closed
--- Macros made or deleted in the game's /macro window: the squares (and the Designer's row) follow
+-- Macros made or deleted in the game's /macro window, or moved on your bars / rebound: the squares (and the
+-- Designer's row) follow
 do
   local watch = CreateFrame("Frame")
   watch:RegisterEvent("UPDATE_MACROS")
+  watch:RegisterEvent("ACTIONBAR_SLOT_CHANGED") -- the Lab's macro keybinds follow your bars and keys
+  watch:RegisterEvent("UPDATE_BINDINGS")
   watch:SetScript("OnEvent", function()
     if setup:IsShown() then UpdateUI() end
     if ns.styles.window:IsShown() then ns.styles.window.Update() end
@@ -1338,6 +1395,7 @@ UpdateUI = function()
     Paint(t, COLORS.intro, true); t.art:SetAlpha(1)
     SetOn(t, not fight, NOT_IN_COMBAT) -- macros can't change in combat: grayed, unclickable
     t:SetAlpha((on and 1 or 0.4) * (fight and 0.6 or 1)); t.icon:SetDesaturated(not on)
+    t.key:SetText(ns.settings.MacroKeyText(i))
   end
   Paint(intro.setupBtn, COLORS.intro, not have)
   intro.hint:SetText(have and "|cff55ff55target macros ready|r" or "|cffffaa33target macros not set up|r")

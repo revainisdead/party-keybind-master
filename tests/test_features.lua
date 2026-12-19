@@ -437,12 +437,15 @@ feature("MEMBER-6", "threat on the mob, in steps", function()
   end
   eq(Look({ threat = 80 }, { threat = false }).threat:IsShown(), false, "off")
 end)
-feature("MEMBER-7", "healers' mana and the tank shield", function()
+feature("MEMBER-7", "priority role: tank shield and healer cross; healers' mana", function()
   local row = Look({ role = "HEALER", mana = 35 })
-  ok(row.mana:IsShown()); eq(row.mana:GetValue(), 35); eq(row.roleIcon:IsShown(), false)
+  ok(row.mana:IsShown()); eq(row.mana:GetValue(), 35); ok(row.roleIcon:IsShown(), "the healer cross")
+  eq(row.roleArt, "HEALER")
   row = Look({ role = "TANK" })
-  ok(row.roleIcon:IsShown()); eq(row.mana:IsShown(), false)
+  ok(row.roleIcon:IsShown()); eq(row.roleArt, "TANK"); eq(row.mana:IsShown(), false)
+  eq(Look({ role = "DAMAGER" }).roleIcon:IsShown(), false, "damage dealers: none")
   eq(Look({ role = "TANK" }, { roles = false }).roleIcon:IsShown(), false, "off")
+  eq(Look({ role = "HEALER" }, { roles = false }).roleIcon:IsShown(), false, "off")
   eq(Look({ role = "HEALER" }, { mana = false }).mana:IsShown(), false, "off")
 end)
 feature("MEMBER-8", "low-health glow under 25%: not for the dead or offline", function()
@@ -534,6 +537,23 @@ feature("SETTINGS-6", "colors from the color key, per class dispels", function()
   eq(db.dispelByClass.DRUID.Curse, true, "the druid's are kept")
   clean(w); clean(priest)
 end)
+feature("SETTINGS-9", "keys, PRESETS and OPTIONS per character; a new one starts with the last one's", function()
+  local function SavedFile(db) local t = {} for k, v in pairs(db) do t[k] = v end return t end -- what a reload reads back
+  local main = World.Raid({ 5, 5 }, { db = { keysOn = false, maxHots = 5, scale = 2 } })
+  eq(main.ns.core.KeysOn(), false, "your settings from before carry over"); eq(main.ns.HotsMax(), 5)
+  local mine = main.env.PTM_CharDB
+  eq(mine.keysOn, false, "saved with this character")
+  main.env.PTM_DB.keysOn, main.env.PTM_DB.maxHots = true, 2
+  main.event("PLAYER_LOGOUT")
+  local alt = World.Raid({ 5, 5 }, { db = SavedFile(main.env.PTM_DB) }) -- a new character
+  eq(alt.ns.core.KeysOn(), true, "starts with the last character's"); eq(alt.ns.HotsMax(), 2)
+  alt.env.PTM_DB.keysOn, alt.env.PTM_DB.scale = false, 1
+  alt.event("PLAYER_LOGOUT")
+  local back = World.Raid({ 5, 5 }, { db = SavedFile(alt.env.PTM_DB), charDb = mine })
+  eq(back.ns.core.KeysOn(), true, "the first character keeps its own")
+  eq(back.ns.core.Scale(), 1, "SIZE is the same on every character")
+  clean(main); clean(alt); clean(back)
+end)
 feature("SETTINGS-8", "the Arrow Designer's button shows your pointer; in Test Raid, click the pointer itself to get there", function()
   local w = World.Raid({ 5, 5 }); w.ns.ui:Show()
   local designer, tile = w.names.PTMDesigner, w.button("OPEN ARROW DESIGNER")
@@ -610,4 +630,80 @@ H.test("every feature in docs/FEATURES.md has a test, and every test is in the d
   for id in pairs(tested) do if not doc[id] then missing[#missing + 1] = id .. " isn't in the doc" end end
   table.sort(missing)
   eq(table.concat(missing, ", "), "")
+end)
+H.group("Lab: reverse target order (in the pretend game)")
+H.test("PTM1 targets the bottom member; the box rows keep their order; Tab keeps the key", function()
+  local w = World.Raid({ 5, 4 }, { db = { reverseOrder = true } })
+  w.ns.core.IsDev = function() return true end -- the Lab is dev builds only
+  w.ns.Changed(); w.tick()
+  w.click("PTM1"); eq(w.now(), "A5", "key 1: the bottom member")
+  w.click("PTM2"); eq(w.now(), "A4")
+  w.press(NEXT); eq(w.now(), "B3", "key 2 in a group of 4")
+  w.fight(); w.click("PTM1"); eq(w.now(), "B4", "in combat too")
+  w.press(PREV); eq(w.now(), "A5")
+  clean(w)
+end)
+H.group("Lab: show macro keybinds (in the pretend game)")
+H.test("under each macro's icon: its key, no key, or not on a bar; off by default; works in combat", function()
+  local w = World.Raid({ 5, 5 })
+  w.ns.core.IsDev = function() return true end -- the Lab is dev builds only
+  w.ns.ui:Show()
+  w.pick("CREATE ALL 5 MACROS")
+  w.macros[6] = { name = "my heal", body = "/click PTM3\n/cast Renew" } -- your own macro counts
+  w.bar[3], w.bar[62], w.bar[30] = 1, 2, 6 -- PTM 1 on the main bar, PTM 2 bottom left, my heal on the right bar
+  w.binds.ACTIONBUTTON3, w.binds["MULTIACTIONBAR3BUTTON6"] = "SHIFT-1", "F3"
+  w.binds["CLICK PTM5:LeftButton"] = "BUTTON4" -- bound straight to the button, no bar
+  local win = w.ns.styles.window
+  win:Show(); win.Update()
+  eq(win.macroRow[1].key:GetText(), "", "off by default: nothing under the icons")
+  w.env.PTM_DB.macroKeys = true
+  win.Update()
+  local function keys()
+    local t = {}
+    for i = 1, 5 do t[i] = (win.macroRow[i].key:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    return table.concat(t, ",")
+  end
+  eq(keys(), "S-1,no key,F3,-,M4")
+  w.fight(); win.Update(); eq(keys(), "S-1,no key,F3,-,M4", "in combat too")
+  w.ns.UpdateUI()
+  eq((w.ns.settings.macroTiles[1].key:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "S-1", "the squares too")
+  clean(w)
+end)
+feature("FIX-1", "hunters' hawk timers under the player frame (on by default), back when off; never in combat", function()
+  local function Fake(parent, ...)
+    local f = { parent = parent, points = { { n = select("#", ...), ... } }, hooks = {} }
+    function f:GetParent() return self.parent end
+    function f:SetParent(p) self.parent = p end
+    function f:ClearAllPoints() self.points = {} end
+    function f:SetPoint(...) self.points[#self.points + 1] = { n = select("#", ...), ... } end
+    function f:GetNumPoints() return #self.points end
+    function f:GetPoint(i) local p = self.points[i]; return unpack(p, 1, p.n) end
+    function f:IsProtected() return self.protected end
+    return f
+  end
+  local player, pet = { name = "PlayerFrame" }, { name = "PetFrame" }
+  local totem = Fake("container", "TOP", "container", "BOTTOM", 0, 0)
+  local happy = Fake(pet, "LEFT", pet, "RIGHT", 2, 0)
+  local globals = { TotemFrame = totem, PlayerFrame = player, PetFrame = pet, PetFrameHappiness = happy }
+  local druid = World.Raid({ 5, 5 }, { globals = globals })
+  druid.ns.frames.ApplyGameFixes()
+  eq(totem.parent, "container", "not a hunter: untouched")
+  clean(druid)
+  local w = World.New({ party = { { name = "Me", class = "HUNTER", me = true } }, globals = globals })
+  local ns = w.ns
+  local function At(f) local p = f.points[1]; return table.concat({ p[1], tostring(p[2] and p[2].name or p[2]), p[3], p[4], p[5] }, " ") end
+  ns.frames.ApplyGameFixes()
+  eq(totem.parent, w.env.UIParent, "a hunter: on by default, in a release too"); eq(At(totem), "TOPLEFT PlayerFrame BOTTOMLEFT 20 -10")
+  w.env.PTM_DB.hawkY = -30; ns.frames.ApplyGameFixes(); eq(At(totem), "TOPLEFT PlayerFrame BOTTOMLEFT 20 -30", "offsets")
+  w.env.PTM_DB.hawkFix = false; ns.frames.ApplyGameFixes()
+  eq(totem.parent, "container", "off: back"); eq(At(totem), "TOP container BOTTOM 0 0")
+  totem.protected = true; w.fight()
+  w.env.PTM_DB.hawkFix = true; ns.frames.ApplyGameFixes()
+  eq(totem.parent, "container", "a protected frame never moves in combat")
+  w.peace(); eq(totem.parent, w.env.UIParent, "done when the fight ends")
+  ns.core.IsDev = function() return true end -- moving the happiness icon is a Lab setting: dev builds only
+  w.env.PTM_DB.moveHappiness = true; ns.frames.ApplyGameFixes()
+  eq(happy.parent, pet, "same parent"); eq(At(happy), "BOTTOMLEFT PetFrame TOPLEFT 0 4")
+  w.env.PTM_DB.moveHappiness = false; ns.frames.ApplyGameFixes(); eq(At(happy), "LEFT PetFrame RIGHT 2 0")
+  clean(w)
 end)

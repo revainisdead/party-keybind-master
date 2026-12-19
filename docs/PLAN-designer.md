@@ -34,6 +34,12 @@ small data files (a "style set"), free, the same way content was planned in PLAN
 
 ## Next steps
 
+- **Keybinds under the macro icons: built, in the Lab** ("Show macro keybinds", off by default). Under the
+  Designer's macro row and the target macros window's squares: the key (short, e.g. S-1), "no key" (on a bar,
+  no key) or "-" (not on a bar). Reads the default action bars (`GetActionInfo`, `GetBindingKey` on
+  ACTIONBUTTON / MULTIACTIONBAR*), form bars and a key bound straight to `CLICK PTMn:LeftButton`. Other bar
+  addons' own buttons aren't looked up yet. Moves to the main window once it has proven itself.
+
 1. **More cues in the Designer**, same pattern (a registry + a kit + a dropdown + preview):
    - group pointer (the gold box / arrow), so the target/pointer arrow conflict can be solved by
      picking different shapes;

@@ -7,6 +7,14 @@ local StopWaiting = ns.StopWaiting
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
+-- Logging out (or /reload): this character's settings are what a new character starts with
+do
+  local bye = CreateFrame("Frame")
+  bye:RegisterEvent("PLAYER_LOGOUT")
+  bye:SetScript("OnEvent", function()
+    if type(PTM_DB) == "table" and type(PTM_CharDB) == "table" then ns.core.CharSave(PTM_DB, PTM_CharDB) end
+  end)
+end
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -123,6 +131,8 @@ end
 
 events:SetScript("OnEvent", function(_, event)
   PTM_DB = PTM_DB or {}
+  if type(PTM_CharDB) ~= "table" then PTM_CharDB = {} end
+  ns.core.CharSetup(PTM_DB, PTM_CharDB) -- keys, PRESETS and OPTIONS: per character (core/Core.lua)
   PTM_DB.up = PTM_DB.up or DEFAULTS.up
   PTM_DB.down = PTM_DB.down or DEFAULTS.down
   PTM_DB.scale = ns.core.Scale()

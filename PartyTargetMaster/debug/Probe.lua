@@ -781,7 +781,7 @@ do
     if cmd == "probe" and arg:match("^auras") then return Copyable(ProbeAuras, arg:match("^auras%s*(.*)$")) end
     if cmd == "probe" then return Copyable(Probe, arg) end
     if cmd == "reset" then -- every setting back to the defaults (keys, colors, position too), then reload
-      PTM_DB = nil
+      PTM_DB, PTM_CharDB = nil, nil -- this character's own settings too
       return ReloadUI()
     end
     if cmd ~= "" then -- unknown word: say so instead of silently opening the window

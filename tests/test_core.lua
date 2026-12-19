@@ -194,7 +194,8 @@ H.test("DEFAULTS: every setting's starting value, in one table", function()
   local want = { up = "`", down = "SHIFT-`", keysOn = true, show = "raid", preset = "healer", scale = 1.5, width = 0,
     raidPerRow = 8, blizzHide = "both", hpStyle = "pct", maxHots = 3, timerStyle = "numbers", ccTimer = "swipe",
     look = "party", groupSide = "bottom", targetSide = "right", pointerMark = "box",
-    targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes", iconSet = "party", minimapAngle = 115, meFirst = false }
+    targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes", iconSet = "party", minimapAngle = 115, meFirst = false, reverseOrder = false, macroKeys = false,
+    hawkFix = true, hawkX = 20, hawkY = -10, moveHappiness = false, happyX = 0, happyY = 4 }
   for k, v in pairs(want) do H.eq(D[k], v, k) end
   for k in pairs(D) do H.ok(want[k] ~= nil or k == "posFromCenter", "pinned: " .. k) end
   H.eq(D.posFromCenter[1], -134); H.eq(D.posFromCenter[2], 34)
@@ -238,6 +239,20 @@ H.test("first dispel kinds per class (what each class can remove; everything if 
     local t = ns.ClassStartDispels(class, ns.DISPEL_ORDER)
     for _, k in ipairs(ns.DISPEL_ORDER) do H.eq(t[k], kinds[k], class .. " " .. k) end
   end
+end)
+
+H.group("core: per character settings")
+H.test("CharSetup: per-character keys go to the character's table; the rest stays in PTM_DB", function()
+  local ns = H.Load({})
+  local db, char = { up = "F", parts = { hots = true }, scale = 2 }, {}
+  ns.core.CharSetup(db, char)
+  H.eq(char.up, "F", "the account's settings so far"); H.eq(db.up, "F"); H.eq(rawget(db, "up"), nil, "not in PTM_DB any more")
+  H.eq(db.parts, char.parts); H.ok(db.parts ~= rawget(db, "newChar").parts, "a copy, not shared")
+  db.keysOn = false; H.eq(char.keysOn, false); H.eq(rawget(db, "keysOn"), nil)
+  db.scale = 3; H.eq(rawget(db, "scale"), 3, "account-wide"); H.eq(char.scale, nil)
+  ns.core.CharSetup(db, {}); H.eq(db.up, "F", "a second call changes nothing")
+  ns.core.CharSave(db, char); H.eq(rawget(db, "newChar").keysOn, false, "at logout: what a new character gets")
+  for k in pairs(ns.core.CHAR_KEYS) do H.ok(ns.core.DEFAULTS[k] ~= nil or k == "parts", k .. " is a setting") end
 end)
 
 H.group("core: Lab look")

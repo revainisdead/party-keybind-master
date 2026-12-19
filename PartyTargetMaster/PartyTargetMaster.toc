@@ -6,6 +6,7 @@
 ## X-Curse-Project-ID: 1873136
 ## IconTexture: Interface\AddOns\PartyTargetMaster\Media\icon
 ## SavedVariables: PTM_DB
+## SavedVariablesPerCharacter: PTM_CharDB
 # Apps (folders): each owns one job; see CLAUDE.md "Code doctrine". Load order matters (top to bottom).
 core\TestData.lua
 core\Core.lua
@@ -20,6 +21,7 @@ frames\Box.lua
 frames\Marker.lua
 frames\Raid.lua
 frames\Main.lua
+frames\GameFixes.lua
 styles\Preview.lua
 settings\Settings.lua
 settings\Lab.lua

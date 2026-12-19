@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- The description starts with what makes the addon different.
+- Priority role (was Tank shield): healers now get the healer cross before their name too, next to the tank shield. On by default; the switch sits next to Pets.
+- Fix Hunter Hawk Frames: the hawk timers the game hides after you move the pet frame in Edit Mode show again, under your player frame. On by default for hunters.
+- WHAT YOU SEE: the RAID picture is no longer dark and hard to see.
+- Each character keeps its own group keys (and their on/off switch), PRESETS and OPTIONS. Your current settings carry over, and a new character starts with the last one's.
+
 ## [1.0.3] - 2026-12-18
 
 - Shorter, clearer descriptions in the settings, the target macros window and the Arrow Designer.

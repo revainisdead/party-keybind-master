@@ -147,3 +147,12 @@ just a question of where the string is handed out (CurseForge extra file vs. a s
 
 
 **Code check:** parked in its own plan, [PLAN-server-code-cross-check.md](PLAN-server-code-cross-check.md).
+
+## What makes it special (keep track, Dec 18 2026)
+
+The top of the CurseForge description / README lists these. Add to it as the addon grows:
+- Target the actual group, not just a party member.
+- The same 5 keys reach the whole raid.
+- Tank / healer roles right on the raid frames.
+- Mix and match: target arrow, targeting style, colors.
+- Next candidates: options the game's own frames don't give (reverse target order, Lab), macro icon sets.

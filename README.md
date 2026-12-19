@@ -1,5 +1,13 @@
 # Party Target Master
 
+**Top features**
+
+- **Target the actual group**, not just a party member: one key steps through the raid's groups.
+- **The same 5 keys reach the whole raid.** Keys 1-5 always target members 1-5 of the group you're on.
+- **See tank and healer roles** right on the raid frames: the tank shield, the healer cross, the healers' mana.
+- **Mix and match:** customize your target arrow, how you target, and the colors.
+- **Fix Hunter Hawk Frames:** moved your pet frame in Edit Mode and your hawk timers vanished? A game bug: they're back, under your player frame.
+
 **Use a keybind to target your raid's individual party groups, then target that group's members your way: keybinds, clicks, or mouseover.**
 
 Party Target Master turns any raid back into the 5-player party you already know how to heal, with raid frames that show health, incoming heals, HoTs, dispels and range at a glance.
@@ -60,7 +68,7 @@ Each member shows, at a glance:
 - **A dispel box** for the kinds *you* can cure (your class is picked for you)
 - **Crowd control:** stuns, fears and sheep, with a timer
 - **Threat** on the mob, from safe to "it's on them"
-- **Healer mana** and a **tank shield**
+- **Priority role**: a **tank shield** and a **healer cross** before the name, and **healer mana**
 - **A low-health glow** just above and below the bar when someone drops under 25%
 - **Out of range** (past 40 yards): the whole row goes gray and faded, so you know who you can't heal right now. Offline members look the same and say "offline"
 - **Pets** under their group, if you want them (one switch)
@@ -75,6 +83,12 @@ Party Target Master works with **Grid2**. Your Grid2 frames stay exactly as you 
 - Pick **Grid2** in the settings and nothing else shows: no extra frames, and Blizzard's own frames are left alone. Pick **Both** to add the small box with your group.
 - Use a Grid2 layout that keeps each raid group together, like *By Group*.
 - Don't use Grid2? You don't need it. The raid frames are built in.
+
+## Hunters: your hawk timers are back
+
+Moved your pet frame in Edit Mode and your hawk timers vanished? That's a bug in the game. Party Target Master shows them again, under your player frame. On by default for hunters.
+
+![The hawk timers back under the player frame, with the pet frame moved](https://raw.githubusercontent.com/revainisdead/party-target-master/main/art/screenshots/hunter-hawk-fix.png)
 
 ## Simple settings
 

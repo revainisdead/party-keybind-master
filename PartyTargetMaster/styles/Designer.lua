@@ -114,7 +114,7 @@ local PREV_TOP = 112 -- where the preview area starts (from the window top)
 local preview = ns.styles.NewPreview(win, W - 28)
 preview.frame:SetPoint("TOPLEFT", 14, -PREV_TOP)
 local function DrawPreview()
-  win:SetHeight(PREV_TOP + preview.Draw() + 214) -- + HEAL FORECAST, MACRO ICONS and the note below them
+  win:SetHeight(PREV_TOP + preview.Draw() + 226) -- + HEAL FORECAST, MACRO ICONS and the note below them
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -123,7 +123,7 @@ note:SetText("Other colors: click them in the COLOR KEY.")
 
 -- HEAL FORECAST: a style for each part of the healing after the health (ns.styles.heals)
 local healHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-healHead:SetPoint("BOTTOMLEFT", 14, 194)
+healHead:SetPoint("BOTTOMLEFT", 14, 206)
 healHead:SetText("HEAL FORECAST")
 local healTiles = {}
 local function HealLine(part, label, y)
@@ -167,8 +167,8 @@ local function HealLine(part, label, y)
     healTiles[#healTiles + 1] = b
   end
 end
-HealLine("hot", "Your HoTs", 166)
-HealLine("cast", "Heals being cast", 142)
+HealLine("hot", "Your HoTs", 178)
+HealLine("cast", "Heals being cast", 154)
 local function UpdateHeals()
   for _, b in ipairs(healTiles) do
     local c = b.part == "hot" and ns.COLOR_SLOTS.hotForecast or ns.FORECAST_COLOR
@@ -180,7 +180,7 @@ end
 -- MACRO ICONS: an icon set for the target macros (ns.styles.iconSets). Each tile shows its three icons:
 -- party 1, party 2-5, pets. Picking one re-icons the macros the addon made (yours keep their own icons).
 local iconHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-iconHead:SetPoint("BOTTOMLEFT", 14, 114)
+iconHead:SetPoint("BOTTOMLEFT", 14, 126)
 iconHead:SetText("MACRO ICONS")
 local iconSub = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 iconSub:SetPoint("LEFT", iconHead, "RIGHT", 8, 0)
@@ -193,7 +193,7 @@ do
   for i, set in ipairs(ns.styles.iconSets) do
     local b = CreateFrame("Button", nil, win)
     b:SetSize(w, 36)
-    b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * (w + gap), 72)
+    b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * (w + gap), 84)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     b.bg:SetColorTexture(0.12, 0.12, 0.12, 1)
@@ -243,18 +243,20 @@ local macroRow = {}
 do
   local size, gap = 26, 6
   local label = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  label:SetPoint("BOTTOMLEFT", 14, 41)
+  label:SetPoint("BOTTOMLEFT", 14, 53)
   label:SetText("Your macros:")
   for i = 1, 5 do
     local b = CreateFrame("Button", nil, win)
     b:SetSize(size, size)
-    b:SetPoint("BOTTOMLEFT", 96 + (i - 1) * (size + gap), 34)
+    b:SetPoint("BOTTOMLEFT", 96 + (i - 1) * (size + gap), 46)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     b.num = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.num:SetPoint("BOTTOMRIGHT", -1, 1)
     b.num:SetText(i)
+    b.key = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- Lab: the key it's on, under the icon
+    b.key:SetPoint("TOP", b, "BOTTOM", 0, -2)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.15)
@@ -268,6 +270,7 @@ do
       if self:IsEnabled() then
         GameTooltip:AddLine("Drag it to your action bar. Right-click deletes it.\nDimmed: click to make it.", 1, 1, 1, true)
       else GameTooltip:AddLine("Not in combat: macros can't change until it ends.", 1, 0.5, 0.5, true) end
+      if ns.core.MacroKeys() then GameTooltip:AddLine(ns.settings.MacroKeyTip(i), 0.6, 0.9, 1, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -311,6 +314,7 @@ local function Update(fight)
     b.icon:SetTexture(ns.styles.IconTexture(ns.styles.MacroIcon(i)))
     b.icon:SetDesaturated(not on)
     b:SetEnabled(not fight); b:SetAlpha((on and 1 or 0.4) * (fight and 0.6 or 1))
+    b.key:SetText(ns.settings.MacroKeyText(i))
   end
   DrawPreview()
 end
