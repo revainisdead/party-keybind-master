@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 120107
 ## Title: Party Target Master
 ## Notes: Switch party groups in a raid with one key, then target that group's members your way: keybinds, clicks, or mouseover. /ptm
 ## Author: Zrash Forever

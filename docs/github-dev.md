@@ -1,7 +1,7 @@
 # Developing Party Target Master
 
-For players: the [README](../README.md). An addon for **WoW Forever** (`_forever_` client, Interface 16001). Built and tested
-on Forever only; other WoW versions don't load it yet.
+For players: the [README](../README.md). An addon for **WoW Forever** (`_forever_` client, Interface 16001), also released for **Retail** (Interface
+120107; `make dev-retail`). Other WoW versions don't load it yet.
 
 | | |
 |---|---|

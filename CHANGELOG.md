@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"
+  until it has had a full raid test, so please report anything odd.
 - Fixed: a group key (e.g. Tab) now also moves your target to the same party number in the other group when your
   target is out of range (it used to switch the group but leave the target where it was).
 

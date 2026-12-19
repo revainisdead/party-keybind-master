@@ -4,7 +4,7 @@
 
 Party Target Master turns any raid back into the 5-player party you already know how to heal, with raid frames that show health, incoming heals, HoTs, dispels and range at a glance.
 
-Made for **WoW Forever**.
+Made for **WoW Forever**. Also runs on **Retail** (Midnight): new there, so please report anything odd.
 
 ![Raid frames with TEST RAID on: four groups, the pointer under the selected one, your target in a gold box](https://raw.githubusercontent.com/revainisdead/party-target-master/main/art/screenshots/raid-frames-test.png)
 
