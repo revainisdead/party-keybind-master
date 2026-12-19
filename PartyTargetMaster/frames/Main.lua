@@ -304,12 +304,6 @@ local function RefreshInner()
   cycle:SetAttribute("scanOn", not S.testing and not ns.core.MeFirst())
   -- how AIM sees yourself as a target ("none" = it can tell you from the others; see Secure.lua)
   cycle:SetAttribute("selfAim", IsInRaid() and SecureCmdOptionParse("[@player,party] mine; [@player,raid] other; none") or nil)
-  -- and whether AIM can trust those answers at all on this client (see AimWorks in Secure.lua)
-  local okAim, aimOk = pcall(ns.frames.AimWorks, units,
-    function(u) return SecureCmdOptionParse("[@" .. u .. ",party] mine; [@" .. u .. ",raid] other; none") end,
-    function(u) local v = UnitPlayerOrPetInParty(u); return Plain(v) and v and true or false end,
-    function(u) local v = UnitIsUnit(u, "player"); return Plain(v) and v and true or false end)
-  cycle:SetAttribute("aimOk", IsInRaid() and okAim and aimOk or nil)
   for g = 1, 8 do
     names[g] = {}
     local fake = S.testing and ((PTM_TestGroups or {})[g] or {})

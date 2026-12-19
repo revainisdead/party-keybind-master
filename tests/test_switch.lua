@@ -1,6 +1,5 @@
 -- frames app: the group switch itself (the secure snippets in frames/Secure.lua), run as plain Lua
 local H = require("harness")
-local ns_AimWorks = H.Load().frames.AimWorks
 -- The addon with real attributes on its frames; sizes = members per group; target = who you have targeted
 local function World(sizes)
   local w = {}
@@ -18,6 +17,12 @@ local function World(sizes)
   function control.RunAttribute(_, name, ...)
     local f = assert(loadstring(cycle:GetAttribute(name), name))
     setfenv(f, setmetatable({ self = cycle, control = control, SecureCmdOptionParse = function(q)
+        local u = q:match("^%[@(raid%d+),party%]") -- AIM's trust check: what the game says about each member
+        if u then
+          if w.said then return w.said(u) end
+          if u == w.me then return cycle:GetAttribute("selfAim") == "none" and "none" or "other" end
+          return w.party and w.party[u] and "mine" or "other"
+        end
         if q:find("party") then return (w.target or ""):find("^raid") and "1" or nil end
         return w.target and w.target ~= "boss1" and "1" or nil
       end,
@@ -33,12 +38,11 @@ local function World(sizes)
   cycle:SetAttribute("group", 1)
   cycle:SetAttribute("scan", "") -- the group lists are filled by hand here
   cycle:SetAttribute("scanOn", true)
-  cycle:SetAttribute("aimOk", true) -- a client whose "your party" answers are right (see AimWorks)
   w.cycle, w.control = cycle, control
   function w.group() return cycle:GetAttribute("group") end
   -- your own group is g; you are its member i. selfCounts: does the game say you're in your own party?
   function w.own(g, i, selfCounts)
-    w.party = {}
+    w.party, w.me = {}, not selfCounts and w.unit(g, i) or nil
     for k = 1, 5 do local u = w.unit(g, k); if u and (k ~= i or selfCounts) then w.party[u] = true end end
   end
   function w.macro(g, i) -- /target someone in combat: only the secure AIM sees it
@@ -125,36 +129,23 @@ H.test("your group looks empty for a moment (raid ids shifting): back to it", fu
   w.cycle:SetAttribute("has3", false); w.control:RunAttribute("rescan"); w.pick(2)
   w.cycle:SetAttribute("has3", true); w.control:RunAttribute("rescan"); H.eq(w.group(), 1, "you moved on yourself")
 end)
-H.test("the game counts the whole raid as your party: a target never pulls the group back (keys and 1-5 stay put)", function()
+H.test("the game counts the whole raid as your party (members far away): a target never pulls the group back", function()
   local w = World({ 5, 5 })
-  w.cycle:SetAttribute("aimOk", nil) -- AimWorks said no (checked out of combat, in Refresh)
+  w.own(2, 1, true)
   w.cycle:SetAttribute("selfAim", "none")
   w.party = {}; for g = 1, 2 do for i = 1, 5 do w.party[w.unit(g, i)] = true end end
-  w.cycle:SetAttribute("group", 2)
-  w.switch(nil, true); H.eq(w.group(), 1, "the key moved you to group 1")
-  H.eq(w.control:RunAttribute("aim", "mine"), nil, "not asked again"); H.eq(w.group(), 1, "still group 1")
+  w.switch(nil, true); H.eq(w.group(), 2, "the key moved you to group 2")
+  w.switch(nil, true); H.eq(w.group(), 1, "and back to group 1")
+  w.control:RunAttribute("aim", "mine"); H.eq(w.group(), 1, "still group 1")
   w.control:RunAttribute("picked", 1); w.control:RunAttribute("aim", "mine"); H.eq(w.group(), 1, "key 1 targets group 1")
+  w.own(2, 1, true) -- everyone close again: right answers, the follow works again
+  w.macro(2, 3); H.eq(w.group(), 2, "follows again")
 end)
-H.group("AimWorks: can AIM trust the game's party answers")
-local G = { { "raid1", "raid2", "raid3" }, { "raid4", "raid5" } }
-local function me(u) return u == "raid1" end
-local function In(set) return function(u) return set[u] or false end end
-local function Cond(set) return function(u) return set[u] and "mine" or "other" end end
-H.test("right answers: yes (you yourself may count either way)", function()
-  local own = { raid2 = true, raid3 = true }
-  H.eq(ns_AimWorks(G, Cond(own), In(own), me), true)
-  local own2 = { raid1 = true, raid2 = true, raid3 = true }
-  H.eq(ns_AimWorks(G, Cond(own2), In({ raid2 = true, raid3 = true }), me), true)
-end)
-H.test("the whole raid counted as your party: no", function()
-  local all = { raid1 = true, raid2 = true, raid3 = true, raid4 = true, raid5 = true }
-  H.eq(ns_AimWorks(G, Cond(all), In(all), me), false)
-end)
-H.test("the conditional and the unit check disagree: no", function()
-  local own = { raid2 = true, raid3 = true }
-  H.eq(ns_AimWorks(G, Cond({ raid2 = true, raid3 = true, raid4 = true }), In(own), me), false)
-  H.eq(ns_AimWorks(G, function() return "none" end, In(own), me), false)
-end)
-H.test("nobody counted as your party: no", function()
-  H.eq(ns_AimWorks(G, Cond({}), In({}), me), false)
+H.test("the target conditional and the party check disagree: the group stays", function()
+  local w = World({ 5, 5 })
+  w.own(1, 1, true)
+  w.said = function(u) return "mine" end -- the conditional calls everyone your party, the party check doesn't
+  w.macro(2, 3); H.eq(w.group(), 1)
+  w.said = nil
+  w.macro(2, 3); H.eq(w.group(), 2, "right answers again: follows")
 end)

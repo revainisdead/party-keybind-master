@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 - Fixed: in a raid, after a group key (e.g. Tab) the box could jump back to the other group a moment later, so the
-  target keys 1-5 picked people in the wrong group. Happened where the game counts the whole raid as your party.
+  target keys 1-5 picked people in the wrong group. Happened when the game counted the whole raid as your party
+  (members far away, e.g. outside an instance). Following your target to its group still works when they're close.
 
 ## [1.0.1] - 2026-12-16
 
