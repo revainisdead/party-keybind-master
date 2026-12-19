@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-19
+
 - The Lab is open to everyone: experimental settings to try, in their own window (the Lab button at the top of the settings window). Found a bug? Report it on GitHub or CurseForge.
 - Per-character settings: a character's first login keeps your settings from before, not the last character's (a new key on your hunter showed up on your druid).
 - Healers' mana stays visible on your target: it moves up inside the gold box instead of hiding under it.
