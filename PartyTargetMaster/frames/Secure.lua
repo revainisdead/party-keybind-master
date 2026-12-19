@@ -175,6 +175,9 @@ cycle:SetAttribute("rescan", [[
 cycle:SetAttribute("aim", [[
   local where = ...
   if (where ~= "mine" and where ~= "other") or not self:GetAttribute("scanOn") then return end
+  -- the game's "your party" answers were checked against the roster out of combat (AimWorks): some clients
+  -- count the whole raid as your party, and following them would pull every key back to one group
+  if not self:GetAttribute("aimOk") then return end
   local live = self:GetAttribute("selfAim") == "none" -- checked out of combat, in a raid (Refresh)
   local cur = self:GetAttribute("group") or 1
   local mine, other, others, me = nil, nil, 0, nil
@@ -301,6 +304,25 @@ function ns.frames.FindMember(unitAt, same)
       if u and same(u) then return g, i end
     end
   end
+end
+-- Can AIM trust the game's "your party" answers? groups[g] = that group's units; cond(u) = what the target
+-- conditional says for u ("mine" / "other" / "none"); inParty(u) = UnitPlayerOrPetInParty; isMe(u) = you.
+-- Yes only when, for everyone but you, both agree, and the "mine" people are all in one group. Plain logic (unit tested).
+function ns.frames.AimWorks(groups, cond, inParty, isMe)
+  local mine
+  for g = 1, 8 do
+    for _, u in ipairs(groups[g] or {}) do
+      if not isMe(u) then
+        local c, p = cond(u), inParty(u)
+        if c ~= (p and "mine" or "other") then return false end
+        if p then
+          if mine and mine ~= g then return false end
+          mine = g
+        end
+      end
+    end
+  end
+  return mine ~= nil
 end
 -- Your target changed some other way (a macro, focus, another frame): out of combat, select its group too
 -- and pick it, like a click on its cell. In combat addon code can't change the secure buttons: AIM does what it

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed: in a raid, after a group key (e.g. Tab) the box could jump back to the other group a moment later, so the
+  target keys 1-5 picked people in the wrong group. Happened where the game counts the whole raid as your party.
+
 ## [1.0.1] - 2026-12-16
 
 - The default pointer style is now Bracket (glow), was Arrow. A style you picked yourself in the Arrow Designer stays.

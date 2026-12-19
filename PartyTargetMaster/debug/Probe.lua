@@ -616,6 +616,8 @@ do
       tostring(SecureCmdOptionParse("[@target,noexists] none; [@target,party] mine; [@target,raid] other; none")),
       tostring(SecureCmdOptionParse("[@player,party] mine; [@player,raid] other; none")),
       tostring(cycle:GetAttribute("lastIdx")), tostring(cycle:GetAttribute("lastG")), tostring(cycle:GetAttribute("standIn"))))
+    Out("  in combat, the box follows a target picked another way: " .. (cycle:GetAttribute("aimOk") and "yes"
+      or "no (needs a raid where the game tells your group apart; the group keys and 1-5 work either way)"))
     local line = {}
     for g = 1, 8 do
       local n = 0; for _ in pairs(ns.names[g] or {}) do n = n + 1 end
