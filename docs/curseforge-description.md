@@ -1,5 +1,7 @@
 # Party Target Master
 
+**Use a keybind to target your raid's individual party groups, then target that group's members your way: keybinds, clicks, or mouseover.**
+
 **Top features**
 
 - **Target the actual group**, not just a party member: one key steps through the raid's groups.
@@ -9,8 +11,6 @@
 - **See tank and healer roles** right on the raid frames: the tank shield, the healer cross, the healers' mana.
 - **Mix and match:** customize your target arrow, how you target, and the colors.
 - **Fix Hunter Hawk Frames:** moved your pet frame in Edit Mode and your hawk timers vanished? A game bug: they're back, under your player frame.
-
-**Use a keybind to target your raid's individual party groups, then target that group's members your way: keybinds, clicks, or mouseover.**
 
 Party Target Master turns any raid back into the 5-player party you already know how to heal, with raid frames that show health, incoming heals, HoTs, dispels and range at a glance.
 
