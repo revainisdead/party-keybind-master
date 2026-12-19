@@ -219,6 +219,7 @@ do
       GameTooltip:SetText(set.name)
       GameTooltip:AddLine(set.desc or "", 1, 1, 1, true)
       GameTooltip:AddLine("Re-icons the macros the addon made (PTM 1 - PTM 10); your own keep theirs.", 0.7, 0.7, 0.7, true)
+      if not self:IsEnabled() then GameTooltip:AddLine("Not in combat: macros can't change until it ends.", 1, 0.5, 0.5, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -230,6 +231,7 @@ do
       win.Update()
       if ns.UpdateUI then ns.UpdateUI() end -- the target macro squares show the new icons
     end)
+    b:SetMotionScriptsWhileDisabled(true) -- grayed in combat: the tooltip still says why
     b.key = set.key
     iconTiles[i] = b
   end
@@ -263,17 +265,22 @@ do
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText("PTM " .. i .. ": targets member " .. i .. " of the selected group")
-      GameTooltip:AddLine("Drag it to your action bar. Right-click deletes it.\nDimmed: click to make it.", 1, 1, 1, true)
+      if self:IsEnabled() then
+        GameTooltip:AddLine("Drag it to your action bar. Right-click deletes it.\nDimmed: click to make it.", 1, 1, 1, true)
+      else GameTooltip:AddLine("Not in combat: macros can't change until it ends.", 1, 0.5, 0.5, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetMotionScriptsWhileDisabled(true)
     macroRow[i] = b
   end
 end
 win.macroRow = macroRow
 
 local buttons = {}
-local function Update()
+-- fight: true / false when combat starts / ends (the events come before the game's lockdown and our own combat
+-- flag change); nil: ask the game
+local function Update(fight)
   local st = ns.styles.Current()
   pick:SetText(st.name .. "  |cffaaaaaa(" .. #ns.styles.list .. " styles)|r")
   local tc = ns.TARGET_COLOR
@@ -294,7 +301,7 @@ local function Update()
   if not used then desc:SetText("The pointer on your party shows in RAID mode only. Pick MEMBER above to use it here.") end
   UpdateHeals()
   local set = ns.styles.Icons()
-  local fight = InCombatLockdown() -- macros can't change in combat: the sets and the row gray out
+  if fight == nil then fight = ns.S.inCombat or InCombatLockdown() end -- macros can't change in combat: the sets and the row gray out
   for _, b in ipairs(iconTiles) do
     b.edge:SetShown(b.key == set.key)
     b:SetEnabled(not fight); b:SetAlpha(fight and 0.45 or 1)
@@ -342,7 +349,7 @@ do -- combat starts / ends: the macro parts gray out / come back
   local watch = CreateFrame("Frame")
   watch:RegisterEvent("PLAYER_REGEN_DISABLED")
   watch:RegisterEvent("PLAYER_REGEN_ENABLED")
-  watch:SetScript("OnEvent", function() if win:IsShown() then Update() end end)
+  watch:SetScript("OnEvent", function(_, event) if win:IsShown() then Update(event == "PLAYER_REGEN_DISABLED") end end)
 end
 win:SetScript("OnHide", function() list:Hide(); ns.PickColor() end) -- the color picker never outlives its window
 

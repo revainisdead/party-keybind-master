@@ -172,6 +172,7 @@ feature("TARGET-7", "a square per macro (pets too): drag, right-click deletes ou
   local kept = false
   for _, m in ipairs(w.macros) do kept = kept or m.name == "PTM 1" end
   eq(kept, true, "our PTM 1 that you edited is yours now: it stays")
+  w.ns.ui:Hide(); w.ns.settings.setup:Show() -- only the target macros window open
   w.fight(); eq(tiles[3]:IsEnabled(), false, "in combat: grayed, unclickable"); w.peace()
   eq(tiles[3]:IsEnabled(), true, "after the fight")
   w.click(tiles[7]); eq(w.cursor, "my pet heal", "and it's the one the square picks up")
@@ -198,7 +199,11 @@ feature("TARGET-8", "the Designer's MACRO ICONS re-icons the macros the addon ma
   for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 2", true, "the Designer's row: right-click deletes") end
   w.click(row[2]); eq(w.macros[#w.macros].name .. "=" .. tostring(w.macros[#w.macros].icon), "PTM 2=Spell_Holy_Renew",
     "an off one: click makes it, with the set's icon")
-  w.fight(); w.click(w.ns.styles.window.iconTiles[1]); eq(w.env.PTM_DB.iconSet, "holy", "not in combat")
+  w.fight()
+  eq(w.ns.styles.window.iconTiles[1]:IsEnabled(), false, "in combat the sets gray out")
+  eq(row[1]:IsEnabled(), false, "and the row")
+  w.click(w.ns.styles.window.iconTiles[1]); eq(w.env.PTM_DB.iconSet, "holy", "not in combat")
+  w.peace(); eq(row[1]:IsEnabled(), true, "after the fight")
   clean(w)
 end)
 local function PetRaid(show)

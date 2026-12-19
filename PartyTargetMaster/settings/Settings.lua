@@ -760,10 +760,13 @@ end
 -- a smaller limit) puts it on the character tab
 local function MakeMacro(i, where)
   local name, body, icon = MacroName(i), "/click PTM" .. i, MacroIcon(i)
-  local ok = false
-  if where == "account" then ok = pcall(CreateMacro, name, icon, body, nil) end
-  if not (ok and HaveMacro(i)) then ok = pcall(CreateMacro, name, icon, body, 1) end
-  if not (ok and HaveMacro(i)) then print("PTM: no room for " .. name .. ". Delete a macro in /macro and try again.") end
+  local ok, e = false, nil
+  if where == "account" then ok, e = pcall(CreateMacro, name, icon, body, nil) end
+  if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, icon, body, 1) end
+  if ok and HaveMacro(i) then return end
+  local account, character = MacroRoom()
+  if account <= 0 and character <= 0 then print("PTM: no room for " .. name .. ". Delete a macro in /macro and try again.")
+  else Report("making " .. name .. ": " .. tostring(e or "the game made no macro")) end
 end
 -- A new icon set: our own macros ("PTM i") take its icons; yours keep theirs. Out of combat only.
 function ns.settings.RefreshMacroIcons()
@@ -887,6 +890,7 @@ local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional, turn on Pets in P
   "GameFontNormal", 12)
 MacroRow(sPets, 6)
 ns.settings.macroTiles = macroTiles
+ns.settings.setup = setup -- combat start / end refreshes it too (Events.lua), even with the settings window closed
 -- Macros made or deleted in the game's /macro window: the squares (and the Designer's row) follow
 do
   local watch = CreateFrame("Frame")

@@ -197,7 +197,7 @@ events:SetScript("OnEvent", function(_, event)
   -- TEST was on when the fight started: draw right now, while the frames can still be shown (a frame
   -- later the game locks them and the real raid frames would stay hidden until the fight ends)
   if event == "PLAYER_REGEN_DISABLED" and ns.DrawNow then ns.DrawNow() end
-  if ui:IsShown() then UpdateUI() end
+  if ui:IsShown() or ns.settings.setup:IsShown() then UpdateUI() end -- the target macros window grays out in combat too
 end)
 
 -- Minimap icon: left-click settings, right-click lock/unlock
