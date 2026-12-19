@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed: a group key (e.g. Tab) now also moves your target to the same party number in the other group when your
+  target is out of range (it used to switch the group but leave the target where it was).
+
 ## [1.0.2] - 2026-12-18
 
 - Fixed: in a raid, after a group key (e.g. Tab) the box could jump back to the other group a moment later, so the

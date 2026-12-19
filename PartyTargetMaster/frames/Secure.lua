@@ -48,7 +48,9 @@ cycle:SetAttribute("switch", [[
   control:RunAttribute("scan")
   local g = self:GetAttribute("group") or 1
   local k = self:GetAttribute("lastIdx")
-  if not SecureCmdOptionParse("[@target,exists,help] 1") then k = nil
+  -- still one of ours: friendly, or in your party / raid (out of range the game may not call a raid member
+  -- friendly; enemies are never party or raid)
+  if not SecureCmdOptionParse("[@target,exists,help] 1; [@target,party] 1; [@target,raid] 1") then k = nil
   elseif not (k and self:GetAttribute("lastG") == g) then
     if SecureCmdOptionParse("[@target,party] 1; [@target,raid] 1") then k = k or 1 else k = nil end
   end

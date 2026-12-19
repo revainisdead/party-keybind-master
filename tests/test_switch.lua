@@ -23,8 +23,21 @@ local function World(sizes)
           if u == w.me then return cycle:GetAttribute("selfAim") == "none" and "none" or "other" end
           return w.party and w.party[u] and "mine" or "other"
         end
-        if q:find("party") then return (w.target or ""):find("^raid") and "1" or nil end
-        return w.target and w.target ~= "boss1" and "1" or nil
+        -- the target's conditions; w.far: raid members out of range, which the game doesn't call friendly
+        local t = w.target
+        for clause in (q .. ";"):gmatch("%s*(.-)%s*;") do
+          local conds, value = clause:match("^%[(.-)%]%s*(.*)$")
+          if conds then
+            local ok = true
+            for c in conds:gmatch("[^,]+") do
+              if c == "exists" then ok = ok and t ~= nil
+              elseif c == "help" then ok = ok and t ~= nil and t ~= "boss1" and not (w.far and w.far[t])
+              elseif c == "party" or c == "raid" then ok = ok and (t or ""):find("^raid") ~= nil
+              elseif c ~= "@target" then error("condition not in this test: " .. c) end
+            end
+            if ok then return value end
+          end
+        end
       end,
       UnitPlayerOrPetInParty = function(u) return w.party and w.party[u] or false end,
       UnitExists = function(u) return u ~= nil end }, { __index = _G }))
@@ -199,4 +212,18 @@ H.test("nobody counted as your party: stays (every key still works)", function()
   w.cycle:SetAttribute("group", 2)
   w.control:RunAttribute("aim", "mine"); H.eq(w.group(), 2)
   w.switch(nil, true); H.eq(w.group(), 1, "the group key still moves")
+end)
+H.test("out of range (the game doesn't call them friendly): the group key still keeps the party number", function()
+  for _, combat in ipairs({ false, true }) do
+    local w = World({ 5, 5 })
+    w.far = {}; for g = 1, 2 do for i = 1, 5 do w.far[w.unit(g, i)] = true end end
+    w.pick(3)
+    w.switch(nil, combat); H.eq(w.target, w.unit(2, 3), "party 3 in group 2")
+    w.switch("RightButton", combat); H.eq(w.target, w.unit(1, 3), "and back")
+  end
+end)
+H.test("an enemy target still stays when you switch groups", function()
+  local w = World({ 5, 5 })
+  w.pick(2); w.target = "boss1"
+  w.switch(); H.eq(w.target, "boss1"); H.eq(w.group(), 2)
 end)
