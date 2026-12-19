@@ -67,7 +67,7 @@ gameBadge:SetScript("OnEnter", function(self)
   if GAME_TESTED then
     GameTooltip:AddLine("Tested on this client.", 0.6, 1, 0.6, true)
   else
-    GameTooltip:AddLine("Not tested on this client yet. It should mostly work; please report anything odd with /ptm probe.", 1, 0.8, 0.4, true)
+    GameTooltip:AddLine("Not tested on this client yet: please report anything odd (/ptm probe all).", 1, 0.8, 0.4, true)
   end
   GameTooltip:Show()
 end)
@@ -356,9 +356,9 @@ end)
 
 local show = Section("show", "WHAT YOU SEE", 84)
 Choices(show, {
-  { value = "raid", label = "RAID", tip = "This addon's own raid frames: everyone, every group, no Grid2 needed. The selected group gets the pointer or a gold box (TARGET ARROW)." },
-  { value = "box", label = "BOX", tip = "A small window with your selected group: names, health, and anything that needs attention." },
-  { value = "pointer", label = "GRID2", tip = "No extra window. A gold marker shows the selected group right on your Grid2 raid frames." },
+  { value = "raid", label = "RAID", tip = "This addon's raid frames: every group, no Grid2 needed. The selected group gets the pointer or a gold box." },
+  { value = "box", label = "BOX", tip = "A small window with your selected group: names, health and anything that needs attention." },
+  { value = "pointer", label = "GRID2", tip = "No extra window: a gold marker on your Grid2 frames shows the selected group." },
   { value = "both", label = "BOTH", tip = "The small window plus the Grid2 marker." },
 }, "show")
 
@@ -391,21 +391,21 @@ local SWITCHES = {
   { key = "roles", label = "Tank shield", c = { 0.75, 0.75, 0.8 }, tip = "Tanks get the role shield before their name." },
   { key = "cc", label = "Crowd control", c = { 1, 0.85, 0.3 }, tip = "Stun, fear, sheep...: the spell's icon as a strip under the name." },
   { key = "dispel", label = "Dispel dot", c = DISPEL.Magic, tip = "A colored dot when they have something you can dispel (pick which kinds below)." },
-  { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "After the health: heals being cast, then your HoTs still to tick. Reaches the end = they're safe." },
+  { key = "forecast", label = "Heal forecast", c = { 0.55, 1, 0.8 }, tip = "After the health: heals being cast, then your HoTs still to tick. Reaching the end means they're safe." },
   { key = "hots", label = "HoTs", c = { 0.35, 0.9, 0.45 }, tip = "HoT and shield icons after the name. Whose and how many: OPTIONS below." },
-  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns (BoP, Divine Shield, Ice Block, Shield Wall, Barkskin, Last Stand...) take the first icon slot, gold-framed, from anyone. Needs HoTs on." },
-  { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the right end of the bar. % or number (12.3k): OPTIONS below." },
-  { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow just above and below the bar of anyone under 25% health." },
-  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, green, in member order (a pet of spot 2 shows as spot 6 if it's the only one). /click PTM6 to PTM10 target them in that order." },
+  { key = "bigDef", label = "Big defensives first", c = { 1, 0.82, 0 }, tip = "Big defensives and tank cooldowns from anyone (BoP, Ice Block, Shield Wall...) take the first icon, gold-framed. Needs HoTs on." },
+  { key = "hpText", label = "Health number", c = { 0.9, 0.9, 0.9 }, tip = "Health left, small at the bar's right end. % or number: OPTIONS below." },
+  { key = "lowHp", label = "Low health glow", c = { 1, 0.15, 0.15 }, tip = "A pulsing red glow around anyone under 25% health." },
+  { key = "pets", label = "Pets", c = { 0.3, 0.8, 0.3 }, tip = "Pets under their group, in green. /click PTM6 to PTM10 target them, top to bottom." },
 }
 -- OPTIONS: the multi-choice settings (PRESETS holds only on/off switches). Click a tile to switch;
 -- grayed out while the part it belongs to is off.
 local TIMER_SWITCHES = {
   { key = "hotsFrom", label = "HoTs from", c = { 0.35, 0.9, 0.45 }, tip = "Whose HoTs and shields show: only yours, or all healers'. Click to switch." },
   { key = "maxHots", label = "Max HoTs", c = { 0.35, 0.9, 0.45 }, tip = "How many HoT icons at most: 1 to 5. Click to count up." },
-  { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "How HoT icons show time left: a number, or the clock swipe. Click to switch. (Grayed out while HoTs are off in PRESETS.)" },
-  { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "How the crowd-control strip shows time left: the clock swipe, or a number at its start. Click to switch. (Grayed out while Crowd control is off in PRESETS.)" },
-  { key = "hpStyle", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health number as % or as the number (12.3k). Click to switch." },
+  { key = "hotTimer", label = "HoT timers", c = { 1, 1, 1 }, tip = "Time left on HoT icons: a number, or the clock swipe. Click to switch. Grayed out while HoTs are off." },
+  { key = "ccTimer", label = "CC timer", c = { 1, 1, 1 }, tip = "Time left on the crowd-control strip: the clock swipe, or a number. Click to switch. Grayed out while Crowd control is off." },
+  { key = "hpStyle", label = "Health", c = { 0.9, 0.9, 0.9 }, tip = "Health as % or as a number (12.3k). Click to switch." },
 }
 local function BuildSwitches(sec, list, y0) -- half-height tiles, two per line
   local tiles = {}
@@ -556,9 +556,9 @@ end
 -- Blizzard frames: the game's own party / raid frames, hidden while ours are on screen
 local blizzSec = Section("blizz", "BLIZZARD FRAMES", 84)
 Choices(blizzSec, {
-  { value = "both", art = "blizzBoth", label = "HIDE ALL", tip = "Hide the game's party frames and raid frames (and its raid manager tab) while this addon's frames show." },
+  { value = "both", art = "blizzBoth", label = "HIDE ALL", tip = "Hide the game's party and raid frames (and its raid manager) while ours show." },
   { value = "party", art = "blizzParty", label = "RAID ONLY", tip = "Keep only the game's raid frames: its party frames are hidden." },
-  { value = "keep", art = "blizzKeep", label = "KEEP", tip = "Keep the game's own frames. Switching back to KEEP needs a /reload to bring them back." },
+  { value = "keep", art = "blizzKeep", label = "KEEP", tip = "Keep the game's frames. Coming back to KEEP needs a /reload." },
 }, "blizzHide")
 
 -- Dispels: presets on top set the four kind toggles below, so you always see what a preset did.
@@ -633,23 +633,23 @@ local keys = Section("keys", "SWITCH GROUP KEYS", 62)
 do -- "?" after the heading: ideas for binding the group keys and the target macros
   local lines = {
     { head = "1. Switch groups (the two keys below)" },
-    "They start on ~ and Shift-~ (the key left of 1), so your normal targeting keys stay as they are.",
-    "Tab and Shift-Tab are a good idea too: easy to reach. They then switch groups instead of targeting enemies.",
-    "The green check left of the keys turns them off: whatever you had on those keys works again.",
+    "They start on ~ and Shift-~ (left of 1), so your usual targeting keys stay.",
+    "Tab and Shift-Tab work well too (they then switch groups instead of targeting enemies).",
+    "The check left of the keys turns them off; your own binds on them work again.",
     " ",
     { head = "2. Target the group's members (target macros)" },
-    "Bind each macro to a key. It always targets that member of the group you're on:",
+    "Put each macro on your action bar and bind a key. It targets that member of the group you're on:",
     { "|cff999999Key|r", "|cff999999Macro            Targets|r" },
   }
   for i = 1, 5 do
     lines[#lines + 1] = { i .. "   or   Alt-" .. i, "/click PTM" .. i .. "     party " .. i }
   end
-  lines[#lines + 1] = "Your 1-5 keys if they're free; Alt-1 to Alt-5 if your spells sit on 1-5."
+  lines[#lines + 1] = "1-5 if they're free; Alt-1 to Alt-5 if your spells are on 1-5."
   lines[#lines + 1] = "Use these, not the game's \"target party member\" keys: those only know your own party."
   lines[#lines + 1] = " "
   lines[#lines + 1] = { head = "Pets (turn on Pets in PRESETS first)" }
   lines[#lines + 1] = { "e.g. Shift-1 .. Shift-5", "/click PTM6 .. PTM10     pet 1 .. 5" }
-  lines[#lines + 1] = "Pets are counted top to bottom as they show under the group: PTM6 is the first pet shown."
+  lines[#lines + 1] = "PTM6 is the first pet shown under the group, PTM7 the second, and so on."
   lines[#lines + 1] = " "
   lines[#lines + 1] = { head = "3. Or no keys at all" }
   lines[#lines + 1] = "Click a row, or use @mouseover macros or Clique on the rows."
@@ -683,8 +683,8 @@ do
   keysSw:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Group keys: " .. (ns.core.KeysOn() and "|cff33ff33ON|r" or "|cffff5555OFF|r"))
-    GameTooltip:AddLine("Green check: the two keys switch groups. Off: they do nothing for PTM (whatever you had on " ..
-      "those keys works again). Click to flip. Can't be changed in combat.", 1, 1, 1, true)
+    GameTooltip:AddLine("Green check: the keys switch groups. Off: they do nothing for PTM, and your own binds on " ..
+      "them work again. Click to flip (not in combat).", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   keysSw:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -781,7 +781,7 @@ local function CreateTargetMacros()
   for i = 1, 5 do
     if not HaveMacro(i) then MakeMacro(i, table.remove(slots, 1)) end
   end
-  print("PTM: target macros ready. Drag them from the settings window onto your bar.")
+  print("PTM: target macros ready. Drag them onto your action bar.")
 end
 
 -- Target macros setup: a popup that explains the /click PTM1-5 macros and makes them in one click
@@ -813,12 +813,12 @@ local function Para(anchor, text, font, gap)
   fs:SetText(text)
   return fs
 end
-local p1 = Para(setup, "PTM1 to PTM5 are hidden buttons. |cffffd100/click PTM1|r targets member 1 of the group "
-  .. "you're on, |cffffd100/click PTM2|r member 2, and so on. Your Next / Previous group keys switch the group, "
-  .. "so the same five keys reach everyone in the raid, like party frames.", nil, 32)
+local p1 = Para(setup, "Put these macros on your action bar. Each one targets that member of the group you're on: "
+  .. "macro 1 is member 1, and so on. Your group keys switch the group, so the same five keys reach the whole raid.",
+  nil, 32)
 local s1 = Para(p1, "|cffffd1001.|r Make the five macros (PTM 1 - PTM 5):", "GameFontNormal", 12)
 local makeBtn = Tile(setup, SETUP_W, 30, "CREATE ALL 5 MACROS", nil,
-  "Makes 5 macros, PTM 1 - PTM 5, each just /click PTM1 ... PTM5. Uses account macro slots, then character slots when those are full.")
+  "Makes PTM 1 - PTM 5 (/click PTM1 ... PTM5) in your General macros, for all your characters. The character tab only when General is full.")
 makeBtn:SetPoint("TOPLEFT", s1, "BOTTOMLEFT", 0, -6)
 makeBtn:SetScript("OnClick", function() CreateTargetMacros(); UpdateUI() end)
 local madeText = setup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -855,8 +855,8 @@ local function MacroRow(anchor, first)
   for k = 1, 5 do
     local i = first + k - 1
     local what = i <= 5 and ("member " .. i .. " of the selected group") or ("the " .. ORDINAL[i - 5] .. " pet shown under the group")
-    local t = Tile(setup, w, 36, "", nil, "/click PTM" .. i .. ": targets " .. what .. ".\n\nOn: drag it onto your action bar. "
-      .. "Right-click: delete the macro (the square turns off).\nOff: click to make it (General macros, for all your characters).")
+    local t = Tile(setup, w, 36, "", nil, "PTM " .. i .. " targets " .. what .. ".\n\nDrag it to your action bar. "
+      .. "Right-click deletes it.\nDimmed: click to make it (General macros).")
     t:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", (k - 1) * (w + gap), -6)
     t.icon = t:CreateTexture(nil, "ARTWORK")
     t.icon:SetSize(26, 26)
@@ -877,15 +877,15 @@ local function MacroRow(anchor, first)
   end
 end
 MacroRow(s2, 1)
-local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional; turn on Pets in PRESETS): click a square to make its macro.",
+local sPets = Para(macroTiles[1], "|cffffd100Pets|r (optional, turn on Pets in PRESETS): 6 is the first pet shown.",
   "GameFontNormal", 12)
 MacroRow(sPets, 6)
 ns.settings.macroTiles = macroTiles
-local s3 = Para(macroTiles[6], "|cffffd1003.|r Bind keys to those bar buttons (Esc > Options > Keybindings), "
-  .. "for example 1-5 or F1-F5.", "GameFontNormal", 12)
-Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can be the first line of any macro, e.g. "
-  .. "|cffffd100/click PTM1|r |cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows themselves are real "
-  .. "unit buttons too: click, @mouseover macros and Clique work on them.|r", nil, 10)
+local s3 = Para(macroTiles[6], "|cffffd1003.|r Bind keys to them (Esc > Options > Keybindings), e.g. 1-5 or F1-F5.",
+  "GameFontNormal", 12)
+Para(s3, "|cff999999Tip: |cffffd100/click PTM1|r|cff999999 can start any macro, e.g. |cffffd100/click PTM1|r "
+  .. "|cff999999then|r |cffffd100/cast Rejuvenation|r|cff999999. The rows take clicks, @mouseover macros and Clique too.|r",
+  nil, 10)
 
 -- How it works: the addon's big idea, first thing in the window. Folds away once you know it.
 local intro = Section("intro", "HOW IT WORKS", 112)
@@ -899,10 +899,10 @@ do
   txt:SetWidth(UI_W - 24)
   txt:SetJustifyH("LEFT")
   txt:SetWordWrap(true)
-  txt:SetText("Your group keys step through groups 1-8. Target macros 1-5 always hit members 1-5 of the group "
-    .. "you're on, so your party-style binds work in any dungeon and in any raid.")
+  txt:SetText("Your group keys step through the raid's groups. Target macros 1-5 hit members 1-5 of the group "
+    .. "you're on: party binds that work in any raid.")
   intro.setupBtn = Tile(intro, UI_W - 24, 26, "SET UP TARGET MACROS 1-5", nil,
-    "How the /click PTM1-5 macros work, and one click to make all five.")
+    "How the target macros work, and one click to make all five.")
   intro.setupBtn:SetPoint("TOPLEFT", 0, -82)
   intro.setupBtn:SetScript("OnClick", function() setup:SetShown(not setup:IsShown()) end)
 end

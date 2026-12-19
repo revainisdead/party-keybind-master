@@ -218,8 +218,7 @@ do
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(set.name)
       GameTooltip:AddLine(set.desc or "", 1, 1, 1, true)
-      GameTooltip:AddLine("Changes the icons of the target macros the addon made (PTM 1 - PTM 10). Your own macros keep theirs.",
-        0.7, 0.7, 0.7, true)
+      GameTooltip:AddLine("Re-icons the macros the addon made (PTM 1 - PTM 10); your own keep theirs.", 0.7, 0.7, 0.7, true)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -264,8 +263,7 @@ do
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText("PTM " .. i .. ": targets member " .. i .. " of the selected group")
-      GameTooltip:AddLine("On: drag it onto your action bar. Right-click: delete the macro.\nOff (dimmed): click to make it.",
-        1, 1, 1, true)
+      GameTooltip:AddLine("Drag it to your action bar. Right-click deletes it.\nDimmed: click to make it.", 1, 1, 1, true)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
