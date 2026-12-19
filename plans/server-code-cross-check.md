@@ -3,7 +3,7 @@
 **Status: parked (Dec 13 2026).** A good idea to keep, ignored for now. **Chosen direction: a signed pack,
 licensed to the buyer's email** (sections below). Internal only: nothing about
 paid packs or codes goes in the README, CurseForge text, changelog or in game. Background: the pack
-ideas in [PLAN-post-launch.md](PLAN-post-launch.md) (look packs, Designer import, paid content as import strings).
+ideas in [post-launch.md](post-launch.md) (look packs, Designer import, paid content as import strings).
 
 ## The idea
 
@@ -49,7 +49,7 @@ spending effort on stopping the few who'll always find a way.
   sit in the same files as the check, so whoever edits one edits the other.
 - There's no shipped binary either: addons are plain `.lua` text; the game compiles them in memory and
   gives the addon no way to read that compiled form. A file check against master is only possible
-  **outside** the game (e.g. the helper app from PLAN-post-launch.md hashing the addon folder).
+  **outside** the game (e.g. the helper app from post-launch.md hashing the addon folder).
 - **On the pack data: yes, that works.** The pack string carries a checksum or signature over its contents
   (and the buyer code). The addon checks it before importing: an edited or made-up pack is refused. Nothing
   hidden, no website call. This is the "light in-game check" above.

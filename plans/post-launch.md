@@ -104,7 +104,7 @@ Art is what makes it personal, so **look packs** are a second kind of content: t
 - A look pack = one Lua file: `ns.styles.Register` calls + preset part colors (`colors = { shaft = ..., head = ... }`).
 
 **Macro icon sets as pack content (idea, Dec 18 2026).** The Designer's MACRO ICONS section (built, see
-PLAN-designer.md) takes icon sets via `ns.styles.RegisterIcons`. Each set is a natural pack item:
+designer.md) takes icon sets via `ns.styles.RegisterIcons`. Each set is a natural pack item:
 - **Faction sets**: Horde and Alliance looks (crests, faction spells).
 - **Per healer class**: druid, priest, shaman, paladin, each with its own spells.
 - **Decursers**: mages, druids and others who use the frames to cure, with cure / remove icons.
@@ -146,7 +146,7 @@ For us that means: pack = encoded string (data only, never code), Designer > Imp
 just a question of where the string is handed out (CurseForge extra file vs. a store page).
 
 
-**Code check:** parked in its own plan, [PLAN-server-code-cross-check.md](PLAN-server-code-cross-check.md).
+**Code check:** parked in its own plan, [server-code-cross-check.md](server-code-cross-check.md).
 
 ## What makes it special (keep track, Dec 18 2026)
 

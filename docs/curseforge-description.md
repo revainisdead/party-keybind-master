@@ -91,10 +91,11 @@ Type **/ptm**.
 
 - **Presets:** Clean, Tank, Healer or Full. Or switch on exactly the parts you want.
 - **Test Raid** fills the frames with sample groups, so every change shows right away, even solo.
-- **Arrow Designer:** pick the pointer's look (arrows, bars, brackets, most also with a glow or a soft pulse) and the heal forecast's style, with a live sample group. Its button shows the pointer you have now, and in Test Raid you can click the pointer itself to get there.
+- **Arrow Designer:** pick the pointer's look (arrows, bars, brackets, most also with a glow or a soft pulse) and the heal forecast's style, with a live sample group, plus the icons of your target macros. Its button shows the pointer you have now, and in Test Raid you can click the pointer itself to get there.
 - **Colors:** click any color in the color key to change it.
 - **Size, width and position:** a slider and a Move button.
 - **Blizzard frames:** hide the game's party and raid frames while these show, keep only its raid frames, or keep them all.
+- **Per character:** each character keeps its own group keys, presets and options. The look is the same on all of them.
 
 ## Free
 

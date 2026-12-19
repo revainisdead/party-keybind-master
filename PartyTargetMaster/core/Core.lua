@@ -132,7 +132,7 @@ end
 
 -- Which WoW client is this? Shown on the /ptm window and in probe output. Behaviour never
 -- branches on this name: it branches on capabilities (aura containers, secret values).
--- See docs/PLAN-multi-client.md.
+-- See plans/multi-client.md.
 local TESTED = { Forever = true, Retail = true } -- clients that have had a full in-game test pass
 local function DetectGame()
   local build = select(4, GetBuildInfo()) or 0
@@ -365,7 +365,7 @@ local function YouFirst() -- Lab only (MeFirst); and never with Grid2 on screen 
 end
 local function ShowRows() return ShowBox() or RaidOn() end -- box rows or raid cells are on screen
 -- TARGET ARROW > Party / Member: by default the party (selected group) gets the Designer's pointer and your
--- target the gold box on its row's edge; PTM_DB.look = "current" swaps them (docs/PLAN-redesign.md)
+-- target the gold box on its row's edge; PTM_DB.look = "current" swaps them (plans/redesign.md)
 local function Redesign() return Choice("look", "party", "current") == "party" end -- party POINTER, member BOX
 local function MarkStyle() return Choice("pointerMark", "box", "arrow") end
 -- GROUPS PER ROW: members always stack top to bottom inside a group; groups go side by side in order

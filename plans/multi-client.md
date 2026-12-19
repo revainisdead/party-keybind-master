@@ -56,7 +56,7 @@ Every `WOW_PROJECT_*` constant and `Enum.SeasonID` value is nil-guarded, since n
    (`PartyTargetMaster_Mainline.toc`, `_Vanilla.toc`, ...). Don't add a client before it's been tested.
 5. Mark the client as tested in `TESTED` (in the Lua) so its badge turns green.
 6. **CurseForge**: the packager reads every TOC and tags the upload for those game versions
-   (see `PLAN-curseforge.md`). Update its "Scope" section from "Forever only".
+   (see `curseforge.md`). Update its "Scope" section from "Forever only".
 7. Spell lists: `HOT_IDS` and `PRIORITY_IDS` need **every rank's ID** for containers.
    Classic-family clients use the manual scan, which matches by **name**, so ranks don't matter there.
 

@@ -2,7 +2,7 @@
 
 **Status: built (Dec 13 2026): Designer window with the target marker style and the heal forecast styles (HoTs / casts).**
 The rest is a plan.** Internal: "style sets" as future content is an idea only (see
-PLAN-post-launch.md); public text (README, CurseForge, changelog, in game) talks about
+post-launch.md); public text (README, CurseForge, changelog, in game) talks about
 "styles" and the Designer, not packs.
 
 ## The idea
@@ -10,7 +10,7 @@ PLAN-post-launch.md); public text (README, CurseForge, changelog, in game) talks
 Everyone has a preference for how "this is my target" (and other cues) should look: an arrow,
 a dot, brackets, a glow... Colors are already customizable (COLOR KEY). The Designer adds
 **shapes and motion**, picked from a list, with a live preview. Later, new styles can arrive as
-small data files (a "style set"), free, the same way content was planned in PLAN-post-launch.md.
+small data files (a "style set"), free, the same way content was planned in post-launch.md.
 
 ## Built now
 

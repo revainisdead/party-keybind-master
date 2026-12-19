@@ -39,12 +39,12 @@ The README is `docs/curseforge-description.md` plus a short GitHub-only end (ins
 both; the CurseForge page itself is pasted by hand (Markdown).
 
 ## Plans
-- [docs/PLAN-addon.md](PLAN-addon.md) — finishing the addon to a 1.0
-- [docs/PLAN-cc-alerts.md](PLAN-cc-alerts.md) — crowd-control alerts (idea; the crowd-control strip is built)
-- [docs/PLAN-curseforge.md](PLAN-curseforge.md) — automated CurseForge releases (live: push a tag to release)
+- [plans/addon.md](../plans/addon.md) — finishing the addon to a 1.0
+- [plans/cc-alerts.md](../plans/cc-alerts.md) — crowd-control alerts (idea; the crowd-control strip is built)
+- [plans/curseforge.md](../plans/curseforge.md) — automated CurseForge releases (live: push a tag to release)
 - [docs/instructions/curseforge-release.md](instructions/curseforge-release.md) — how to publish: account, project, API key, releasing
-- [docs/PLAN-hot-forecast.md](PLAN-hot-forecast.md) — HoT forecast: striped "healing still to come" on the health bar
-- [docs/PLAN-raid-frames.md](PLAN-raid-frames.md) — built-in raid frames (RAID mode), Grid2 optional
-- [docs/PLAN-multi-client.md](PLAN-multi-client.md) — running on Retail, Classic, SoD, ... (detection done; test passes next)
+- [plans/hot-forecast.md](../plans/hot-forecast.md) — HoT forecast: striped "healing still to come" on the health bar
+- [plans/raid-frames.md](../plans/raid-frames.md) — built-in raid frames (RAID mode), Grid2 optional
+- [plans/multi-client.md](../plans/multi-client.md) — running on Retail, Classic, SoD, ... (detection done; test passes next)
 
 `## Version: @project-version@` in the TOC is replaced by the release packager from the git tag.

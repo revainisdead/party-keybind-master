@@ -1,6 +1,6 @@
 -- Party Target Master: styles app / Designer window (part of the addon; files share the "ns" table)
 -- A small window for how things look. First piece: the target marker style (styles/*.lua),
--- picked from a list, with a live preview group. See docs/PLAN-designer.md for where this goes.
+-- picked from a list, with a live preview group. See plans/designer.md for where this goes.
 local _, ns = ...
 
 local W, H = 340, 270 -- height grows with the preview group (DrawPreview)

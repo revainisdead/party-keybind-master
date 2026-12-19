@@ -10,7 +10,7 @@ local RaidOn, RaidPerRow, names = ns.RaidOn, ns.RaidPerRow, ns.names
 -- One secure group header per raid group spawns secure unit-button cells (Blizzard's own way:
 -- roster changes re-sort them even in combat; clicks, @mouseover and Clique work). Every cell is
 -- built and drawn by the same Row class (Row.New, row:Layout/Build/Draw) as the box rows.
--- See docs/PLAN-raid-frames.md.
+-- See plans/raid-frames.md.
 local raid -- the raid frames container (used by MOVE below)
 local FitBg -- background + screen clamp for the groups in use (set below)
 do
