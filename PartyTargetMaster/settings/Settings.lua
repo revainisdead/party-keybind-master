@@ -713,7 +713,14 @@ end
 function ns.settings.KeyName(key) return (tostring(key):gsub("`", "~")) end
 
 -- Target macros: one click creates "/click PTM1".."PTM5" macros, then drag them from here to your bar
-local MACRO_ICON, PET_ICON = "Spell_Nature_Rejuvenation", "Ability_Hunter_MendPet"
+-- Macro icons (the game's file ids): party 1 has its own, 2-5 share one; pets the Mend Pet icon
+local PET_ICON = "Ability_Hunter_MendPet"
+local function MacroIcon(i) -- for CreateMacro: a file id, or an icon's name
+  if i == 1 then return 4622457 elseif i <= 5 then return 1394952 end
+  return PET_ICON
+end
+local function IconTexture(i) local ic = MacroIcon(i); return type(ic) == "number" and ic or "Interface\\Icons\\" .. ic end
+ns.settings.MacroIcon = MacroIcon
 local function MacroName(i) return "PTM " .. i end -- 1-5 members, 6-10 pets
 -- A macro for member i: ours ("PTM i"), or any macro of yours whose text has /click PTMi (your own
 -- names and extra lines count, e.g. "/click PTM1" then "/cast Rejuvenation"). Returns its index or nil.
@@ -748,7 +755,7 @@ end
 -- Make macro i where planned ("account" = General, or "character"); General refusing it after all (a client with
 -- a smaller limit) puts it on the character tab
 local function MakeMacro(i, where)
-  local name, body, icon = MacroName(i), "/click PTM" .. i, i <= 5 and MACRO_ICON or PET_ICON
+  local name, body, icon = MacroName(i), "/click PTM" .. i, MacroIcon(i)
   local ok, e = false, nil
   if where == "account" then ok, e = pcall(CreateMacro, name, icon, body, nil) end
   if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, icon, body, 1) end
@@ -840,7 +847,7 @@ local function MacroRow(anchor, first)
     t.icon = t:CreateTexture(nil, "ARTWORK")
     t.icon:SetSize(26, 26)
     t.icon:SetPoint("CENTER")
-    t.icon:SetTexture("Interface\\Icons\\" .. (i <= 5 and MACRO_ICON or PET_ICON))
+    t.icon:SetTexture(IconTexture(i))
     t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t.label:SetFontObject("GameFontNormalLarge")
     t.label:SetText(i)

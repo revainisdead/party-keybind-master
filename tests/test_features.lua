@@ -160,6 +160,7 @@ feature("TARGET-7", "a square per macro (pets too): drag, right-click deletes ou
   eq(table.concat(names, ","), "my pet heal,PTM 1,PTM 2,PTM 3,PTM 4,PTM 5", "the big button: members only")
   w.click(tiles[6]); eq(w.macros[#w.macros].name .. "=" .. w.macros[#w.macros].body, "PTM 6=/click PTM6", "off: click makes it")
   eq(w.macros[#w.macros].perChar, nil, "in General")
+  eq(w.macros[2].icon, 4622457, "party 1's icon"); eq(w.macros[3].icon, 1394952, "2-5 share one")
   w.click(tiles[6]); eq(w.cursor, "PTM 6", "on: picked up for your bar")
   w.click(tiles[6], "RightButton")
   for _, m in ipairs(w.macros) do eq(m.name ~= "PTM 6", true, "right-click deleted it") end
