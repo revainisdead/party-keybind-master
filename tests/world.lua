@@ -376,6 +376,10 @@ function World.New(opt)
       table.insert(w.macros, { name = name, icon = icon, body = body, perChar = perChar and true or nil })
     end,
     DeleteMacro = function(i) table.remove(w.macros, i) end,
+    EditMacro = function(i, name, icon, body)
+      local m = w.macros[i]
+      if m then m.name, m.icon, m.body = name or m.name, icon or m.icon, body or m.body end
+    end,
     PickupMacro = function(i) w.cursor = w.macros[i] and w.macros[i].name end, -- on the cursor, to drop on a bar
     GetMacroIndexByName = function(name) for i, m in ipairs(w.macros) do if m.name == name then return i end end return 0 end,
     GetMacroInfo = function(i) local m = w.macros[i]; if m then return m.name, m.icon, m.body end end,

@@ -713,13 +713,9 @@ end
 function ns.settings.KeyName(key) return (tostring(key):gsub("`", "~")) end
 
 -- Target macros: one click creates "/click PTM1".."PTM5" macros, then drag them from here to your bar
--- Macro icons (the game's file ids): party 1 has its own, 2-5 share one; pets the Mend Pet icon
-local PET_ICON = "Ability_Hunter_MendPet"
-local function MacroIcon(i) -- for CreateMacro: a file id, or an icon's name
-  if i == 1 then return 4622457 elseif i <= 5 then return 1394952 end
-  return PET_ICON
-end
-local function IconTexture(i) local ic = MacroIcon(i); return type(ic) == "number" and ic or "Interface\\Icons\\" .. ic end
+-- Macro icons: from the icon set picked in the Designer (ns.styles.iconSets)
+local function MacroIcon(i) return ns.styles.MacroIcon(i) end
+local function IconTexture(i) return ns.styles.IconTexture(MacroIcon(i)) end
 ns.settings.MacroIcon = MacroIcon
 local function MacroName(i) return "PTM " .. i end -- 1-5 members, 6-10 pets
 -- A macro for member i: ours ("PTM i"), or any macro of yours whose text has /click PTMi (your own
@@ -760,6 +756,18 @@ local function MakeMacro(i, where)
   if where == "account" then ok, e = pcall(CreateMacro, name, icon, body, nil) end
   if not (ok and HaveMacro(i)) then ok, e = pcall(CreateMacro, name, icon, body, 1) end
   if not ok then Report(e) end
+end
+-- A new icon set: our own macros ("PTM i") take its icons; yours keep theirs. Out of combat only.
+function ns.settings.RefreshMacroIcons()
+  if InCombatLockdown() then return false end
+  for i = 1, 10 do
+    local own = OwnMacro(i)
+    if own then
+      local ok, e = pcall(EditMacro, own, nil, MacroIcon(i))
+      if not ok then Report(e) end
+    end
+  end
+  return true
 end
 local function CreateTargetMacros()
   if InCombatLockdown() then return print("PTM: leave combat first.") end
@@ -1299,6 +1307,7 @@ UpdateUI = function()
   madeText:SetShown(have)
   for i, t in ipairs(macroTiles) do -- on: the macro exists; off: dimmed, click to make it
     local on = HaveMacro(i)
+    t.icon:SetTexture(IconTexture(i)) -- the Designer's icon set may have changed
     t:SetAlpha(on and 1 or 0.4); t.icon:SetDesaturated(not on); Paint(t, COLORS.intro, true); t.art:SetAlpha(1)
   end
   Paint(intro.setupBtn, COLORS.intro, not have)

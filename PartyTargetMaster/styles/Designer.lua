@@ -114,7 +114,7 @@ local PREV_TOP = 112 -- where the preview area starts (from the window top)
 local preview = ns.styles.NewPreview(win, W - 28)
 preview.frame:SetPoint("TOPLEFT", 14, -PREV_TOP)
 local function DrawPreview()
-  win:SetHeight(PREV_TOP + preview.Draw() + 104) -- + HEAL FORECAST and the note below it
+  win:SetHeight(PREV_TOP + preview.Draw() + 156) -- + HEAL FORECAST, MACRO ICONS and the note below them
 end
 
 local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -123,7 +123,7 @@ note:SetText("Other colors: click them in the COLOR KEY.")
 
 -- HEAL FORECAST: a style for each part of the healing after the health (ns.styles.heals)
 local healHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-healHead:SetPoint("BOTTOMLEFT", 14, 84)
+healHead:SetPoint("BOTTOMLEFT", 14, 136)
 healHead:SetText("HEAL FORECAST")
 local healTiles = {}
 local function HealLine(part, label, y)
@@ -167,8 +167,8 @@ local function HealLine(part, label, y)
     healTiles[#healTiles + 1] = b
   end
 end
-HealLine("hot", "Your HoTs", 56)
-HealLine("cast", "Heals being cast", 32)
+HealLine("hot", "Your HoTs", 108)
+HealLine("cast", "Heals being cast", 84)
 local function UpdateHeals()
   for _, b in ipairs(healTiles) do
     local c = b.part == "hot" and ns.COLOR_SLOTS.hotForecast or ns.FORECAST_COLOR
@@ -176,6 +176,66 @@ local function UpdateHeals()
     b.edge:SetShown(ns.styles.Heal(b.part).key == b.key)
   end
 end
+
+-- MACRO ICONS: an icon set for the target macros (ns.styles.iconSets). Each tile shows its three icons:
+-- party 1, party 2-5, pets. Picking one re-icons the macros the addon made (yours keep their own icons).
+local iconHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+iconHead:SetPoint("BOTTOMLEFT", 14, 76)
+iconHead:SetText("MACRO ICONS")
+local iconSub = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+iconSub:SetPoint("LEFT", iconHead, "RIGHT", 8, 0)
+iconSub:SetText("party 1 / 2-5 / pets")
+local iconTiles = {}
+do
+  local n = #ns.styles.iconSets
+  local gap = 4
+  local w = math.floor((W - 28 - gap * (n - 1)) / n)
+  for i, set in ipairs(ns.styles.iconSets) do
+    local b = CreateFrame("Button", nil, win)
+    b:SetSize(w, 36)
+    b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * (w + gap), 34)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    b.bg:SetColorTexture(0.12, 0.12, 0.12, 1)
+    for k, part in ipairs({ "first", "rest", "pets" }) do
+      local ic = b:CreateTexture(nil, "ARTWORK")
+      ic:SetSize(16, 16)
+      ic:SetPoint("TOP", (k - 2) * 18, -4)
+      ic:SetTexture(ns.styles.IconTexture(set[part]))
+      ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    local name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    name:SetPoint("BOTTOM", 0, 3)
+    name:SetText(set.name)
+    b.edge = b:CreateTexture(nil, "OVERLAY")
+    b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetPoint("BOTTOMRIGHT")
+    b.edge:SetHeight(2)
+    b.edge:SetColorTexture(0.3, 1, 0.3, 1)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.12)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(set.name)
+      GameTooltip:AddLine(set.desc or "", 1, 1, 1, true)
+      GameTooltip:AddLine("Changes the icons of the target macros the addon made (PTM 1 - PTM 10). Your own macros keep theirs.",
+        0.7, 0.7, 0.7, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function()
+      if not PTM_DB then return end
+      if InCombatLockdown() then return print("PTM: leave combat first.") end
+      PTM_DB.iconSet = set.key
+      ns.settings.RefreshMacroIcons()
+      win.Update()
+      if ns.UpdateUI then ns.UpdateUI() end -- the target macro squares show the new icons
+    end)
+    b.key = set.key
+    iconTiles[i] = b
+  end
+end
+win.iconTiles = iconTiles
 
 local buttons = {}
 local function Update()
@@ -198,6 +258,8 @@ local function Update()
   pick:SetAlpha(used and 1 or 0.45)
   if not used then desc:SetText("The pointer on your party shows in RAID mode only. Pick MEMBER above to use it here.") end
   UpdateHeals()
+  local set = ns.styles.Icons()
+  for _, b in ipairs(iconTiles) do b.edge:SetShown(b.key == set.key) end
   DrawPreview()
 end
 win.Update = Update

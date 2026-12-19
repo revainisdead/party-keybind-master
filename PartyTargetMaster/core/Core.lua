@@ -32,6 +32,8 @@ local DEFAULTS = {
   pointerMark = "box",
   -- Designer: the pointer style; heal forecast styles for your HoTs and for heals being cast
   targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes",
+  -- Designer > MACRO ICONS: the icon set of the target macros (ns.styles.iconSets)
+  iconSet = "party",
   -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
   minimapAngle = 115,
   -- Lab (dev builds only): you in spot 1 of your own group. Off: groups keep the raid's / party's own order

@@ -103,6 +103,19 @@ Art is what makes it personal, so **look packs** are a second kind of content: t
   (a tiling texture tinted with the part's color; built in: Solid, Diagonal stripes, Diamond checker).
 - A look pack = one Lua file: `ns.styles.Register` calls + preset part colors (`colors = { shaft = ..., head = ... }`).
 
+**Macro icon sets as pack content (idea, Dec 18 2026).** The Designer's MACRO ICONS section (built, see
+PLAN-designer.md) takes icon sets via `ns.styles.RegisterIcons`. Each set is a natural pack item:
+- **Faction sets**: Horde and Alliance looks (crests, faction spells).
+- **Per healer class**: druid, priest, shaman, paladin, each with its own spells.
+- **Decursers**: mages, druids and others who use the frames to cure, with cure / remove icons.
+- **"Just for the party frames"**: players who don't heal but like party-style frames in a raid.
+- Why it's worth it: anyone who has scrolled the macro icon list hunting for a good icon knows that
+  hand-picked sets save real time and make the setup feel finished. The game has lots of good icons, and
+  there's art beyond the game too.
+- **Custom art caveat (to check):** a macro icon most likely has to be a game file (a file id), so art shipped
+  in the addon may not be usable as a macro icon. Custom art can still go in our own frames (the macro squares,
+  the Designer tiles); for macros, packs pick from the game's icons. Test before promising custom macro art.
+
 **Where packs live / how they're served.** A WoW addon can't download anything at runtime (no HTTP in the
 game's Lua), so there's no server or CDN of our own, and none is needed:
 - **In the addon:** pack files ship in each release (`Styles/*.lua`, listed in the TOC). CurseForge hosts

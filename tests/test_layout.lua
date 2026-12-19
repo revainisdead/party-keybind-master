@@ -307,6 +307,32 @@ H.test("target macros: account slots first, then the character's, or no room", f
   H.eq(Slots(5, 2, 2), nil)
 end)
 
+H.group("layout: macro icon sets")
+H.test("built-in sets: unique keys, three icons each; macro 1 / 2-5 / pets get theirs", function()
+  local ns = H.Load({})
+  H.ok(#ns.styles.iconSets >= 2)
+  local seen = {}
+  for _, set in ipairs(ns.styles.iconSets) do
+    H.ok(not seen[set.key], set.key); seen[set.key] = true
+    H.ok(set.first and set.rest and set.pets, set.key)
+  end
+  local party = ns.styles.Icons()
+  H.eq(party.key, "party", "the default")
+  H.eq(ns.styles.MacroIcon(1), 4622457); H.eq(ns.styles.MacroIcon(2), 1394952); H.eq(ns.styles.MacroIcon(5), 1394952)
+  H.eq(ns.styles.MacroIcon(6), "Ability_Hunter_MendPet"); H.eq(ns.styles.MacroIcon(10), "Ability_Hunter_MendPet")
+  H.eq(ns.styles.IconTexture(4622457), 4622457, "a file id stays a file id")
+  H.eq(ns.styles.IconTexture("Spell_Holy_Renew"), "Interface\\Icons\\Spell_Holy_Renew", "a name gets its folder")
+end)
+H.test("macro icon sets: a saved pick, an unknown pick, duplicates and broken sets", function()
+  local ns = H.Load({ iconSet = "holy" })
+  H.eq(ns.styles.Icons().key, "holy")
+  H.eq(H.Load({ iconSet = "gone" }).styles.Icons().key, "party", "an unknown set: the default")
+  local n = #ns.styles.iconSets
+  ns.styles.RegisterIcons({ key = "holy", name = "dup", first = 1, rest = 2, pets = 3 })
+  ns.styles.RegisterIcons({ key = "half", name = "missing pets", first = 1, rest = 2 })
+  H.eq(#ns.styles.iconSets, n, "neither is added")
+end)
+
 H.group("layout: members")
 H.test("solo, your pet is not out of range", function()
   local g = { UnitIsUnit = function() return false end, UnitInRange = function() return false, true end,

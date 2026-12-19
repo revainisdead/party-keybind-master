@@ -30,6 +30,8 @@ here, the test and the changelog together. Never bend a test just to make it pas
 - **TARGET-6** The macros go to the General tab (all your characters); the character tab only when General is full.
 - **TARGET-7** One square per macro, members 1-5 and pets 6-10: drag one to your bar; right-click deletes it (the square
   turns off); an off square makes just that macro. Your own macros with the `/click` line are never deleted.
+- **TARGET-8** The Arrow Designer's MACRO ICONS picks the icons (party 1, party 2-5, pets): the macros the addon made
+  change at once, new ones get them too; your own macros keep their icons.
 
 ## The group follows your target
 
@@ -106,7 +108,7 @@ The tests above cover the main features, not every setting. Not covered from cli
 - Options: HoT timer style, CC timer style.
 - Size, width, the Move button and the saved spot (the math is tested, in `test_core.lua` and `test_layout.lua`).
 - Groups per row on screen (the positions are tested, in `test_layout.lua`).
-- Arrow Designer picks: pointer styles, forecast styles, the pointer's side.
+- Arrow Designer picks: pointer styles, forecast styles, the pointer's side (MACRO ICONS is covered: TARGET-8).
 - Each color of the color key, and its Defaults button.
 - Dispel presets and single kinds, clicked in the settings.
 - The minimap button, and `/ptm reset`.

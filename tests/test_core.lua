@@ -194,7 +194,7 @@ H.test("DEFAULTS: every setting's starting value, in one table", function()
   local want = { up = "`", down = "SHIFT-`", keysOn = true, show = "raid", preset = "healer", scale = 1.5, width = 0,
     raidPerRow = 8, blizzHide = "both", hpStyle = "pct", maxHots = 3, timerStyle = "numbers", ccTimer = "swipe",
     look = "party", groupSide = "bottom", targetSide = "right", pointerMark = "box",
-    targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes", minimapAngle = 115, meFirst = false }
+    targetStyle = "bracket_glow", hotStyle = "stripes", castStyle = "stripes", iconSet = "party", minimapAngle = 115, meFirst = false }
   for k, v in pairs(want) do H.eq(D[k], v, k) end
   for k in pairs(D) do H.ok(want[k] ~= nil or k == "posFromCenter", "pinned: " .. k) end
   H.eq(D.posFromCenter[1], -134); H.eq(D.posFromCenter[2], 34)

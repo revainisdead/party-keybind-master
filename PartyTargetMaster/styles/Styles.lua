@@ -223,6 +223,41 @@ function styles.PaintHeal(tex, part, c, st)
   tex:SetVertTile(st.tile and true or false)
   tex:SetVertexColor(c[1], c[2], c[3], st.alpha or 0.55)
 end
+-- ===== Macro icon sets: the icons of the target macros (Designer > MACRO ICONS) =====
+-- A set gives one icon to party 1, one shared by party 2-5, one shared by the pets (PTM6-10). An icon is the
+-- game's file id (a number) or an icon's name from Interface\Icons (a string): both work for macros.
+--   ns.styles.RegisterIcons(set)  add a set: { key, name, desc, first, rest, pets }
+--   ns.styles.iconSets            every set, in Designer order
+--   ns.styles.Icons()             the picked set (PTM_DB.iconSet), else the default
+--   ns.styles.MacroIcon(i, set)   the icon for macro i (1-10) in the picked set (or in set)
+--   ns.styles.IconTexture(icon)   that icon as a texture for our own frames
+local iconSets, iconByKey = {}, {}
+styles.iconSets = iconSets
+function styles.RegisterIcons(set)
+  if type(set) ~= "table" or not set.key or iconByKey[set.key] or not (set.first and set.rest and set.pets) then return end
+  iconSets[#iconSets + 1] = set
+  iconByKey[set.key] = set
+end
+function styles.Icons()
+  return iconByKey[PTM_DB and PTM_DB.iconSet] or iconByKey[ns.core.DEFAULTS.iconSet] or iconSets[1]
+end
+function styles.MacroIcon(i, set)
+  set = set or styles.Icons()
+  if i == 1 then return set.first elseif i <= 5 then return set.rest end
+  return set.pets
+end
+function styles.IconTexture(icon) return type(icon) == "number" and icon or "Interface\\Icons\\" .. tostring(icon) end
+styles.RegisterIcons({ key = "party", name = "Party", desc = "Party 1 stands out, 2-5 match.",
+  first = 4622457, rest = 1394952, pets = "Ability_Hunter_MendPet" })
+styles.RegisterIcons({ key = "nature", name = "Nature", desc = "Druid greens: Rejuvenation and Healing Touch.",
+  first = "Spell_Nature_Rejuvenation", rest = "Spell_Nature_HealingTouch", pets = "Ability_Hunter_MendPet" })
+styles.RegisterIcons({ key = "holy", name = "Holy", desc = "Priest light: Power Word: Shield and Renew.",
+  first = "Spell_Holy_PowerWordShield", rest = "Spell_Holy_Renew", pets = "Ability_Hunter_MendPet" })
+styles.RegisterIcons({ key = "tides", name = "Tides", desc = "Shaman water: the healing waves.",
+  first = "Spell_Nature_HealingWaveGreater", rest = "Spell_Nature_HealingWaveLesser", pets = "Ability_Hunter_MendPet" })
+styles.RegisterIcons({ key = "cleanse", name = "Cleanse", desc = "For curing: Dispel Magic and Remove Curse.",
+  first = "Spell_Holy_DispelMagic", rest = "Spell_Nature_RemoveCurse", pets = "Ability_Hunter_MendPet" })
+
 local MEDIA = "Interface\\AddOns\\PartyTargetMaster\\Media\\"
 styles.RegisterHeal({ key = "solid", name = "Solid", desc = "One shaded see-through color, like the health bar.",
   file = "Interface\\TargetingFrame\\UI-StatusBar", alpha = 0.55 })

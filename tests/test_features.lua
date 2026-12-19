@@ -170,6 +170,24 @@ feature("TARGET-7", "a square per macro (pets too): drag, right-click deletes ou
   w.click(tiles[7]); eq(w.cursor, "my pet heal", "and it's the one the square picks up")
   clean(w)
 end)
+feature("TARGET-8", "the Designer's MACRO ICONS re-icons the macros the addon made, never yours", function()
+  local w = World.Raid({ 5, 5 })
+  w.macros[1] = { name = "my heal", icon = "Mine", body = "/click PTM3\n/cast Renew" }
+  w.ns.ui:Show()
+  w.pick("CREATE ALL 5 MACROS")
+  w.ns.styles.window:Show()
+  local holy
+  for _, b in ipairs(w.ns.styles.window.iconTiles) do if b.key == "holy" then holy = b end end
+  w.click(holy)
+  local icons = {}
+  for _, m in ipairs(w.macros) do icons[#icons + 1] = m.name .. "=" .. tostring(m.icon) end
+  eq(table.concat(icons, ", "), "my heal=Mine, PTM 1=Spell_Holy_PowerWordShield, PTM 2=Spell_Holy_Renew, "
+    .. "PTM 4=Spell_Holy_Renew, PTM 5=Spell_Holy_Renew")
+  w.click(w.ns.settings.macroTiles[6])
+  eq(w.macros[#w.macros].icon, "Ability_Hunter_MendPet", "a new macro gets the set's icon")
+  w.fight(); w.click(w.ns.styles.window.iconTiles[1]); eq(w.env.PTM_DB.iconSet, "holy", "not in combat")
+  clean(w)
+end)
 local function PetRaid(show)
   local db = { show = show }
   local w = World.Raid({ 5, 5 }, { db = db })

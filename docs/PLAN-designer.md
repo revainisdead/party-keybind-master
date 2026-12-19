@@ -26,6 +26,11 @@ small data files (a "style set"), free, the same way content was planned in PLAN
 - **Sample set** `PartyTargetMaster/styles/Sample.lua`: Chevrons, Triangle, Dot, Side bar,
   Brackets, Glow, Two-tone arrow. Built-in: Arrow. Default: Bracket (glow).
 - A style that errors is reported once (PTM error line) and the row simply shows no marker.
+- **MACRO ICONS** (Dec 18 2026): icon sets for the target macros, one icon for party 1, one for party 2-5,
+  one for the pets. `ns.styles.RegisterIcons({ key, name, desc, first, rest, pets })` (an icon: a game file id or
+  an icon name). Picking a set re-icons the macros the addon made (`EditMacro`, out of combat); the player's own
+  macros keep theirs. Built in: Party (default), Nature, Holy, Tides, Cleanse. Saved as `PTM_DB.iconSet`.
+  Why: scrolling the game's macro icon list to find a good icon is slow; ready-made sets fix that.
 
 ## Next steps
 
