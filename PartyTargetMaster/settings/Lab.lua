@@ -3,7 +3,7 @@
 -- main window stays as it is; once one has proven itself it moves into the main window (or is dropped).
 local _, ns = ...
 
-local W, H = 320, 404
+local W, H = 320, 424
 local lab = CreateFrame("Frame", "PTMLab", UIParent, "BasicFrameTemplateWithInset")
 lab:SetSize(W, H)
 lab:SetPoint("CENTER", 0, 160)
@@ -148,6 +148,11 @@ lab:SetScript("OnShow", function()
   me:SetChecked(ns.core.MeFirst()); rev:SetChecked(ns.core.Reverse()); keys:SetChecked(ns.core.MacroKeys())
   for _, f in ipairs(fixes) do f() end
 end)
+local warn = lab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") -- yellow: these are experiments
+warn:SetPoint("BOTTOMLEFT", 14, 30)
+warn:SetWidth(W - 28)
+warn:SetJustifyH("LEFT")
+warn:SetText("Experimental features: they may change or go away. Found a bug? Report it on GitHub or CurseForge.")
 local note = lab:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 note:SetPoint("BOTTOMLEFT", 14, 12)
 note:SetText("Tip: TEST RAID shows changes right away.")
@@ -169,7 +174,6 @@ btn:SetScript("OnEnter", function(self)
   GameTooltip:Show()
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
--- The Lab is for development: its button shows only in dev builds (make dev), never in a release
-btn:SetShown(ns.core.IsDev())
+-- The Lab is open to everyone: experimental settings to try, labeled as such (the yellow note), bugs welcome
 
 ns.lab = lab

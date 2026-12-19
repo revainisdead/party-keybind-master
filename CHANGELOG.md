@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- The Lab is open to everyone: experimental settings to try, in their own window (the Lab button at the top of the settings window). Found a bug? Report it on GitHub or CurseForge.
+- In the Lab: Me in spot 1, Reverse target order (key 1 targets the group's bottom member), Show macro keybinds (the key each target macro is on), Fix hunter hawk frame (on/off and where), and Move pet happiness icon.
+
 ## [1.0.4] - 2026-12-19
 
 - The description starts with what makes the addon different.

@@ -634,7 +634,6 @@ end)
 H.group("Lab: reverse target order (in the pretend game)")
 H.test("PTM1 targets the bottom member; the box rows keep their order; Tab keeps the key", function()
   local w = World.Raid({ 5, 4 }, { db = { reverseOrder = true } })
-  w.ns.core.IsDev = function() return true end -- the Lab is dev builds only
   w.ns.Changed(); w.tick()
   w.click("PTM1"); eq(w.now(), "A5", "key 1: the bottom member")
   w.click("PTM2"); eq(w.now(), "A4")
@@ -646,7 +645,6 @@ end)
 H.group("Lab: show macro keybinds (in the pretend game)")
 H.test("under each macro's icon: its key, no key, or not on a bar; off by default; works in combat", function()
   local w = World.Raid({ 5, 5 })
-  w.ns.core.IsDev = function() return true end -- the Lab is dev builds only
   w.ns.ui:Show()
   w.pick("CREATE ALL 5 MACROS")
   w.macros[6] = { name = "my heal", body = "/click PTM3\n/cast Renew" } -- your own macro counts
@@ -701,7 +699,6 @@ feature("FIX-1", "hunters' hawk timers under the player frame (on by default), b
   w.env.PTM_DB.hawkFix = true; ns.frames.ApplyGameFixes()
   eq(totem.parent, "container", "a protected frame never moves in combat")
   w.peace(); eq(totem.parent, w.env.UIParent, "done when the fight ends")
-  ns.core.IsDev = function() return true end -- moving the happiness icon is a Lab setting: dev builds only
   w.env.PTM_DB.moveHappiness = true; ns.frames.ApplyGameFixes()
   eq(happy.parent, pet, "same parent"); eq(At(happy), "BOTTOMLEFT PetFrame TOPLEFT 0 4")
   w.env.PTM_DB.moveHappiness = false; ns.frames.ApplyGameFixes(); eq(At(happy), "LEFT PetFrame RIGHT 2 0")

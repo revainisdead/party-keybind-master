@@ -36,15 +36,15 @@ local DEFAULTS = {
   iconSet = "party",
   -- minimap button: its angle on the map's edge (degrees, 0 = right, 90 = top)
   minimapAngle = 115,
-  -- Lab (dev builds only): you in spot 1 of your own group. Off: groups keep the raid's / party's own order
+  -- Lab: you in spot 1 of your own group. Off: groups keep the raid's / party's own order
   meFirst = false,
-  -- Lab (dev builds only): reverse target order: PTM1 targets the group's bottom member, PTM5 the top
+  -- Lab: reverse target order: PTM1 targets the group's bottom member, PTM5 the top
   reverseOrder = false,
-  -- Lab (dev builds only): show the key each target macro is on, under its icon
+  -- Lab: show the key each target macro is on, under its icon
   macroKeys = false,
   -- hunter frames (frames/GameFixes.lua). Hawk timers back on screen: on for every hunter, release builds too (the
   -- game hides them after the pet frame is moved in Edit Mode); TotemFrame under the player frame, offset from its
-  -- bottom-left. Lab (dev builds only): the pet happiness icon above the pet frame (offset from its top-left)
+  -- bottom-left. Lab: the pet happiness icon above the pet frame (offset from its top-left)
   hawkFix = true, hawkX = 20, hawkY = -10,
   moveHappiness = false, happyX = 0, happyY = 4,
 }
@@ -109,18 +109,18 @@ function ns.core.Scale() return math.max(0.5, math.min(3, Num("scale"))) end
 -- Dev build: `make dev` (scripts/deploy-local.sh) stamps this; a release zip keeps the placeholder
 local BUILD = "@dev-build@"
 function ns.core.IsDev() return not BUILD:find("^@") end
--- Lab: "Me in spot 1". Only in dev builds (the Lab is hidden in releases), so a release always keeps the
--- raid's own order, whatever was saved while trying it.
-function ns.core.MeFirst() return ns.core.IsDev() and Flag("meFirst") end
--- Lab: "Reverse target order" (dev builds only, like Me in spot 1)
-function ns.core.Reverse() return ns.core.IsDev() and Flag("reverseOrder") end
--- Lab: "Show macro keybinds" (dev builds only): the key each target macro is on, under its icon
-function ns.core.MacroKeys() return ns.core.IsDev() and Flag("macroKeys") end
+-- Lab settings: experimental, open to everyone (the Lab button in the settings window's title bar).
+-- Lab: "Me in spot 1"
+function ns.core.MeFirst() return Flag("meFirst") end
+-- Lab: "Reverse target order"
+function ns.core.Reverse() return Flag("reverseOrder") end
+-- Lab: "Show macro keybinds": the key each target macro is on, under its icon
+function ns.core.MacroKeys() return Flag("macroKeys") end
 -- Fix hunter hawk frames: hunters only, on by default, in every build (its switch is in the Lab for now)
 function ns.core.IsHunter() return select(2, UnitClass("player")) == "HUNTER" end
 function ns.core.HawkFix() return ns.core.IsHunter() and Flag("hawkFix") end
--- Lab: "Move pet happiness icon" (dev builds only; frames/GameFixes.lua)
-function ns.core.MoveHappiness() return ns.core.IsDev() and Flag("moveHappiness") end
+-- Lab: "Move pet happiness icon" (frames/GameFixes.lua)
+function ns.core.MoveHappiness() return Flag("moveHappiness") end
 S.testing, S.picked = false, nil
 -- (shared state: ns.S) -- TEST mode "target": group pickedG, member picked. Kept when you cycle groups.
 local lastErr

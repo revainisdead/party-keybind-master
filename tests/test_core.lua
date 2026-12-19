@@ -28,7 +28,6 @@ for _, c in ipairs({
     H.eq(ns.ShowRows(), c[4], "ShowRows")
     H.eq(ns.YouFirst(), false, "default: the raid's own order in every mode")
     local lab = H.Load({ show = c[1], meFirst = true })
-    lab.core.IsDev = function() return true end -- Lab "Me in spot 1" (dev builds): the modes our frames draw
     H.eq(lab.YouFirst(), c[5], "YouFirst with Me in spot 1")
   end)
 end
@@ -218,7 +217,7 @@ H.test("DEFAULTS: unset or junk settings read their default", function()
   H.eq(ns.core.KeysOn(), true, "group keys on by default")
   H.eq(ns.core.IsDev(), false, "the source (and a release zip) is not a dev build")
   H.eq(ns.YouFirst(), false, "groups keep the raid's own order by default")
-  H.eq(H.Load({ meFirst = true, show = "raid" }).YouFirst(), false, "Me in spot 1 is Lab only: never in a release")
+  H.eq(H.Load({ meFirst = true, show = "raid" }).YouFirst(), true, "Me in spot 1 (Lab) works in a release too")
   H.eq(H.Load({ keysOn = false }).core.KeysOn(), false); H.eq(H.Load({ keysOn = "x" }).core.KeysOn(), false)
 end)
 
