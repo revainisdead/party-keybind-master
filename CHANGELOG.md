@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.3] - 2026-12-18
 
 - Shorter, clearer descriptions in the settings, the target macros window and the Arrow Designer.
 - The group keys' on/off switch shows a green check when on and a dim gray X when off (was a green light).
@@ -12,8 +12,7 @@
   with their icons: drag one to your bar, right-click deletes it, click a dimmed one to make it.
 - CREATE ALL 5 MACROS puts them in the General macros, shared by all your characters (it used to put them on the
   character tab once you had 36 general macros). The character tab only when General is full.
-- Retail (Midnight) can install and load the addon now. It's new there: the settings show "Retail (untested)"
-  until it has had a full raid test, so please report anything odd.
+- Retail (Midnight) can install and load the addon now (tested in game). It's new there, so please report anything odd.
 - Fixed: a group key (e.g. Tab) now also moves your target to the same party number in the other group when your
   target is out of range (it used to switch the group but leave the target where it was).
 

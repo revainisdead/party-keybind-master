@@ -80,7 +80,7 @@ end
 -- Which WoW client is this? Shown on the /ptm window and in probe output. Behaviour never
 -- branches on this name: it branches on capabilities (aura containers, secret values).
 -- See docs/PLAN-multi-client.md.
-local TESTED = { Forever = true } -- clients that have had a full in-game test pass
+local TESTED = { Forever = true, Retail = true } -- clients that have had a full in-game test pass
 local function DetectGame()
   local build = select(4, GetBuildInfo()) or 0
   if build >= 16000 and build < 20000 then return "Forever", build end -- same test as Grid2

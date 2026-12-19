@@ -1,6 +1,6 @@
 # Plan: Run on every WoW client
 
-**Status: step 1 done (detection + badge). Retail: in the TOC (120107) after a solo check; badge stays amber until a group / raid pass.**
+**Status: step 1 done (detection + badge). Retail: done (TOC 120107, tested in game, green badge) in 1.0.3.**
 
 ## Goal
 
